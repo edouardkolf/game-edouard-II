@@ -46,13 +46,6 @@ def avec_contour(sc, im, epais=2, coul=(0x6B, 0x3A, 0x24), tmp='/tmp/ids.png'):
 
 # ---------------------------------------------------------------- planches
 FOND, TXT = (191, 227, 218, 255), (74, 52, 48)
-VARIANTES = {'Jaune et turquoise': {}, 'Vert et sable': {'Tshirt': ('5DB84B', '3A8F5C'), 'Short': ('EBCB8E', 'CF9F78')}, 'Corail et marine': {'Tshirt': ('FF7F66', 'DB5668'), 'Short': ('3F5FA8', '34438A'), 'Bottes': ('FFC23D', 'E8923A'), 'Elastique': ('FFC23D', 'E8923A')}}
-def teinter(v):
-    for k, c in {**marion.PALETTE, **v}.items():
-        for m in (k, 'Visage') if k == 'Peau' else (k,):
-            n = bpy.data.materials[m].node_tree.nodes['Cel']; n.inputs['Couleur'].default_value = marion.lin(c[0]); n.inputs['Ombre'].default_value = marion.lin(c[1])
-    for n in bpy.data.materials['Short ombre'].node_tree.nodes:
-        if n.type == 'EMISSION': n.inputs[0].default_value = marion.lin({**marion.PALETTE, **v}['Short'][1])
 def police(t, gras=True):
     for f in ('/usr/share/fonts/opentype/inter/Inter-%s.otf' % ('SemiBold' if gras else 'Regular'), '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'):
         if os.path.exists(f): return ImageFont.truetype(f, t)
@@ -89,15 +82,11 @@ def tout(d, croquis=None):
     for i, (t, k) in enumerate(E):
         P('droite', **k); im.alpha_composite(vue(600, 640, 14, haut=7.2, cible=(.25, .3, 10.75)), (i % 4*600, i//4*710)); titre(im, i % 4*600+300, i//4*710+672, t, 32)
     sauver(im, '4-mimiques-regard')
-    # 5. variantes de couleurs
-    P('coucou'); im = planche(2100, 1080)
-    for i, (t, v) in enumerate(VARIANTES.items()): teinter(v); im.alpha_composite(vue(700, 1000, 14, cible=(.35, 0, 7)), (i*700, 0)); titre(im, i*700+350, 1040, t, 32)
-    teinter({}); sauver(im, '5-couleurs')
-    # 6. coucou animé + fichier Blender
+    # 5. coucou animé + fichier Blender
     marion.animer_coucou(sc, arm); os.makedirs('/tmp/coucou', exist_ok=True)
     for f in range(1, 65):
         sc.frame_set(f); fd = planche(720, 1000); fd.alpha_composite(vue(720, 1000, 14, 8, cible=(.45, 0, 7.2), haut=15.8)); fd.convert('RGB').save(f'/tmp/coucou/{f:03}.png')
-    os.system(f'ffmpeg -y -loglevel error -stream_loop 2 -framerate 24 -i /tmp/coucou/%03d.png -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart {d}/6-coucou.mp4')
+    os.system(f'ffmpeg -y -loglevel error -stream_loop 2 -framerate 24 -i /tmp/coucou/%03d.png -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart {d}/5-coucou.mp4')
     sc.frame_set(20); reglages(sc, 1080, 1500, 24); camera(sc, 14, cible=(.35, 0, 7)); sc.render.engine = 'BLENDER_EEVEE'; sc.render.filepath = '//marion-'
     w = sc.world or bpy.data.worlds.new('Fond'); sc.world = w; w.color = marion.lin('BFE3DA')[:3]
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(f'{d}/marion.blend'), compress=True)
