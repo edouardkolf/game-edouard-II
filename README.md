@@ -11,7 +11,19 @@ Jeu d'aventure « point and click » avec Marion, dans un style d'album illustr�
   - `visage.py` : le visage, dessiné à plat puis enroulé sur la tête.
   - `rendu.py` : calcule toutes les images.
 
-## Refaire les images
+- `art/marion-blender/` : la nouvelle Marion, reprise de zéro dans Blender, en aplats (cel shading, sans contour). Pas encore branchée dans `jeu/`.
+  - `marion.blend` : le personnage avec squelette, regard, mimiques et l'action « Coucou ». Blender 5.3 conseillé.
+  - `marion.py` : construit tout le personnage. Couleurs et ligne de cheveux se règlent en haut du fichier.
+  - `rendu.py` : planches, comparaison avec contour, coucou animé et `marion.blend`.
+
+Dans Blender, sélectionner le squelette « Marion » : regard, bouche, yeux et sourcils sont dans ses propriétés personnalisées.
+
+```sh
+pip install bpy pillow     # Python 3.13, ffmpeg pour la vidéo
+python3 art/marion-blender/rendu.py /tmp/planches
+```
+
+## Refaire les images (première Marion)
 
 ```sh
 pip install cairocffi numpy pillow
