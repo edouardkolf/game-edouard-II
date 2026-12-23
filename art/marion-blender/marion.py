@@ -212,16 +212,16 @@ def fixe(os): return lambda p: {os: 1.}
 # ---------------------------------------------------------------- tête : surfaces analytiques
 def peau_tete(a, z):
     """Point de la peau : a = angle autour de la tête (0 = nez, + = gauche de Marion), z = hauteur."""
-    H = 1.98 if z > 0 else 2.10; q = max(-1, min(1, z / H)); s = max(0, 1 - abs(q)**(2 if q > 0 else 2.7)) ** .5
-    j = 1 + .06 * sin(pi * min(1, -q)) if q < 0 else 1      # joues rondes
-    return V((1.97*s*j*sin(a), -(2.06*s*j)*cos(a) - (.10*lisse(0, 1.6, -z) if cos(a) > 0 else 0)*cos(a), z))
+    H = 1.98 if z > 0 else 2.10; q = max(-1, min(1, z / H)); s = max(0, 1 - abs(q)**(2 if q > 0 else 3.5)) ** .5
+    j = 1 + .115 * sin(pi * min(1, -q)) ** 1.5 if q < 0 else 1      # joues pleines, mâchoire large comme sur le croquis
+    return V((1.94*s*j*sin(a), -(2.06*s*j)*cos(a) - (.10*lisse(0, 1.6, -z) if cos(a) > 0 else 0)*cos(a), z))
 def dir_cheveux(d):
     """Rayon de la chevelure dans la direction d (depuis le centre de la tête)."""
-    d = d.normalized(); H, e = (2.20, 2) if d.z > 0 else (2.22, 2.5); r = (((d.x/2.36)**2 + (d.y/2.38)**2)**(e/2) + abs(d.z/H)**e) ** (-1/e)
+    d = d.normalized(); H, e = (2.20, 2) if d.z > 0 else (2.22, 3.0); r = (((d.x/2.36)**2 + (d.y/2.38)**2)**(e/2) + abs(d.z/H)**e) ** (-1/e)
     raie = exp(-(d.x/.075)**2) * lisse(.30, .62, d.z) * lisse(.42, .10, d.y)      # la raie, du front vers l'élastique
     return r * (1 - .060 * raie + .012 * exp(-(d.x/.30)**2) * lisse(.2, .6, d.z))
 def cheveux(a, z, h=0.):
-    H, e = (2.20, 2) if z > 0 else (2.22, 2.5); s = max(.001, 1 - abs(z/H)**e) ** (1/e); d = V((2.36*s*sin(a), -2.38*s*cos(a), z)); return d.normalized() * (dir_cheveux(d) + h)
+    H, e = (2.20, 2) if z > 0 else (2.22, 3.0); s = max(.001, 1 - abs(z/H)**e) ** (1/e); d = V((2.36*s*sin(a), -2.38*s*cos(a), z)); return d.normalized() * (dir_cheveux(d) + h)
 
 def ligne(points, pas=1.2):
     """Échantillonne FRANGE : douce entre deux pointes, cassée sur les pointes (*)."""
@@ -261,7 +261,7 @@ def construire(soleil_dir=(-.50, -.62, .62)):
     for k, (c, o) in PALETTE.items():
         M[k] = matiere(k, g, c, o, reflet={'Bottes': .014, 'Boucle': .05}.get(k, 0), cref={'Bottes': 'FFB3A0', 'Boucle': 'FFFBE0'}.get(k, 'FFFFFF'),
                        portees=0. if k in ('Cheveux', 'Boucle', 'Elastique', 'Tshirt', 'Short') else 1.)
-    M['Visage'] = matiere('Visage', g, *PALETTE['Peau'], portees=0., seuil=-.12)
+    M['Visage'] = matiere('Visage', g, *PALETTE['Peau'], portees=0., seuil=-.34)
     M['PeauOmbre'] = aplat('Peau ombre', PALETTE['Peau'][1]); M['TshirtOmbre'] = aplat('Tshirt ombre', PALETTE['Tshirt'][1]); M['ShortOmbre'] = aplat('Short ombre', PALETTE['Short'][1])
     M['ChevOmbre'] = aplat('Cheveux ombre', PALETTE['Cheveux'][1]); M['Encre'] = aplat('Encre', ENCRE); M['Sourcil'] = aplat('Sourcils', '7A3226')
     M['Bouche'] = aplat('Bouche', BOUCHE); M['Langue'] = aplat('Langue', LANGUE); M['Joue'] = aplat('Joues', 'FFBFA0'); M['Oeil'] = matiere_oeil(arm)
@@ -395,13 +395,13 @@ def visage(A):
     for s, c in ((1, 'L'), (-1, 'R')):
         o = (OA*2.12*s, OZ); mir = lambda P: [(x*s, y) for x, y in P]
         blanc = [(-.52, .16)] + [(x, milieu(x)) for x in (-.40, -.26, -.10, .04, .20, .32, .45)] + bez(((.50, .32), (.49, .05), (.39, -.26), (.27, -.45)), ((.27, -.45), (.10, -.49), (-.08, -.50), (-.25, -.475)), ((-.25, -.475), (-.36, -.30), (-.46, -.08), (-.52, .16)))
-        dessin(f'Oeil.{c}', mir(blanc), 'Oeil', .0, .05, {'yeux_fermes': lambda x, y: (x, bas(x)), 'yeux_joie': lambda x, y: (x, joie(x)), 'yeux_grands': grand_oeil}, uv=lambda p: p, origine=o, droit=.06*s)
+        dessin(f'Oeil.{c}', mir(blanc), 'Oeil', .0, .05, {'yeux_fermes': lambda x, y: (x, bas(x)), 'yeux_joie': lambda x, y: (x, joie(x)), 'yeux_grands': grand_oeil}, uv=lambda p: p, origine=o, droit=.01*s)
         cil = catmull(CIL_HAUT, 20) + bez(((.60, .38), (.585, .24), (.54, .11), (.46, .02)), ((.46, .02), (.455, .12), (.47, .22), (.47, .30)), n=6)[1:] + catmull(CIL_BAS, 20)[:-1]
         def plie(arc):                                         # garde l'épaisseur du trait, change son arc
             return lambda x, y: (x, arc(x) + max(-.035, min(.05, (y - milieu(x*s))*.75)))
-        dessin(f'Cils.{c}', mir(cil), 'Encre', .03, .04, {'yeux_fermes': plie(bas), 'yeux_joie': plie(joie), 'yeux_grands': grand_oeil}, origine=o, droit=.06*s)
+        dessin(f'Cils.{c}', mir(cil), 'Encre', .03, .04, {'yeux_fermes': plie(bas), 'yeux_joie': plie(joie), 'yeux_grands': grand_oeil}, origine=o, droit=.01*s)
         dessous = bez(((-.31, -.465), (-.10, -.475), (.10, -.465), (.31, -.415)), ((.31, -.415), (.32, -.45), (.31, -.47), (.29, -.48)), ((.29, -.48), (.10, -.535), (-.10, -.55), (-.30, -.53)), ((-.30, -.53), (-.33, -.51), (-.33, -.48), (-.31, -.465)))
-        dessin(f'CilsBas.{c}', mir(dessous), 'Encre', .03, .05, {**{k: (lambda x, y, f=f: (x, f(x)-.01)) for k, f in (('yeux_fermes', bas), ('yeux_joie', joie))}, 'yeux_grands': grand_oeil}, origine=o, droit=.06*s)
+        dessin(f'CilsBas.{c}', mir(dessous), 'Encre', .03, .05, {**{k: (lambda x, y, f=f: (x, f(x)-.01)) for k, f in (('yeux_fermes', bas), ('yeux_joie', joie))}, 'yeux_grands': grand_oeil}, origine=o, droit=.01*s)
         so = bez(((-.50, .04), (-.24, .20), (.22, .20), (.56, -.03)), ((.56, -.03), (.22, .07), (-.20, .07), (-.46, -.08)), ((-.46, -.08), (-.53, -.09), (-.55, -.01), (-.50, .04)))
         dessin(f'Sourcil.{c}', [(x, y-.17*x*s) for x, y in mir(so)], 'Sourcil', .02, .06, {'sourcils_haut': lambda x, y: (x, y+.32), 'sourcils_tristes': lambda x, y: (x, y-.30*(x*s)+.05), 'sourcils_faches': lambda x, y: (x, y+.42*(x*s)-.12)},
                origine=(OA*2.12*s + .02*s, OZ+.98))
