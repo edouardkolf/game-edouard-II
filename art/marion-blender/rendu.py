@@ -23,9 +23,9 @@ def identites(sc, f, x=3):
     vl = bpy.context.view_layer; r = sc.render; avant, caches = {}, []; l, h, e = r.resolution_x, r.resolution_y, sc.cycles.samples; k = 0; ids = {}
     for o in sc.objects:
         if o.type != 'MESH': continue
-        if o.data.uv_layers or o.name.startswith(('OmbreFrange', 'CreuxOreille')):
+        if o.data.uv_layers or o.name.startswith(('OmbreFrange', 'CreuxOreille', 'Trou')):
             o.visible_camera = False; caches.append(o); continue
-        nom = {'Pouce': 'Bras', 'JambeShort': 'Short'}.get(o.name.split('.')[0]); nom = o.name if nom is None else nom + (o.name[-2:] if nom == 'Bras' else '')
+        nom = {'Pouce': 'Bras', 'JambeShort': 'Short', 'Nuque0': 'Cheveux', 'Nuque1': 'Cheveux', 'Nuque2': 'Cheveux'}.get(o.name.split('.')[0]); nom = o.name if nom is None else nom + (o.name[-2:] if nom == 'Bras' else '')
         if nom not in ids:
             k += 1; m = bpy.data.materials.new('id'); nt = m.node_tree; nt.nodes.clear(); e_ = nt.nodes.new('ShaderNodeEmission'); s_ = nt.nodes.new('ShaderNodeOutputMaterial')
             e_.inputs[0].default_value = ((k % 3)/2, (k//3 % 3)/2, .2 + (k//9)*.2, 1); nt.links.new(e_.outputs[0], s_.inputs[0]); ids[nom] = m

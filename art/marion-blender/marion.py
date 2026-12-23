@@ -19,6 +19,7 @@ PALETTE = {                     # matière : (couleur, ombre)
     'Short':    ('E3C184', 'C49468'),
     'Bottes':   ('EA3B35', 'B62A4E'),
     'Sangle':   ('94573A', '6E3B40'),
+    'Semelle':  ('7B4638', '542C3A'),
     'Boucle':   ('FFD75E', 'DE9A3A'),
     'Elastique':('EA3B35', 'B62A4E'),
 }
@@ -93,8 +94,12 @@ def groupe_cel(soleil):
     L.new(lum.outputs[0], r.inputs['Direction'])
     clair = m('MULTIPLY', clair, m('SUBTRACT', 1., m('MULTIPLY', r.outputs['Is Hit'], e.outputs['Ombres portées'])))
     c = mix(clair, e.outputs['Ombre'], e.outputs['Couleur'])
-    h = vm('NORMALIZE', vm('ADD', lum.outputs[0], geo.outputs['Incoming']))
-    ref = m('MULTIPLY', m('GREATER_THAN', vm('DOT_PRODUCT', geo.outputs['Normal'], h), m('SUBTRACT', 1., e.outputs['Reflet'])), clair)
+    # reflet : 'etire' (0 à 1) l'allonge en hauteur, comme sur un cuir verni ; 'mat' l'éteint peu à peu
+    et, ma = N.new('ShaderNodeAttribute'), N.new('ShaderNodeAttribute'); et.attribute_name, ma.attribute_name = 'etire', 'mat'
+    ap = N.new('ShaderNodeCombineXYZ'); ap.inputs[0].default_value = ap.inputs[1].default_value = 1; L.new(m('SUBTRACT', 1., et.outputs['Fac']), ap.inputs[2])
+    plat = lambda x: vm('NORMALIZE', vm('MULTIPLY', x, ap.outputs[0]))
+    h = plat(vm('NORMALIZE', vm('ADD', lum.outputs[0], geo.outputs['Incoming'])))
+    ref = m('MULTIPLY', m('GREATER_THAN', m('SUBTRACT', vm('DOT_PRODUCT', plat(geo.outputs['Normal']), h), ma.outputs['Fac']), m('SUBTRACT', 1., e.outputs['Reflet'])), clair)
     c = mix(ref, c, e.outputs['Couleur reflet'])
     em = N.new('ShaderNodeEmission'); L.new(c, em.inputs['Color']); L.new(em.outputs[0], s.inputs[0])
     return g
@@ -207,6 +212,10 @@ def ruban(A, nom, pts, larg, mat, poids, nor):
     o = A.objet(nom, vs, fs, mat, poids, uv=[(0, 0)]*len(vs)); me = o.data
     if sum(f.normal.dot(nor[min(f.index//2, len(nor)-1)]) for f in me.polygons) < 0: me.flip_normals()
     return o
+def peindre(o, nom, f):
+    """Attribut par sommet : f(i, point)."""
+    at = o.data.attributes.get(nom) or o.data.attributes.new(nom, 'FLOAT', 'POINT')
+    for i, v in enumerate(o.data.vertices): at.data[i].value = f(i, v.co)
 def fixe(os): return lambda p: {os: 1.}
 
 # ---------------------------------------------------------------- tête : surfaces analytiques
@@ -270,6 +279,7 @@ def construire(soleil_dir=(-.50, -.62, .62)):
         M[k] = matiere(k, g, c, o, reflet={'Bottes': .014, 'Boucle': .05}.get(k, 0), cref={'Bottes': 'FFB3A0', 'Boucle': 'FFFBE0'}.get(k, 'FFFFFF'),
                        portees=0. if k in ('Cheveux', 'Boucle', 'Elastique', 'Tshirt', 'Short') else 1.)
     M['Visage'] = matiere('Visage', g, *PALETTE['Peau'], portees=0., seuil=-.40)
+    M['BotteOmbre'] = aplat('Bottes ombre', PALETTE['Bottes'][1]); M['SangleOmbre'] = aplat('Sangle ombre', PALETTE['Sangle'][1]); M['ElastiqueOmbre'] = aplat('Elastique ombre', PALETTE['Elastique'][1])
     M['PeauOmbre'] = aplat('Peau ombre', PALETTE['Peau'][1]); M['TshirtOmbre'] = aplat('Tshirt ombre', PALETTE['Tshirt'][1]); M['ShortOmbre'] = aplat('Short ombre', PALETTE['Short'][1])
     M['ChevOmbre'] = aplat('Cheveux ombre', PALETTE['Cheveux'][1]); M['Encre'] = aplat('Encre', ENCRE); M['Sourcil'] = aplat('Sourcils', '7A3226')
     M['Bouche'] = aplat('Bouche', BOUCHE); M['Langue'] = aplat('Langue', LANGUE); M['Joue'] = aplat('Joues', 'FFBFA0'); M['Oeil'] = matiere_oeil(arm)
@@ -337,7 +347,8 @@ def tete(A):
     def rayon(d):                                              # surface réelle des cheveux dans la direction d, ou None
         d = d.normalized(); h = bvh.ray_cast(TETE + d*6, -d); return 6 - h[3] if h[0] and h[3] < 5 else None
     A.rayon = rayon
-    # la raie : seul détail dessiné sur la chevelure
+    meches_tete(A, pole, bord, B, rayon, N)
+    # la raie
     da, db = V((0, .3, 1)).normalized(), B[min(range(len(B)), key=lambda i: abs(bord[i][0]-radians(-6.9)))]; d = [da.slerp(db, i/30*.985) for i in range(31)]
     ruban(A, 'Raie', [TETE + q*((rayon(q) or dir_cheveux(q))+.012) for q in d], [max(.002, .055*(i/30)**.7) for i in range(31)], 'ChevOmbre', T, d)
     # ombre de la frange, dessinée sur le front
@@ -374,7 +385,52 @@ def tete(A):
     o = A.anneaux('QueueDeCheval', eventail(QUEUE, 36), 'Cheveux', [pq(i/3) for i in range(37)], 1)
     at = o.data.attributes.new('biais', 'FLOAT', 'POINT')         # le dessous, près de l'élastique, reste clair
     for i in range(36*24): at.data[i].value = 1.2 * lisse(20, 6, i//24) * lisse(.65, -.45, sin(2*pi*(i % 24)/24))
+    bpy.context.view_layer.update(); from mathutils.bvhtree import BVHTree as Arbre; peauq = Arbre.FromObject(o, bpy.context.evaluated_depsgraph_get())
+    # mèches de la queue : longs traits effilés qui suivent sa courbe, des deux côtés et sur le dessus
+    def trait_queue(nom, i0, i1, f0, f1, l):
+        pts, nor, w = [], [], []; Q = catmull(QUEUE, 144)
+        for k in range(33):
+            u = k/32; i = i0 + (i1-i0)*u; f = f0 + (f1-f0)*lisse(0, 1, u); y0, z0, y1, z1, lx = Q[round(i*4)]; a, b = V((0, y0, z0)), V((0, y1, z1)); H = max(.02, (b-a).length/2); J = (b-a).normalized()
+            n = (X*(cos(f)/max(.02, lx)) + J*(sin(f)/H)).normalized(); q = peauq.find_nearest((a+b)/2 + X*(lx*cos(f)) + J*(H*sin(f))); n = q[1] if q[1].dot(n) > 0 else -q[1]; pts.append(q[0] + n*.010); nor.append(n); w += [pq(i/3)]*3
+        ruban(A, nom, pts, [l*max(.03, sin(pi*(k/32)**.6)) for k in range(33)], 'ChevOmbre', w, nor)
+    for k, (i0, i1, f0, f1, l) in enumerate(((3, 21, .55, .62, .060), (5, 32, -.02, .10, .070), (10, 30, -.62, -.50, .050), (2, 11, 1.12, 1.02, .050), (15, 31, .98, .80, .055))):
+        trait_queue(f'MecheQueue{k}.L', i0, i1, f0, f1, l); trait_queue(f'MecheQueue{k}.R', i0+(k % 2), i1-1.5, pi-f0, pi-f1, l)
+    # plis du tissu de l'élastique
+    for k in range(12):
+        t = 2*pi*(k+.5)/12 + .12*sin(5*k); D = X*cos(t) + Y*sin(t); q = [(-.13, .655), (-.05, .695), (.05, .695), (.13, .665)]
+        ruban(A, f'PliElastique{k}', [c + ax*h + D*r_ for h, r_ in q], [.006, .032, .032, .006], 'ElastiqueOmbre', fixe('queue1'), [D]*4)
     A.anneaux('MecheRebelle', eventail(MECHE, 14), 'Cheveux', [pq(4.4+1.6*i/14) for i in range(15)], 1)
+
+def meches_tete(A, pole, bord, B, rayon, N):
+    """Mèches de la chevelure : tout part de l'élastique, comme les traits du croquis de profil."""
+    T = fixe('tete')
+    def vers(deg):                                             # direction du bord des cheveux à cet angle
+        a = radians(deg % 360); a = a if a <= bord[-1][0] else a - 2*pi; i = min(range(N), key=lambda i: abs(bord[i][0]-a)); return B[i]
+    def trait(nom, deg, t0, t1, l, courbe=0., fin=.6):         # t : 0 = élastique, 1 = bord ; fin < 1 : ventre du trait vers t0
+        b = pole.slerp(vers(deg), .8).normalized(); L = b.cross(pole).normalized(); d = []
+        for k in range(25): u = k/24; q = pole.slerp(vers(deg), t0+(t1-t0)*u); d.append((q + L*courbe*sin(pi*u/2)**2*(1 if deg % 360 < 180 else -1)).normalized())
+        ruban(A, nom, [TETE + q*((rayon(q) or dir_cheveux(q))+.012) for q in d], [l*max(.03, sin(pi*(k/24)**fin)) for k in range(25)], 'ChevOmbre', T, d)
+    # cheveux tirés, autour de l'élastique
+    for k, (a, t0, t1, l) in enumerate(((22, .17, .46, .034), (44, .16, .62, .044), (68, .17, .44, .034), (93, .16, .66, .046), (124, .17, .50, .038), (152, .18, .74, .046), (180, .20, .52, .036))):
+        for s in ((1, -1) if a < 180 else (1,)): trait(f'MecheTiree{k}.{"L" if s > 0 else "R"}', a*s, t0, t1 - (.05 if s < 0 else 0), l, .03)
+    # mèches de la frange, remontant du bord
+    for k, (a, t0, t1, l, c) in enumerate(((11, .965, .76, .034, .03), (42, .975, .66, .044, .05), (66, .98, .74, .038, .04), (-22, .975, .70, .040, .04), (-46, .975, .64, .044, .05), (-68, .98, .74, .038, .04))): trait(f'MecheFrange{k}', a, t0, t1, l, c, .5)
+    # l'ombre propre avance en pointes, mèche par mèche
+    me = A.objs['Cheveux']; dent = [abs(((i/N*26 + .35*sin(i/N*2*pi*5)) % 1)*2 - 1) for i in range(N)]
+    peindre(me, 'biais', lambda i, p: (2. if i < N*34 and radians(86) < abs(bord[i % N][0]) % (2*pi) < radians(101) else 0.) if i >= N*29 else .20*(dent[i % N] - .5)*lisse(5, 14, i//N)*lisse(radians(100), radians(80), abs(bord[i % N][0])))
+    # nuque : la masse finit en pointes derrière l'oreille, comme sur le croquis de profil
+    for s, c in ((1, 'L'), (-1, 'R')):
+        for k, (a, zt, l, z0) in enumerate(((112, -2.34, .44, -.9), (136, -2.28, .46, -1.0), (160, -2.20, .42, -1.0))):
+            pts, ray = [], []
+            for i in range(25):
+                u = i/24; z = z0 + (zt-z0)*u; aa = radians(a - 6*u*u); b = cheveux(aa, max(z, -1.72)); q = .935 - .17*lisse(.45, 1, u); pts.append(TETE + V((b.x*q*s, b.y*q, z)))
+                e = max(.015, (1-u**3)**.9); ray.append((l*e, .13*e))
+            o = A.anneaux(f'Nuque{k}.{c}', tube(pts, ray, X0=V((cos(radians(a))*s, sin(radians(a)), 0)), n=24), 'Cheveux', T, 0)
+            # mêmes normales que la masse : la mèche se fond dedans, seule sa pointe se découpe
+            nn = []
+            for v in o.data.vertices:
+                p = v.co - TETE; aa, z = atan2(p.x, -p.y), min(-.5, max(p.z, -1.45)); nn.append((cheveux(aa+.01, z) - cheveux(aa-.01, z)).cross(cheveux(aa, z+.01) - cheveux(aa, z-.01)).normalized())
+            o.data.normals_split_custom_set_from_vertices(nn)
 
 # ---------------------------------------------------------------- visage, dessiné à plat
 OX, OZ = .82, -.44                                  # place de l'oeil
@@ -479,13 +535,22 @@ def corps(A):
         A.anneaux(f'Jambe.{c}', [anneau(V((.68*s, 0, z)), X, Y, a, a, 20) for z, a in ((4.0, .5), (3.4, .50), (2.8, .47), (2.2, .42), (1.6, .36))], 'Peau', pj, 1)
         # botte : profil (talon, cou-de-pied) + demi-largeur
         prof = [(.40, 2.55, -.40, 2.55, .40), (.52, 2.64, -.54, 2.64, .53), (.60, 2.72, -.62, 2.72, .61), (.62, 2.60, -.64, 2.60, .63), (.56, 2.1, -.58, 2.1, .57), (.49, 1.55, -.50, 1.55, .50), (.47, 1.12, -.50, 1.22, .48), (.52, .72, -.60, .98, .49), (.56, .36, -.82, .84, .52),
-                (.44, .05, -1.05, .74, .55), (.06, .0, -1.32, .66, .57), (-.45, .0, -1.60, .54, .56), (-1.0, .02, -1.82, .36, .47), (-1.45, .06, -1.90, .20, .28)]
+                (.44, .13, -1.05, .74, .55), (.06, .13, -1.32, .66, .57), (-.45, .13, -1.60, .54, .56), (-1.0, .13, -1.82, .38, .47), (-1.45, .15, -1.90, .26, .28)]
         ry = radians(9)*s; rot = Matrix.Rotation(ry, 3, 'Z'); rs = []
         for y0, z0, y1, z1, l in prof:
             a, b = V((0, y0, z0)), V((0, y1, z1)); D = (b-a)/2; rg = anneau((a+b)/2, X, D.normalized(), l, D.length, 24, 2.25)
             rs.append([rot @ p + V((.68*s, 0, 0)) for p in rg])
         pb = lambda p: (lambda w: {O['tibia']: 1-w, O['pied']: w})(lisse(1.25, .55, p.z + .25*min(0, p.y+.4)))
-        A.anneaux(f'Botte.{c}', rs, 'Bottes', pb, 1)
+        o = A.anneaux(f'Botte.{c}', rs, 'Bottes', pb, 1)
+        peindre(o, 'etire', lambda i, p: lisse(.9, 1.3, p.z)); peindre(o, 'mat', lambda i, p: .016*max(lisse(1.55, 1.95, p.z), lisse(1.15, .80, p.z)*lisse(.45, .65, p.z)))
+        # semelle débordante, talon marqué et creux sous la voûte
+        def sem(z, g=0., bas=False):
+            out = []
+            for i in range(40):
+                t = 2*pi*i/40; y = -.63 - (1.25+g)*cos(t); lar = catmull([(.53,), (.60,), (.61,), (.49,), (.50,), (.50,)], 60)[round(30 - 30*cos(t))][0] + g
+                h = z + .07*lisse(-1.25, -1.9, y) + (.11*lisse(-.62, -.40, y)*lisse(.14, .06, y) if bas else 0); out.append(rot @ V((math.copysign(abs(sin(t))**.72, sin(t))*lar, y, h)) + V((.68*s, 0, 0)))
+            return out
+        A.anneaux(f'Semelle.{c}', [sem(.0, -.05, True), sem(.02, 0, True), sem(.10, .02), sem(.19, .02), sem(.23, -.01), sem(.22, -.10)], 'Semelle', fixe(O['pied']), 1)
         cS = V((.68*s, -.01, 0)); A.anneaux(f'Sangle.{c}', [anneau(cS+Z*z, X, Y, a, a+.01, 28) for z, a in ((2.08, .54), (2.06, .63), (2.12, .685), (2.30, .70), (2.48, .715), (2.54, .67), (2.52, .56))], 'Sangle', fixe(O['tibia']), 1)
         # boucle : cadre carré bien lisible
         d = V((sin(radians(14))*s, -cos(radians(14)), 0)); L = Z.cross(d); cb = cS + Z*2.30 + d*.70; prs = [(1., -.06), (1.06, .02), (1., .10), (.80, .12), (.60, .10), (.55, .02), (.60, -.06)]; vs, fs = [], []; n = 28
@@ -494,8 +559,36 @@ def corps(A):
         for k in range(len(prs)):
             for i in range(n): j = (i+1) % n; q = (k+1) % len(prs); fs.append((k*n+i, k*n+j, q*n+j, q*n+i))
         A.objet(f'Boucle.{c}', vs, fs, 'Boucle', fixe(O['tibia']), 1)
+        # ardillon et trous de la sangle
+        A.anneaux(f'Ardillon.{c}', tube([cb + L*x*s + d*h for x, h in ((-.30, .08), (-.12, .11), (.10, .10), (.27, .09))], [.055, .06, .055, .045], X0=Z, n=12), 'Boucle', fixe(O['tibia']), 1)
+        def sg(deg, z, e=0.): a = radians(deg); n = V((sin(a)*s, -cos(a), 0)); return cS + Z*z + n*(.70+e), n
+        for k, a_ in enumerate((47, 62, 77)):
+            q, n = sg(a_, 2.30, .012); T_ = Z.cross(n); A.objet(f'Trou{k}.{c}', [q + n*.012] + [q + T_*(.045*cos(t)) + Z*(.055*sin(t)) for t in (2*pi*i/14 for i in range(14))], [(0, 1+i, 1+(i+1) % 14) for i in range(14)], 'SangleOmbre', fixe(O['tibia']))
         bras(A, s, c)
-    marques(A)
+    marques(A); coutures_bottes(A)
+
+def coutures_bottes(A):
+    """Plis de cheville, bout rapporté et contrefort du talon : traits effilés posés sur le cuir."""
+    from mathutils.bvhtree import BVHTree
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    for s, c in ((1, 'L'), (-1, 'R')):
+        T = BVHTree.FromObject(A.objs[f'Botte.{c}'], dg); rot = Matrix.Rotation(radians(9)*s, 3, 'Z'); O = V((.68*s, 0, 0))
+        w = lambda p: (lambda k: {f'tibia.{c}': 1-k, f'pied.{c}': k})(lisse(1.25, .55, p.z + .25*min(0, p.y+.4)))
+        def trait(nom, rayons, l, plein=False):                # rayons : (origine, direction) dans le repère de la botte, x > 0 vers l'extérieur
+            P, Nn = [], []
+            for o, d in rayons:
+                o, d = (rot @ V((v[0]*s, v[1], v[2])) for v in (o, d)); h = T.ray_cast(o + O, d.normalized())
+                if h[0]: n = h[1] if h[1].dot(d) < 0 else -h[1]; P.append(h[0] + n*.014); Nn.append(n)
+            m = len(P)-1
+            for _ in range(2): Nn = [(Nn[max(0, i-1)]+Nn[i]+Nn[min(m, i+1)]).normalized() for i in range(m+1)]
+            ruban(A, f'{nom}.{c}', P, [l*(min(1, .25+4*sin(pi*i/m)) if plein else max(.03, sin(pi*i/m))) for i in range(m+1)], 'BotteOmbre', w, Nn)
+        def tour(z0, z1, a0, a1, creux=0.):                    # autour de la cheville ; angle 0 = devant, 90 = extérieur
+            out = []
+            for i in range(25): u = i/24; a = radians(a0+(a1-a0)*u); D = V((sin(a), -cos(a), 0)); z = z0+(z1-z0)*u - creux*sin(pi*u); out.append((V((0, -.05, z)) + D*3, -D))
+            return out
+        trait('PliCheville0', tour(1.36, 1.22, -52, 34, .06), .042); trait('PliCheville1', tour(1.08, 1.17, 6, 88, .07), .038); trait('PliCheville2', tour(1.02, .98, 128, 196, -.05), .040); trait('PliCheville3', tour(1.13, 1.04, -96, -38, .05), .032)
+        trait('BoutRapporte', [((x, -1.18 - .24*(1-(x/.62)**2), 3), (0, 0, -1)) for x in (-.555+1.11*i/24 for i in range(25))], .034, True)
+        trait('Contrefort', tour(.42, .42, 98, 262, -.36), .034, True)
 
 def marques(A):
     """Couture, poche et fronces du short : projetées sur le tissu."""
