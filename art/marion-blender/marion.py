@@ -28,9 +28,9 @@ BOUCHE, LANGUE = 'A8323E', 'F47C74'
 COU = .42                       # de combien la tête descend vers les épaules (0 = long cou de la première version)
 TETE = V((0, 0, 10.5 - COU))
 # bord des cheveux sur le visage : (angle en degrés, hauteur depuis le centre de la tête), * = pointe
-FRANGE = [(-97, .16), (-84, -.10), (-70, -.14), (-52, .06), (-34, .34), (-18, .66), (-7, .98, '*'), (-4.5, .72), (-2.2, .34, '*'),
-          (1.0, .62), (3.2, .86, '*'), (5.2, .74), (7.5, .56, '*'), (9, .74), (11, .90, '*'), (18, .60), (27, .33), (36, .12, '*'),
-          (42, .25, '*'), (54, .05), (70, -.14), (84, -.10), (97, .16)]
+FRANGE = [(-97, .14), (-88, .02), (-76, -.14), (-62, -.12), (-48, .06), (-33, .28), (-18, .54), (-7, .82, '*'), (-4.5, .58), (-2.2, .22, '*'),
+          (1.0, .48), (3.2, .71, '*'), (5.2, .60), (7.5, .42, '*'), (9, .60), (11, .75, '*'), (18, .49), (27, .26), (36, .08, '*'),
+          (42, .19, '*'), (52, .02), (64, -.12), (76, -.14), (88, .02), (97, .14)]
 
 def lin(h):
     c = [int(h[i:i+2], 16) / 255 for i in (0, 2, 4)]
@@ -110,7 +110,7 @@ def sortie_dessin(nt, src):
     N, L = nt.nodes, nt.links; e, o, t, mx = (N.new('ShaderNode'+k) for k in ('Emission', 'OutputMaterial', 'BsdfTransparent', 'MixShader'))
     if isinstance(src, str): e.inputs[0].default_value = lin(src)
     else: L.new(src, e.inputs[0])
-    g, d, c = N.new('ShaderNodeNewGeometry'), N.new('ShaderNodeVectorMath'), N.new('ShaderNodeMath'); d.operation = 'DOT_PRODUCT'; c.operation = 'GREATER_THAN'; c.inputs[1].default_value = .16
+    g, d, c = N.new('ShaderNodeNewGeometry'), N.new('ShaderNodeVectorMath'), N.new('ShaderNodeMath'); d.operation = 'DOT_PRODUCT'; c.operation = 'GREATER_THAN'; c.inputs[1].default_value = .26
     b = N.new('ShaderNodeMath'); b.operation = 'SUBTRACT'; v = N.new('ShaderNodeMath'); v.operation = 'MULTIPLY'; b.inputs[0].default_value = 1
     L.new(g.outputs['Normal'], d.inputs[0]); L.new(g.outputs['Incoming'], d.inputs[1]); L.new(d.outputs['Value'], c.inputs[0]); L.new(g.outputs['Backfacing'], b.inputs[1])
     L.new(c.outputs[0], v.inputs[0]); L.new(b.outputs[0], v.inputs[1]); L.new(v.outputs[0], mx.inputs[0]); L.new(t.outputs[0], mx.inputs[1]); L.new(e.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], o.inputs[0])
@@ -210,18 +210,26 @@ def ruban(A, nom, pts, larg, mat, poids, nor):
 def fixe(os): return lambda p: {os: 1.}
 
 # ---------------------------------------------------------------- tête : surfaces analytiques
+VISAGE_L, VISAGE_P = 1.58, 2.02                                # demi-largeur et demi-profondeur du visage, relevées sur les croquis
 def peau_tete(a, z):
     """Point de la peau : a = angle autour de la tête (0 = nez, + = gauche de Marion), z = hauteur."""
-    H = 1.98 if z > 0 else 2.10; q = max(-1, min(1, z / H)); s = max(0, 1 - abs(q)**(2 if q > 0 else 3.5)) ** .5
-    j = 1 + .115 * sin(pi * min(1, -q)) ** 1.5 if q < 0 else 1      # joues pleines, mâchoire large comme sur le croquis
-    return V((1.94*s*j*sin(a), -(2.06*s*j)*cos(a) - (.10*lisse(0, 1.6, -z) if cos(a) > 0 else 0)*cos(a), z))
+    if z > 0: s = sqrt(max(0, 1 - (z/1.98)**2))
+    else:                                                      # flancs droits jusqu'aux joues, puis bas du visage bien rond
+        q = min(1, -z/2.10); s = (1 - q**3.5) ** .55 * (1 + .07*exp(-((q-.56)/.17)**2))
+    r = (abs(sin(a)/VISAGE_L)**2.2 + abs(cos(a)/VISAGE_P)**2.2) ** (-1/2.2) * s
+    return V((r*sin(a), -r*cos(a) - (.10*lisse(0, 1.6, -z)*cos(a) if cos(a) > 0 else 0), z))
+ARC = [0.]                                                     # longueur le long du visage, à hauteur des yeux
+for _i in range(180): ARC.append(ARC[-1] + (peau_tete(radians((_i+1)/2), -.4) - peau_tete(radians(_i/2), -.4)).length)
+def angle_arc(x):
+    """Angle atteint après une longueur x le long du visage : le dessin plat s'enroule sans se déformer."""
+    k = next((i for i in range(1, 181) if ARC[i] >= abs(x)), 180); return math.copysign(radians((k - 1 + (abs(x)-ARC[k-1])/(ARC[k]-ARC[k-1]))/2), x)
 def dir_cheveux(d):
-    """Rayon de la chevelure dans la direction d (depuis le centre de la tête)."""
-    d = d.normalized(); H, e = (2.20, 2) if d.z > 0 else (2.22, 3.0); r = (((d.x/2.36)**2 + (d.y/2.38)**2)**(e/2) + abs(d.z/H)**e) ** (-1/e)
+    """Rayon de la masse de cheveux dans la direction d (depuis le centre de la tête)."""
+    d = d.normalized(); H, e = (2.20, 2) if d.z > 0 else (2.14, 2.5); r = (((d.x/2.38)**2 + (d.y/2.36)**2)**(e/2) + abs(d.z/H)**e) ** (-1/e)
     raie = exp(-(d.x/.075)**2) * lisse(.30, .62, d.z) * lisse(.42, .10, d.y)      # la raie, du front vers l'élastique
     return r * (1 - .060 * raie + .012 * exp(-(d.x/.30)**2) * lisse(.2, .6, d.z))
-def cheveux(a, z, h=0.):
-    H, e = (2.20, 2) if z > 0 else (2.22, 3.0); s = max(.001, 1 - abs(z/H)**e) ** (1/e); d = V((2.36*s*sin(a), -2.38*s*cos(a), z)); return d.normalized() * (dir_cheveux(d) + h)
+def cheveux(a, z):
+    H, e = (2.20, 2) if z > 0 else (2.14, 2.5); s = max(.001, 1 - abs(z/H)**e) ** (1/e); d = V((2.38*s*sin(a), -2.36*s*cos(a), z)); return d.normalized() * dir_cheveux(d)
 
 def ligne(points, pas=1.2):
     """Échantillonne FRANGE : douce entre deux pointes, cassée sur les pointes (*)."""
@@ -261,7 +269,7 @@ def construire(soleil_dir=(-.50, -.62, .62)):
     for k, (c, o) in PALETTE.items():
         M[k] = matiere(k, g, c, o, reflet={'Bottes': .014, 'Boucle': .05}.get(k, 0), cref={'Bottes': 'FFB3A0', 'Boucle': 'FFFBE0'}.get(k, 'FFFFFF'),
                        portees=0. if k in ('Cheveux', 'Boucle', 'Elastique', 'Tshirt', 'Short') else 1.)
-    M['Visage'] = matiere('Visage', g, *PALETTE['Peau'], portees=0., seuil=-.34)
+    M['Visage'] = matiere('Visage', g, *PALETTE['Peau'], portees=0., seuil=-.40)
     M['PeauOmbre'] = aplat('Peau ombre', PALETTE['Peau'][1]); M['TshirtOmbre'] = aplat('Tshirt ombre', PALETTE['Tshirt'][1]); M['ShortOmbre'] = aplat('Short ombre', PALETTE['Short'][1])
     M['ChevOmbre'] = aplat('Cheveux ombre', PALETTE['Cheveux'][1]); M['Encre'] = aplat('Encre', ENCRE); M['Sourcil'] = aplat('Sourcils', '7A3226')
     M['Bouche'] = aplat('Bouche', BOUCHE); M['Langue'] = aplat('Langue', LANGUE); M['Joue'] = aplat('Joues', 'FFBFA0'); M['Oeil'] = matiere_oeil(arm)
@@ -307,18 +315,31 @@ def tete(A):
     A.anneaux('Tete', [[TETE + peau_tete(2*pi*i/n, 2.0397*cos(pi*k/m) - .0603) for i in range(n)] for k in range(1, m)], 'Visage', T, 0)
     # chevelure : des méridiens partent de l'élastique et s'arrêtent sur le bord des cheveux
     bord = [(radians(a), z) for a, z in ligne(FRANGE)]
-    arr = [(97, .16), (101, -.60), (105, -1.25), (114, -1.68), (135, -1.88), (160, -1.95), (180, -1.96), (200, -1.95), (225, -1.88), (246, -1.68), (255, -1.25), (259, -.60), (263, .16)]
+    arr = [(97, .14), (98, -.60), (102, -1.25), (113, -1.68), (135, -1.88), (160, -1.95), (180, -1.96), (200, -1.95), (225, -1.88), (247, -1.68), (258, -1.25), (262, -.60), (263, .14)]
     bord += [(radians(a), z) for a, z in catmull(arr, 72)[1:-1]]
     pole = V((0, .68, .73)).normalized(); rings = []; R = 30
-    B = [cheveux(a, z).normalized() for a, z in bord]
+    # devant, la mèche se couche sur le front et la tempe ; derrière l'oreille, la masse garde toute sa largeur
+    B, creux, ep = [], [], []
+    for a, z in bord:
+        aa = abs(a) if a < pi else 2*pi - a; k = 1 - lisse(radians(48), radians(98), aa); p = peau_tete(a, z); q = cheveux(a, z)
+        v = (p * (1 + .13/p.length)).lerp(q, 1-k); B.append(v.normalized()); creux.append(dir_cheveux(v) - v.length); ep.append(.20*k + (v.length - p.length + .15)*(1-k))
+    N = len(B)                                                 # profondeur lissée le long du bord : pas de pli dans la masse
+    doux = B                                                   # les pointes de la frange ne marquent que le bout des mèches
+    for _ in range(3): doux = [sum((doux[(i+j) % N] for j in range(-8, 9)), V()).normalized() for i in range(N)]
+    for _ in range(4): creux = [sum(creux[(i+j) % N] for j in range(-6, 7))/13 for i in range(N)]
     for k in range(1, R + 1):
-        t = (k / R) ** .92; rings.append([TETE + (lambda d: d * dir_cheveux(d))(pole.slerp(b, t)) for b in B])
-    for h, f in ((-.035, .004), (-.10, .004), (-.20, -.004), (-.34, -.02)):              # épaisseur de la mèche, bord arrondi
-        rings.append([TETE + pole.slerp(b, min(1, 1 + f)).normalized() * (dir_cheveux(b) + h) for b in B])
+        t = (k / R) ** .92; g = max(0, (t-.40)/.60) ** 2.6; rings.append([TETE + (lambda d: d * (dir_cheveux(d) - c*g))(pole.slerp(o.lerp(b, t**14).normalized(), t)) for o, b, c in zip(doux, B, creux)])
+    for h, m_, f in ((.035, 0, 1), (.09, 0, 1), (.05, .5, .998), (0, 1, .99)):              # tranche de la mèche, bord arrondi
+        rings.append([TETE + pole.slerp(b, f).normalized() * (dir_cheveux(b) - c - h - m_*e) for b, c, e in zip(B, creux, ep)])
     A.anneaux('Cheveux', rings, 'Cheveux', T, 0, fin=False)
+    from mathutils.bvhtree import BVHTree
+    me = A.objs['Cheveux'].data; bvh = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(f.vertices) for f in me.polygons])
+    def rayon(d):                                              # surface réelle des cheveux dans la direction d, ou None
+        d = d.normalized(); h = bvh.ray_cast(TETE + d*6, -d); return 6 - h[3] if h[0] and h[3] < 5 else None
+    A.rayon = rayon
     # la raie : seul détail dessiné sur la chevelure
-    da, db = V((0, .3, 1)).normalized(), cheveux(radians(-6.5), 1.02).normalized(); d = [da.slerp(db, i/30) for i in range(31)]
-    ruban(A, 'Raie', [TETE + q*(dir_cheveux(q)+.012) for q in d], [max(.002, .055*(i/30)**.7) for i in range(31)], 'ChevOmbre', T, d)
+    da, db = V((0, .3, 1)).normalized(), B[min(range(len(B)), key=lambda i: abs(bord[i][0]-radians(-6.9)))]; d = [da.slerp(db, i/30*.985) for i in range(31)]
+    ruban(A, 'Raie', [TETE + q*((rayon(q) or dir_cheveux(q))+.012) for q in d], [max(.002, .055*(i/30)**.7) for i in range(31)], 'ChevOmbre', T, d)
     # ombre de la frange, dessinée sur le front
     F = [(a, z) for a, z in bord if abs(a) < radians(86) and True][:len(ligne(FRANGE))]
     F = [p for p in F if -radians(86) < p[0] < radians(86)]; vs, fs = [], []; K = 5
@@ -329,7 +350,7 @@ def tete(A):
     A.objet('OmbreFrange', vs, fs, 'PeauOmbre', T)
     # oreilles
     for s in (1, -1):
-        c = TETE + V((2.13*s, .02, -.42)); X = V((.90*s, -.44, 0)).normalized(); W = X.cross(V((0, 0, 1))) * s; Z = V((.12*s, 0, 1)).normalized()
+        c = TETE + V((1.86*s, .04, -.36)); X = V((.74*s, -.67, 0)).normalized(); W = X.cross(V((0, 0, 1))) * s; Z = V((.12*s, 0, 1)).normalized()
         def pt(u, w, h): return c + W*u + Z*w + X*h
         rs = []
         for r, h in ((1.0, -.25), (1.06, -.02), (1.0, .10), (.86, .16), (.66, .13), (.52, .05), (.25, .02)):
@@ -356,12 +377,15 @@ def tete(A):
     A.anneaux('MecheRebelle', eventail(MECHE, 14), 'Cheveux', [pq(4.4+1.6*i/14) for i in range(15)], 1)
 
 # ---------------------------------------------------------------- visage, dessiné à plat
-OA, OZ = radians(24.5), -.36                                  # place de l'oeil
+OX, OZ = .82, -.44                                  # place de l'oeil
 def visage(A):
     T = fixe('tete'); arm = A.arm
     def surf(x, z, h):                                         # x en unités le long du visage ; le haut du dessin glisse au-dessus de la frange
-        a = x / 2.12; p = peau_tete(a, z); q = cheveux(a, z); k = lisse(.02, .34, z)
-        return TETE + (p + p.normalized()*.012).lerp(q + q.normalized()*.03, k) + p.normalized() * h
+        a = angle_arc(x); p = peau_tete(a, z); n = p.normalized()
+        # hauteur des cheveux autour du point, adoucie : le trait passe par-dessus la frange sans marche
+        k = lisse(-.12, .30, z); lv = 0
+        if k: lv = max(0, *((A.rayon(q) or 0) - q.length for q in (peau_tete(angle_arc(x+dx), z+dz) for dx in (-.10, 0, .10) for dz in (0, .10))))
+        return TETE + n * (p.length + .012 + k*(lv + .02) + h)
     def dessin(nom, contour, mat, h, pas=.06, formes=None, uv=None, origine=(0, 0), droit=0.):
         # droit : redresse les yeux, que l'arrondi du front écarterait vers le haut
         v, f = patch(contour, pas); W = lambda p: surf(p[0]+origine[0]-droit*p[1], p[1]+origine[1], h)
@@ -393,7 +417,7 @@ def visage(A):
     bas = lambda x: -.22 - .12*(1-(x/.6)**2)                   # paupière fermée : arc vers le bas
     joie = lambda x: -.14 + .32*(1-(x/.6)**2)                  # yeux rieurs : arc vers le haut
     for s, c in ((1, 'L'), (-1, 'R')):
-        o = (OA*2.12*s, OZ); mir = lambda P: [(x*s, y) for x, y in P]
+        o = (OX*s, OZ); mir = lambda P: [(x*s, y) for x, y in P]
         blanc = [(-.52, .16)] + [(x, milieu(x)) for x in (-.40, -.26, -.10, .04, .20, .32, .45)] + bez(((.50, .32), (.49, .05), (.39, -.26), (.27, -.45)), ((.27, -.45), (.10, -.49), (-.08, -.50), (-.25, -.475)), ((-.25, -.475), (-.36, -.30), (-.46, -.08), (-.52, .16)))
         dessin(f'Oeil.{c}', mir(blanc), 'Oeil', .0, .05, {'yeux_fermes': lambda x, y: (x, bas(x)), 'yeux_joie': lambda x, y: (x, joie(x)), 'yeux_grands': grand_oeil}, uv=lambda p: p, origine=o, droit=.01*s)
         cil = catmull(CIL_HAUT, 20) + bez(((.60, .38), (.585, .24), (.54, .11), (.46, .02)), ((.46, .02), (.455, .12), (.47, .22), (.47, .30)), n=6)[1:] + catmull(CIL_BAS, 20)[:-1]
@@ -404,22 +428,23 @@ def visage(A):
         dessin(f'CilsBas.{c}', mir(dessous), 'Encre', .03, .05, {**{k: (lambda x, y, f=f: (x, f(x)-.01)) for k, f in (('yeux_fermes', bas), ('yeux_joie', joie))}, 'yeux_grands': grand_oeil}, origine=o, droit=.01*s)
         so = bez(((-.50, .04), (-.24, .20), (.22, .20), (.56, -.03)), ((.56, -.03), (.22, .07), (-.20, .07), (-.46, -.08)), ((-.46, -.08), (-.53, -.09), (-.55, -.01), (-.50, .04)))
         dessin(f'Sourcil.{c}', [(x, y-.17*x*s) for x, y in mir(so)], 'Sourcil', .02, .06, {'sourcils_haut': lambda x, y: (x, y+.32), 'sourcils_tristes': lambda x, y: (x, y-.30*(x*s)+.05), 'sourcils_faches': lambda x, y: (x, y+.42*(x*s)-.12)},
-               origine=(OA*2.12*s + .02*s, OZ+.98))
-        dessin(f'Joue.{c}', [(.30*cos(t), .17*sin(t)) for t in (2*pi*i/28 for i in range(28))], 'Joue', -.004, .08, origine=(1.22*s, -1.08))
+               origine=(OX*s + .02*s, OZ+.82))
+        dessin(f'Joue.{c}', [(.30*cos(t), .17*sin(t)) for t in (2*pi*i/28 for i in range(28))], 'Joue', -.004, .08, origine=(1.16*s, -1.12))
     # nez : une petite virgule d'ombre ; bouches interchangeables
-    nez = dessin('Nez', bez(((-.02, .10), (-.05, .02), (-.13, -.05), (-.12, -.10)), ((-.12, -.10), (-.08, -.15), (.03, -.14), (.09, -.11)), ((.09, -.11), (.0, -.09), (-.05, -.06), (-.02, .10))), 'Nez' if 'Nez' in A.mats else 'PeauOmbre', .006, .05, origine=(0, -.94))
+    nez = dessin('Nez', bez(((-.02, .10), (-.05, .02), (-.13, -.05), (-.12, -.10)), ((-.12, -.10), (-.08, -.15), (.03, -.14), (.09, -.11)), ((.09, -.11), (.0, -.09), (-.05, -.06), (-.02, .10))), 'Nez' if 'Nez' in A.mats else 'PeauOmbre', .006, .05, origine=(0, -1.0))
     def bouche(i, *obj):
         for o in obj:
             for ch in ('hide_render', 'hide_viewport'): pilote(o, ch, arm, '["bouche"]', expr=f'v != {i}')
-    oB = (.04, -1.27)
-    grand = bez(((-.44, .06), (-.20, -.03), (.20, -.01), (.52, .13)), ((.52, .13), (.36, -.24), (.16, -.40), (-.02, -.40)), ((-.02, -.40), (-.20, -.40), (-.36, -.18), (-.44, .06)))
-    lang = bez(((-.255, -.24), (-.10, -.14), (.14, -.12), (.31, -.20)), ((.31, -.20), (.20, -.33), (.10, -.385), (-.02, -.385)), ((-.02, -.385), (-.12, -.385), (-.20, -.33), (-.255, -.24)))
+    oB = (.04, -1.32)
+    # le menton fuit : le bas du sourire est peu profond et décalé, sinon il se tasse contre la commissure de trois quarts
+    grand = bez(((-.46, .07), (-.20, -.03), (.20, -.01), (.56, .15)), ((.56, .15), (.46, -.12), (.22, -.31), (-.08, -.31)), ((-.08, -.31), (-.26, -.31), (-.39, -.13), (-.46, .07)))
+    lang = bez(((-.27, -.20), (-.14, -.115), (.10, -.10), (.27, -.165)), ((.27, -.165), (.17, -.26), (.05, -.298), (-.08, -.298)), ((-.08, -.298), (-.16, -.298), (-.22, -.26), (-.27, -.20)))
     bouche(0, dessin('BoucheSourire', grand, 'Bouche', .006, .06, origine=oB), dessin('Langue', lang, 'Langue', .014, .06, origine=oB))
     pet = bez(((-.34, .05), (-.14, -.10), (.14, -.10), (.36, .07)), ((.36, .07), (.14, -.18), (-.14, -.18), (-.34, .05)))
-    bouche(1, dessin('BoucheDouce', pet, 'Encre', .006, .05, origine=(.02, -1.32)))
+    bouche(1, dessin('BoucheDouce', pet, 'Encre', .006, .05, origine=(.02, -1.37)))
     neu = bez(((-.18, -.035), (-.06, .005), (.06, .03), (.19, .05)), ((.19, .05), (.20, .02), (.20, .0), (.18, -.01)), ((.18, -.01), (.06, -.03), (-.06, -.06), (-.18, -.035)))
-    bouche(2, dessin('BoucheNeutre', neu, 'Encre', .006, .05, origine=(.04, -1.34)))
-    bouche(3, dessin('BoucheSurprise', [(.17*cos(t), .23*sin(t)) for t in (2*pi*i/28 for i in range(28))], 'Bouche', .006, .05, origine=(.02, -1.36)))
+    bouche(2, dessin('BoucheNeutre', neu, 'Encre', .006, .05, origine=(.04, -1.39)))
+    bouche(3, dessin('BoucheSurprise', [(.17*cos(t), .23*sin(t)) for t in (2*pi*i/28 for i in range(28))], 'Bouche', .006, .05, origine=(.02, -1.42)))
 
 # ---------------------------------------------------------------- corps
 def corps(A):
