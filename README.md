@@ -21,7 +21,6 @@ Puis ouvrir http://localhost:8000. Rien à compiler.
   - `lieux.js`, `decors.js`, `objets.js` : le décor des énigmes, les habitants et les objets du sac.
   - `lib/` : Three.js 0.187.0, minifié.
 - `outils/enigmes.mjs` : le plan des 46 énigmes. `node outils/enigmes.mjs` vérifie qu'il n'y a pas d'impasse et estime la durée.
-- `art/marion/` : l'ancienne fabrique du personnage de Marion, en pause. Sa page d'essai et ses images ont laissé la place à l'île ; elles restent dans l'historique, au commit 55b1409.
 
 ## Repères
 
