@@ -1,7 +1,7 @@
 // Les règles : se déplacer, ramasser, combiner, utiliser.
 import * as T from './lib/three.module.min.js';
 import {monde,sol,pente,U,LIEUX,lisse,mat,fond,boule,cyl,tube,ombre} from './monde.js';
-import {fille,objet} from './fille.js';
+import {fille,objet,HEROINES} from './fille.js';
 import {peintre} from './peinture.js';
 
 const $=i=>document.getElementById(i),cv=$('c');
@@ -34,13 +34,17 @@ const SON={pas:()=>note(110+30*Math.random(),0,.035,.09),pris:()=>[3,5,7].forEac
 // ---- scène ---------------------------------------------------------------------
 const rendu=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});rendu.shadowMap.enabled=true;rendu.shadowMap.type=T.PCFShadowMap;
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(46,1,3,400),art=peintre(rendu,camera),W=monde(scene);
-const F=fille();scene.add(F.g);
+let qui='peintre',F=fille(qui);scene.add(F.g);
 
 // objets posés dans le décor : toujours peints, c'est ce qui les désigne au joueur
 const O={};for(const id of['baton','corde','seau']){O[id]=objet(id);scene.add(O[id])}
 O.baton.position.copy(v3(...LIEUX.baton,.09));O.baton.rotation.y=.5;
 {const[x,z]=LIEUX.corde,p=new T.Mesh(fond([[cyl(.11,.13,1.05,10),'#a8714a',[0,.45,0]],[cyl(.13,.13,.07,10),'#fff4e2',[0,.95,0]]]),mat('#fff',{vc:1,vie:1}));p.position.copy(v3(x,z));ombre(p);scene.add(p);W.obstacles.push([x,z,.2]);O.corde.position.copy(v3(x,z,.42))}
 const main={};for(const id of['canne','seau','seauplein']){const m=main[id]=objet(id);m.visible=false;if(id!=='canne')m.position.y=-.36;F.main.add(m)}
+function change(t){if(!HEROINES[t]||t===qui)return;qui=t;scene.remove(F.g);F=fille(t);scene.add(F.g);for(const k in main)F.main.add(main[k])}
+
+// essai : passer d'une héroïne à l'autre pendant la partie
+$('qui').onclick=()=>{const l=Object.keys(HEROINES);change(l[(l.indexOf(qui)+1)%l.length]);$('qui').setAttribute('aria-label',"Changer d'héroïne. Actuelle : "+HEROINES[qui]);sauve()};
 const enMain=id=>{for(const k in main)main[k].visible=k===id};
 
 // la pousse, puis la grande tige
@@ -154,7 +158,7 @@ cv.onpointerdown=e=>{reveilSon();if(occupe||fait.fin)return;const h=vise(e.clien
   const p=terre(e.clientX,e.clientY);if(p){repos=0;choisi=null;montreSac();rond(e.clientX,e.clientY,'#4a4250');va(...p)}};
 $('aide').onclick=()=>{reveilSon();repos=0;for(const h of dispo()){const[a,b]=ecran(h.p());rond(a,b)}};
 $('son').onclick=()=>{muet=!muet;$('son').setAttribute('aria-pressed',!muet);if(muet)ac?.suspend();else if(ac)ac.resume();else reveilSon()};
-$('encore').onclick=()=>{etat=null;self.claude?.hot?.snapshot?.(()=>null);charge({sac:[],pris:{},fait:{}})};
+$('encore').onclick=()=>{etat=null;self.claude?.hot?.snapshot?.(()=>null);charge({sac:[],pris:{},fait:{},qui})};
 
 // ---- caméra -------------------------------------------------------------------------------
 let L=0,H=0,K=1,dpr=Math.min(2,devicePixelRatio||1);const cam={x:0,y:0,z:0,fin:0};
@@ -166,6 +170,13 @@ function cadre(dt,sec){
   const y=cam.y+cam.fin*1.6,z=cam.z-.6;camera.position.set(cam.x*1.5-1.2,y+d*Math.sin(p),z+d*Math.cos(p));camera.lookAt(cam.x,y,z);
   camera.setViewOffset(L,H-70,0,0,L,H);camera.updateMatrixWorld()}
 
+// au repos, elle regarde l'objet utile le plus proche, puis se tourne vers nous
+let calme=0;function regarde(dt){
+  if(f.route.length||occupe||f.joie){calme=0;f.regard=0;return}calme+=dt;
+  if(calme>2.2&&calme-dt<=2.2)f.capV=.15;
+  let m=3.6,r=0;for(const h of LX)if(h.si()&&h.id!=='source'&&(h.id!=='phare'||haut())){const p=h.p(),d=Math.hypot(p.x-f.x,p.z-f.z);if(d<m&&Math.abs(p.y-f.y)<2.5){m=d;const a=Math.atan2(p.x-f.x,p.z-f.z)-f.cap;r=Math.atan2(Math.sin(a),Math.cos(a))}}
+  f.regard=Math.max(-.85,Math.min(.85,r))}
+
 // ---- boucle -----------------------------------------------------------------------------------
 function avance(dt){
   temps+=dt;U.temps.value=temps;repos+=dt;
@@ -175,19 +186,19 @@ function avance(dt){
     if(d>.01)f.capV=Math.atan2(dx,dz);f.y=sol(f.x,f.z);f.marche=Math.min(1,f.marche+dt*7);f.pas+=dt;if(f.pas>.33){f.pas=0;SON.pas()}}
   else f.marche=Math.max(0,f.marche-dt*7);
   let e=((f.capV-f.cap+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;f.cap+=e*(1-Math.exp(-dt*12));
-  F.g.position.set(f.x,f.y,f.z);F.g.rotation.y=f.cap;F.anime(dt,f);
+  regarde(dt);F.g.position.set(f.x,f.y,f.z);F.g.rotation.y=f.cap;F.anime(dt,f);
   if(!pris.seau&&!occupe){const[x,z]=LIEUX.seau;O.seau.position.set(x+.12*Math.sin(temps*.5),-.13+.05*Math.sin(temps*1.6),z);O.seau.rotation.set(.16*Math.sin(temps*1.2),temps*.15,.14*Math.sin(temps*1.5+1))}
   if(repos>11&&!occupe&&!fait.fin){repos=4;const l=dispo().filter(h=>h.id!=='source'||sac.includes('seau'));const h=l[Math.floor(temps)%l.length];if(h){const[a,b]=ecran(h.p());rond(a,b)}}
   W.tourneFeux(-.12+.5*Math.sin(temps*.45));W.nuages.forEach((n,i)=>{n.position.x+=dt*(.25+.1*i);if(n.position.x>75)n.position.x=-75});
   cadre(dt);
   if(bulleT>0){bulleT-=dt;if(bulleT<=0)$('bulle').style.opacity=0}
-  if(bulleT>-.3){const[x,y]=ecran(V.set(f.x,f.y+2.15,f.z).clone()),w=$('bulle').offsetWidth;$('bulle').style.transform=`translate(${Math.max(8,Math.min(L-w-8,x-w/2))}px,${y-78}px)`}
+  if(bulleT>-.3){const[x,y]=ecran(V.set(f.x,f.y+2.6,f.z).clone()),w=$('bulle').offsetWidth;$('bulle').style.transform=`translate(${Math.max(8,Math.min(L-w-8,x-w/2))}px,${y-78}px)`}
 }
 const image=()=>art.peindre(scene);
 
 // ---- état gardé quand la page est mise à jour ------------------------------------------------------
-let etat=null;function sauve(){etat={sac:[...sac],pris:{...pris},fait:{...fait},x:f.x,z:f.z};self.claude?.hot?.snapshot?.(()=>etat)}
-function charge(e){jeton++;anims.clear();f.arrive=null;f.route=[];Object.assign(f,{x:e.x??-.6,z:e.z??6.5,capV:.35,monte:0,geste:0,joie:0});f.y=sol(f.x,f.z);occupe=false;echecs=0;repos=0;
+let etat=null;function sauve(){etat={sac:[...sac],pris:{...pris},fait:{...fait},x:f.x,z:f.z,qui};self.claude?.hot?.snapshot?.(()=>etat)}
+function charge(e){change(e.qui);jeton++;anims.clear();f.arrive=null;f.route=[];Object.assign(f,{x:e.x??-.6,z:e.z??6.5,capV:.35,monte:0,geste:0,joie:0});f.y=sol(f.x,f.z);occupe=false;echecs=0;repos=0;
   sac=e.sac.filter(i=>NOM[i]);pris={...e.pris};fait={...e.fait};choisi=null;enMain(null);for(const k in O)O[k].visible=!pris[k];U.vie.value=fait.tige?30:0;tigeA(fait.tige?1:0);const s=fait.fin?1:0;W.soir(s);W.teinteNuages(s);W.feu(s);W.loin(s*.8);cam.fin=s;$('encore').hidden=!s;$('aide').hidden=!!s;montreSac();cadre(0,true)}
 
 function demarre(d){

@@ -30,6 +30,7 @@ float br(vec2 p){return sin(p.x*1.7+1.)*sin(p.y*1.9)+.5*sin(p.x*4.1+p.y*3.2)+.25
 // o : vie (croquis au crayon tant que l'eau n'est pas passée ; la « vie » voyage dans l'alpha), vent, pousse (0 : ne change pas, sinon taille à sec), sol (peint le relief)
 export function mat(couleur,o={}){
   const m=new T.MeshToonMaterial({color:couleur,gradientMap:rampe,vertexColors:!!o.vc,side:o.double?T.DoubleSide:T.FrontSide,emissive:o.lueur||0});
+  if(o.map){m.map=o.map;m.alphaTest=.5}
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,{uT:U.temps,uVie:U.vie,uF:U.foyer,uSoir:U.soir});
     s.vertexShader=GLSL+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -48,7 +49,7 @@ export function mat(couleur,o={}){
       .replace('#include <opaque_fragment>',`#include <opaque_fragment>
       gl_FragColor.a=${o.vie||o.sol?'lv':'1.'};`);
   };
-  m.customProgramCacheKey=()=>JSON.stringify([o.vie,o.vent,o.pousse,o.pied,o.sol]);
+  m.customProgramCacheKey=()=>JSON.stringify([o.vie,o.vent,o.pousse,o.pied,o.sol,!!o.map]);
   return m;
 }
 const SOL=`
