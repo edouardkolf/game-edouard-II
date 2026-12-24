@@ -8,18 +8,21 @@ const tore=(R,r,n=20,arc=PI*2)=>new T.TorusGeometry(R,r,8,n,arc),bloc=(a,b,c)=>n
 const elan=k=>k<=0?0:k>=1?1:1+2.2*(k-1)**3+1.2*(k-1)**2;
 export const COULEURS=['#ff7d6b','#ffd34d','#5cc3dc','#b978ff','#6fc94c'];
 
-export function decors(scene,W,P){
-  const bouche=(x,z,r)=>W.obstacles.push([x,z,r]);let cur='';
-  const pt=()=>mat('#fff',{vc:1,vie:1,pied:1,marque:marque(cur)}),franc=()=>mat('#fff',{vc:1}),fin=()=>mat('#fff',{vc:1,vie:1,pied:1,brin:1,double:1,marque:marque(cur)}); // franc : toujours peint ; fin : tuiles, feuilles, touches de pinceau
-  const groupe=(n,x,z,dy=0)=>{cur=n;const g=new T.Group();g.position.set(x,sol(x,z)+dy,z);scene.add(g);P.modeles[n]??=g;return g};
-  const la=(n,dy,m=n)=>groupe(m,...LIEUX[n],dy);
+// l'établi : de quoi poser un modèle d'énigme dans l'île. pt : peint, même quand le lieu dort ; franc : toujours peint, sans ombre de crayon ; fin : tuiles, feuilles, touches de pinceau
+export function etabli(scene,W,P){
+  const bouche=(x,z,r)=>W.obstacles.push([x,z,r]),pt=()=>mat('#fff',{vc:1,vie:1,pied:1,marque:marque()}),franc=()=>mat('#fff',{vc:1}),fin=()=>mat('#fff',{vc:1,vie:1,pied:1,brin:1,double:1,marque:marque()});
+  const groupe=(n,x,z,dy=0)=>{const g=new T.Group();g.position.set(x,sol(x,z)+dy,z);scene.add(g);P.modeles[n]??=g;return g},la=(n,dy,m=n)=>groupe(m,...LIEUX[n],dy);
   const piece=(l,g,m=pt())=>{const o=ombre(new T.Mesh(fond(l),m));g.add(o);return o};
+  return{bouche,pt,franc,fin,groupe,la,piece}}
+
+export function decors(scene,W,P){
+  const{bouche,franc,fin,groupe,la,piece}=etabli(scene,W,P);
 
   // --- plage : cinq terriers de crabes, et la barque percée
   {const[x,z]=LIEUX.terriers;P.terriers=[[-3.0,.4],[-1.7,1.7],[0,2.3],[1.7,1.7],[3.0,.4]].map(([a,b],i)=>{const g=groupe('terriers',x+a,z+b);piece([[tore(.36,.13,18),'#e6bd78',[0,.05,0],H],[cyl(.32,.32,.03,18),'#5a3a30',[0,.05,0]]],g);
      const c=new T.Group();g.add(c);piece([[boule(.27,14,8),COULEURS[i],[0,.2,0],[0,0,0],[1.25,.7,.85]],[boule(.11,10,8),COULEURS[i],[.38,.36,.12]],[boule(.11,10,8),COULEURS[i],[-.38,.36,.12]],[boule(.06,8,6),'#fff',[.1,.43,.14]],[boule(.06,8,6),'#fff',[-.1,.43,.14]],[boule(.035,6,5),'#2e1a2a',[.1,.44,.19]],[boule(.035,6,5),'#2e1a2a',[-.1,.44,.19]]],c,franc());c.visible=false;
      return{p:new T.Vector3(x+a,sol(x+a,z+b)+.3,z+b),joue(k){c.visible=k>0;c.position.y=-.5+.55*sin(k*PI)}}})}
-  {const[x,z]=LIEUX.barque,g=new T.Group();g.position.set(x,sol(x,z)+.10,z);g.rotation.set(.16,-.3,.06);scene.add(g);cur='barque';P.modeles.barque=g;
+  {const[x,z]=LIEUX.barque,g=new T.Group();g.position.set(x,sol(x,z)+.10,z);g.rotation.set(.16,-.3,.06);scene.add(g);P.modeles.barque=g;
    const eclat=new T.Shape([[-.27,.03],[-.15,.06],[-.19,.15],[-.05,.09],[.03,.17],[.07,.07],[.22,.12],[.15,.02],[.27,-.05],[.11,-.05],[.08,-.15],[-.02,-.06],[-.13,-.13],[-.12,-.03]].map(([x,y])=>new T.Vector2(x*.82,y))); // une planche crevée, bords en éclats
    const trou=piece([[new T.ExtrudeGeometry(eclat,{depth:.14,bevelEnabled:false}).translate(0,0,-.07),'#3a2430',[.20,.29,-.43],[-.47,0,0]]],g,franc()),pl=piece([[bloc(.56,.30,.05),'#c98d5c',[.20,.30,-.40],[-.47,0,.08]],[bloc(.56,.30,.05),'#c98d5c',[.20,.29,-.47],[-.47,0,.08]]],g,franc()),re=piece([[-.08,.26,-.37],[.46,.27,-.36],[.22,.45,-.42],[.12,.16,-.31]].map((q,i)=>[boule(.075,10,8),'#e8902a',q,[-.47,0,i],[1.3,1,.6]]),g,franc());
    P.barque=l=>{trou.visible=!l.includes('planche');pl.visible=!trou.visible;re.visible=l.includes('resine')}}
@@ -64,7 +67,7 @@ export function decors(scene,W,P){
   {const g=la('presse',-.05);bouche(...LIEUX.presse,1.1);g.scale.setScalar(1.2);piece([[cyl(.85,.95,.45,20),'#c98a78',[0,.22,0]],[cyl(.72,.72,.06,20),'#8a5a50',[0,.46,0]],[cyl(.08,.08,1.7,8),'#8a5a3c',[0,1.1,0]],[bloc(.3,.1,.4),'#c98a78',[.95,.28,.2]]],g);const m=new T.Group();m.position.y=.85;g.add(m);piece([[cyl(.4,.4,.26,20),'#a58fb0',[.42,0,0],[0,0,PI/2]],[cyl(.05,.05,1.8,8),'#8a5a3c',[.6,0,0],[0,0,PI/2]]],m);const gr=piece([[boule(.1,8,6),'#a8623c',[-.3,.52,.3]],[boule(.1,8,6),'#a8623c',[-.1,.52,.42]],[boule(.1,8,6),'#a8623c',[-.4,.52,.05]]],g,franc());P.presse=(k,v)=>{m.rotation.y=k;gr.visible=v}}
 
   // --- lac : les nénuphars qui portent, l'îlot, l'écluse
-  {const[x,z]=LIEUX.nenuphars;P.pads=[];const feuille=feuilleEau(.72);cur='nenuphars';
+  {const[x,z]=LIEUX.nenuphars;P.pads=[];const feuille=feuilleEau(.72);
    for(let r=0;r<5;r++)for(let c=0;c<3;c++){const g=new T.Group();g.position.set(x+(c-1)*1.75,.07,z-1.35-r*1.75);scene.add(g);const o=ombre(new T.Mesh(feuille,mat('#fff',{vc:1,brin:1,double:1})));g.add(o);const n=new T.Mesh(boule(.09,8,6),mat('#fff4d0'));n.position.y=.05;g.add(n);P.pads.push({r,c,g,p:g.position})}
    P.padsOriente=v=>P.pads.forEach(q=>{const but=v[q.r]===q.c?(q.r<4?v[q.r+1]-q.c:1-q.c):((q.r*7+q.c*5)%5-2)*1.3+(q.c===1?2.2:0);const dx=v[q.r]===q.c?but:sin(but),dz=v[q.r]===q.c?-1:-cos(but)*-1;q.g.rotation.y=Math.atan2(-dz,dx)});
    P.modeles.nenuphars=P.pads[1].g;const iz=z-1.35-5*1.75-.5;P.ilot=new T.Vector3(x,.42,iz);const g=new T.Group();g.position.set(x,0,iz);scene.add(g);piece([[boule(1.3,18,10),'#e6bd78',[0,-.05,0],[0,0,0],[1.1,.32,.8]],[boule(1.0,16,8),'#6fb94c',[0,.08,-.1],[0,0,0],[1,.32,.75]]],g);P.rame=piece([[cyl(.035,.035,1.3,8),'#c98d5c',[.55,.85,-.2],[0,0,-.12]],[boule(.17,12,8),'#e8604c',[.64,1.6,-.2],[0,0,-.12],[.75,1.7,.25]]],g,franc())}

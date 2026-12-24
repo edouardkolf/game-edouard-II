@@ -13,8 +13,10 @@ function bruits(n=512){
 }
 const PLEIN=`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 export function peintre(rendu,camera){
-  const opt={type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter};
-  const A=new T.WebGLRenderTarget(4,4,{...opt,samples:4,stencilBuffer:true}),B=new T.WebGLRenderTarget(4,4,{...opt,depthBuffer:false}),C=B.clone();
+  // ce que la carte graphique sait faire : sans couleurs fines ou sans lissage, l'île s'affiche quand même
+  const gl=rendu.getContext(),fin=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'));
+  const opt={type:fin?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearFilter,magFilter:T.LinearFilter},lissage=gl.getInternalformatParameter(gl.RENDERBUFFER,fin?gl.RGBA16F:gl.RGBA8,gl.SAMPLES);
+  const A=new T.WebGLRenderTarget(4,4,{...opt,samples:Math.min(4,lissage?.[0]||0),stencilBuffer:true}),B=new T.WebGLRenderTarget(4,4,{...opt,depthBuffer:false}),C=B.clone();
   A.depthTexture=new T.DepthTexture(4,4,T.UnsignedInt248Type);A.depthTexture.format=T.DepthStencilFormat;
   const cam=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2)),sc=new T.Scene();quad.frustumCulled=false;sc.add(quad);
   const flou=new T.ShaderMaterial({depthTest:false,uniforms:{t:{value:null},d:{value:new T.Vector2()}},vertexShader:PLEIN,fragmentShader:`varying vec2 u;uniform sampler2D t;uniform vec2 d;void main(){vec4 c=texture2D(t,u)*.227;c+=(texture2D(t,u+d*1.38)+texture2D(t,u-d*1.38))*.316;c+=(texture2D(t,u+d*3.23)+texture2D(t,u-d*3.23))*.0703;gl_FragColor=c;}`});

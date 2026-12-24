@@ -19,6 +19,8 @@ export function trajets(obstacles){
   for(let s=0;s<N;s++){if(!ouvert[s]||ilot[s])continue;let n=0;pile[n++]=s;ilot[s]=++num;for(let q=0;q<n;q++)for(const d of VOISINS){const j=voisin(pile[q],d);if(j>=0&&!ilot[j]){ilot[j]=num;pile[n++]=j}}
     if(n<120)for(let q=0;q<n;q++)ouvert[pile[q]]=ilot[pile[q]]=0}
 
+  // un passage que le jeu ferme ou rouvre en cours de partie (des ronces, par exemple)
+  function barre(x,z,r,oui){const n=Math.ceil(r/PAS),i0=Math.floor((x-X0)/PAS),j0=Math.floor((z-Z0)/PAS);for(let v=-n;v<=n;v++)for(let u=-n;u<=n;u++){const k=(j0+v)*NX+i0+u;if(ilot[k]&&Math.hypot(cx(k)-x,cz(k)-z)<r)ouvert[k]=oui?0:1}}
   const praticable=(x,z)=>{const i=Math.floor((x-X0)/PAS),y=Math.floor((z-Z0)/PAS);return i>=0&&y>=0&&i<NX&&y<NZ&&!!ouvert[y*NX+i]};
   const droit=(a,b)=>{const n=Math.ceil(a.distanceTo(b)/.12);for(let i=1;i<n;i++)if(!praticable(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false;return true};
   // la case ouverte la plus proche, au besoin dans un îlot donné : on cherche en carrés de plus en plus grands
@@ -56,4 +58,4 @@ export function trajets(obstacles){
     if(cap!==null&&l.length){const d=l[0].clone().sub(a),m=d.length(),e=new T.Vector2(Math.sin(cap),Math.cos(cap)),k=Math.min(1.1,m*.4),p=a.clone().addScaledVector(e,k),an=d.dot(e)/(m||1);
       if(m>.8&&an>-.35&&an<.985&&praticable(p.x,p.y)&&droit(a,p)&&droit(p,l[0]))l.unshift(p)}
     return arrondis([a,...l])}
-  return{chemin,praticable}}
+  return{chemin,praticable,barre}}
