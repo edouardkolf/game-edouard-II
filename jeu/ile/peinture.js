@@ -18,8 +18,8 @@ export function peintre(rendu,camera){
   A.depthTexture=new T.DepthTexture(4,4,T.UnsignedIntType);
   const cam=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2)),sc=new T.Scene();quad.frustumCulled=false;sc.add(quad);
   const flou=new T.ShaderMaterial({depthTest:false,uniforms:{t:{value:null},d:{value:new T.Vector2()}},vertexShader:PLEIN,fragmentShader:`varying vec2 u;uniform sampler2D t;uniform vec2 d;void main(){vec4 c=texture2D(t,u)*.227;c+=(texture2D(t,u+d*1.38)+texture2D(t,u-d*1.38))*.316;c+=(texture2D(t,u+d*3.23)+texture2D(t,u-d*3.23))*.0703;gl_FragColor=c;}`});
-  const pate=new T.ShaderMaterial({depthTest:false,uniforms:{tC:{value:A.texture},tB:{value:B.texture},tD:{value:A.depthTexture},tN:{value:bruits()},R:{value:new T.Vector2()},pp:{value:new T.Vector2()},bas:{value:96},k:{value:1}},vertexShader:PLEIN,fragmentShader:`
-    precision highp float;varying vec2 u;uniform sampler2D tC,tB,tD,tN;uniform vec2 R,pp;uniform float bas,k;
+  const pate=new T.ShaderMaterial({depthTest:false,uniforms:{tC:{value:A.texture},tB:{value:B.texture},tD:{value:A.depthTexture},tN:{value:bruits()},R:{value:new T.Vector2()},pp:{value:new T.Vector2()},bas:{value:96},k:{value:1},zl:{value:38}},vertexShader:PLEIN,fragmentShader:`
+    precision highp float;varying vec2 u;uniform sampler2D tC,tB,tD,tN;uniform vec2 R,pp;uniform float bas,k,zl;
     vec3 enS(vec3 c){c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
     float prof(vec2 q){float z=texture2D(tD,q).r*2.-1.;return 2.*pp.x*pp.y/(pp.y+pp.x-z*(pp.y-pp.x));}
     vec3 lit(vec2 q){return enS(texture2D(tC,q).rgb);}
@@ -36,9 +36,9 @@ export function peintre(rendu,camera){
       float vie=clamp(mix(c0.a,b0.a,.5),0.,1.);
       // traits : ruptures de profondeur et de couleur
       vec2 e=px*.95;float z=prof(q),zx=prof(q+vec2(e.x,0.)),zX=prof(q-vec2(e.x,0.)),zy=prof(q+vec2(0.,e.y)),zY=prof(q-vec2(0.,e.y));
-      float tz=smoothstep(.10,.42,(abs(zx+zX-2.*z)+abs(zy+zY-2.*z)))*smoothstep(46.,40.,z);
+      float tz=smoothstep(.10,.42,(abs(zx+zX-2.*z)+abs(zy+zY-2.*z))/max(1.,z/27.))*smoothstep(zl*1.3,zl,z);
       vec3 gx=lit(q+vec2(e.x,0.))-lit(q-vec2(e.x,0.)),gy=lit(q+vec2(0.,e.y))-lit(q-vec2(0.,e.y));
-      float tc=smoothstep(.10,.42,length(gx)+length(gy))*smoothstep(40.,36.,z);
+      float tc=smoothstep(.10,.42,length(gx)+length(gy))*smoothstep(zl*1.25,zl*.95,z);
       float mine=smoothstep(.20,.62,n3.g+.35*(n2.a-.5)+.18);
       float trait=max(tz,tc*.62)*mine;
       vec3 papier=vec3(.985,.965,.925)*(1.+grain*.075);
@@ -72,6 +72,7 @@ export function peintre(rendu,camera){
   const passe=(m,cible)=>{quad.material=m;rendu.setRenderTarget(cible);rendu.render(sc,cam)};
   return{
     taille(w,h,dpr,bas,k){A.setSize(w*dpr,h*dpr);const a=Math.max(2,w/3/k|0),b=Math.max(2,h/3/k|0);B.setSize(a,b);C.setSize(a,b);pate.uniforms.R.value.set(w,h);pate.uniforms.bas.value=bas/k;pate.uniforms.k.value=k},
+    portee(z){pate.uniforms.zl.value=z},
     peindre(scene){
       rendu.setRenderTarget(A);rendu.clear();rendu.render(scene,camera);
       pate.uniforms.pp.value.set(camera.near,camera.far);

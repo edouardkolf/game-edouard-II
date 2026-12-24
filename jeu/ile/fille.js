@@ -66,7 +66,7 @@ function visage(R,yeux,joue,levre,o={}){
 
 // ---- personnages -----------------------------------------------------------------
 export const HEROINES={peintre:'La peintre',atelier:"La peintre d'atelier",voyage:'La peintre au grand pinceau'};
-export function fille(type='peintre'){
+export function fille(type='voyage'){
   let peint=null,pointe=null;const g=new T.Group(),corps=new T.Group(),tete=new T.Group(),souple=[];g.add(corps);
   const groupe=(l,p,parent=corps)=>{const o=new T.Mesh(fond(l),mat('#fff',V));o.position.set(...p);parent.add(o);return o};
   const mou=(l,p,parent,k=1)=>{const o=groupe(l,p,parent);souple.push([o,k]);return o};
@@ -168,7 +168,7 @@ export function fille(type='peintre'){
     non(){non=1},
     // e : marche (0-1), monte, geste (0-1), joie (0-1), regard (angle vers l'objet qui compte)
     anime(dt,e){
-      t+=dt;ph+=dt*9.5*(e.monte?.8:1);const s=S(ph),m=e.marche||0,r=S(t*2.1),ge=e.geste||0,jo=e.joie||0,mo=e.monte?1:0;
+      t+=dt;ph+=dt*(e.monte?7.6:6.2+1.35*(e.vite||3));const s=S(ph),m=e.marche||0,r=S(t*2.1),ge=e.geste||0,jo=e.joie||0,mo=e.monte?1:0;
       jg.rotation.x=s*.8*m;jd.rotation.x=-s*.8*m;
       bg.rotation.set(-s*.85*m-mo*(2.3+s*.5)-jo*2.6,0,-.10-.10*m-jo*.45-r*.02);bd.rotation.set(s*.85*m-mo*(2.3-s*.5)-ge*1.45-jo*2.6,0,.10+.10*m+jo*.45+r*.02);
       const b=Math.abs(C(ph))*m,sa=Math.abs(S(t*7))*jo;corps.position.y=b*.10+sa*.24;corps.scale.set(1-b*.045,1+b*.06+sa*.04+r*.008*(1-m),1-b*.045);
