@@ -9,6 +9,7 @@ import {epreuves} from './epreuves.js';
 import {peintre} from './peinture.js';
 import {trajets} from './trajets.js';
 import {ambiance} from './ambiance.js';
+import {musique} from './musique.js';
 import {accueilDecor,PLACES} from './accueil.js';
 import {etiquette} from './papier.js';
 
@@ -52,17 +53,20 @@ const NOM={verreR:'Verre rouge',verreJ:'Verre jaune',verreB:'Verre bleu',lentill
   baton:'Bâton',corde:'Corde',canne:'Canne avec une corde',seau:'Seau vide',seauplein:"Seau plein d'eau",graine:'Graine',drap:'Drap',farine:'Sac de farine',pate:'Pâte à pain',pain:'Pain',plume:'Plume',perle:'Perle',etoile:'Étoile',lanterne:'Lanterne éteinte',lampe:'Lanterne allumée',oeuf:'Œuf'};
 
 // ---- son -----------------------------------------------------------------------
-let ac=null,sortie=null,amb=null,muet=false;const SILENCE='ile-au-crayon-silence';try{muet=!!localStorage.getItem(SILENCE)}catch{} // le silence se retient d'une fois sur l'autre
-function reveilSon(){if(ac||muet)return;try{ac=new AudioContext();sortie=ac.createGain();sortie.gain.value=.5;sortie.connect(ac.destination)}catch{ac=null;return}
+let ac=null,sortie=null,amb=null,zik=null,muet=false;const SILENCE='ile-au-crayon-silence';try{muet=!!localStorage.getItem(SILENCE)}catch{} // le silence se retient d'une fois sur l'autre
+// deux réglages, de 0 à 1 : la musique et les sons du jeu. À leur valeur de départ, chacun joue à la force prévue ; il reste de quoi monter
+const VOLUMES='ile-au-crayon-volumes',DEPART={musique:.5,sons:.8},volumes={...DEPART},force=n=>(volumes[n]/DEPART[n])**2;try{const v=JSON.parse(localStorage.getItem(VOLUMES));for(const n in DEPART)if(v?.[n]>=0&&v[n]<=1)volumes[n]=v[n]}catch{}
+function reveilSon(){if(ac||muet)return;try{ac=new AudioContext();sortie=ac.createGain();sortie.gain.value=.5*force('sons');sortie.connect(ac.destination);zik=musique(ac,ac.destination)}catch{ac=null;return}
   try{amb=ambiance(ac,sortie,{lieux:TABLEAUX,salee:(x,z)=>dansLeau(x,z)&&salee(x,z),douce:(x,z)=>dansLeau(x,z)&&!salee(x,z),cascade:LIEUX.source,moulin:LIEUX.moulin})}catch(e){console.warn(e)}}
 // la bande son suit ce que l'on regarde : le lieu, le rivage, la hauteur, le soir ; elle s'efface quand une énigme joue ses notes
 const PLAGE={x:LIEUX.depart[0],y:0,z:LIEUX.depart[1]};
 function sonne(dt){if(!amb||muet||ac.state!=='running')return;const o=debut?PLAGE:accord?.ou||cam.vers||f,large=debut?0:cam.large;
   amb.suit(dt,{x:o.x,z:o.z,y:o.y,large,soir:U.soir.value,ailes:fait.moulin?moulinA:null,fort:jeuSuite||accord?.attend?.4:1,voile:arr?cle(arr.t,REVEIL.voile):0,
-    vie:n=>{const[a,b]=TABLEAUX[n];return debut||!eveille(n)?0:(vifs[n]||0)*Math.max(large,lisse(0,4,U.vies.value[NOMS.indexOf(n)]-Math.hypot(o.x-a,o.z-b)))}})}
+    vie:n=>{const[a,b]=TABLEAUX[n];return debut||!eveille(n)?0:(vifs[n]||0)*Math.max(large,lisse(0,4,U.vies.value[NOMS.indexOf(n)]-Math.hypot(o.x-a,o.z-b)))}});
+  zik.suit(dt,{vol:force('musique'),eveil:debut?1:amb.vie(),voile:arr?cle(arr.t,REVEIL.voile):0,jeu:!!(jeuSuite||accord?.attend)})}
 // l'iPhone n'accorde le son qu'une fois le doigt levé, et le coupe après un appel : chaque appui le relance s'il dort
 for(const e of['pointerup','touchend','click'])addEventListener(e,()=>{if(ac&&!muet&&ac.state!=='running')ac.resume().catch(()=>{})},true);
-function note(f,t=0,v=.16,l=1.3){if(!ac||muet)return;const a=ac.currentTime+t;for(const[k,q]of[[1,1],[2.01,.35],[3.98,.12]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*k;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(v*q,a+.012);g.gain.exponentialRampToValueAtTime(.0004,a+l/k**.5);o.connect(g).connect(sortie);if(amb)g.connect(amb.air);o.start(a);o.stop(a+l+.1)}}
+function note(f,t=0,v=.16,l=1.3){if(!ac||muet)return;const a=ac.currentTime+t;for(const[k,q]of[[1,1],[2.01,.35],[3.98,.12]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*k;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(v*q,a+.012);g.gain.exponentialRampToValueAtTime(.0004,a+l/k**.5);o.connect(g).connect(sortie);if(amb)g.connect(amb.air);o.start(a);o.stop(a+l+.1)}if(v>.08)zik?.cede(t+.5*l)}
 const G=[261.6,293.7,329.6,392,440,523.3,587.3,659.3,784,880];
 const SON={pas:()=>note(110+30*Math.random(),0,.035,.09),pris:()=>[3,5,7].forEach((i,k)=>note(G[i],k*.07)),uni:()=>[2,4,5,8].forEach((i,k)=>note(G[i],k*.09)),non:()=>{note(174,0,.10,.25);note(155,.13,.10,.3)},eau:()=>[8,6,7,5,6,4].forEach((i,k)=>note(G[i]*1.5,k*.06,.06,.4)),
   vie:()=>[0,2,3,4,5,6,7,8,9].forEach((i,k)=>note(G[i],k*.2,.13,2)),fin:()=>[[5,0],[7,.4],[8,.8],[7,1.4],[9,1.8],[8,2.4],[5,3],[3,3],[0,3]].forEach(([i,t])=>note(G[i],t,.15,2.6))};
@@ -603,8 +607,17 @@ function suisCarte(dt){if(carteK!==+carte||carteK>0){carteK=Math.max(0,Math.min(
   const s=$('repere').style;s.opacity=carteK>0&&cam.large>.6?1:0;if(cam.large>.6){const[x,y]=ecran(V.set(f.x,f.y,f.z).clone());s.transform=`translate(${x-17}px,${y-42}px)`}
   for(const[n,l,e]of pips){const o=cam.large>.85&&carte;e.hidden=!o;if(o){const[a,b]=TABLEAUX[n],[x,y]=ecran(new T.Vector3(a,sol(a,b)+3,b));e.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;const k=l.filter(i=>fait[i]).length;[...e.children].forEach((q,i)=>q.className=i<k?'ok':'')}}}
 $('aide').onclick=()=>{reveilSon();repos=0;if(accord)souffle();else indique()};
-const montreSon=()=>$('son').setAttribute('aria-pressed',!muet);montreSon();
-$('son').onclick=()=>{muet=!muet;montreSon();try{muet?localStorage.setItem(SILENCE,'1'):localStorage.removeItem(SILENCE)}catch{}if(muet)ac?.suspend();else{if(ac)ac.resume();else reveilSon();note(G[5],0,.1,.6)}};
+// le volume : un carton sous le haut-parleur, un trait pour la musique, un pour les sons du jeu, et de quoi tout couper
+const traits=[...$('reglages').querySelectorAll('input')];
+function montreSon(){$('son').classList.toggle('muet',muet||!volumes.musique&&!volumes.sons);$('reglages').classList.toggle('muet',muet);$('coupe').lastElementChild.textContent=muet?'Remettre le son':'Tout couper';
+  for(const t of traits){const v=volumes[t.name];t.value=100*v;t.style.setProperty('--p',v)}}
+function silence(oui){muet=oui;try{muet?localStorage.setItem(SILENCE,'1'):localStorage.removeItem(SILENCE)}catch{}if(muet)ac?.suspend();else if(ac)ac.resume();else reveilSon();montreSon()}
+function reglages(ouvre){$('reglages').hidden=!ouvre;$('son').setAttribute('aria-expanded',ouvre)}
+let dernier=0;for(const t of traits){t.oninput=()=>{const n=t.name,v=volumes[n]=t.value/100;try{localStorage.setItem(VOLUMES,JSON.stringify(volumes))}catch{}if(muet)silence(false);else{reveilSon();montreSon()}if(!ac)return;
+    if(n==='musique')zik.reviens();else{sortie.gain.setTargetAtTime(.5*force(n),ac.currentTime,.03);const k=Math.round(9*v);if(k!==dernier)note(G[dernier=k],0,.10,.5)}}} // on entend ce que l'on règle
+$('coupe').onclick=()=>{silence(!muet);if(!muet)note(G[5],0,.1,.6)};
+let dehors=false;$('reglages').onpointerdown=e=>{dehors=e.target===e.currentTarget};$('reglages').onclick=e=>{if(dehors&&e.target===e.currentTarget)reglages(false)};addEventListener('keydown',e=>{if(e.key==='Escape')reglages(false)});montreSon();
+$('son').onclick=()=>{reveilSon();reglages($('reglages').hidden)};
 // choix de la difficulté, au départ et sur la carte
 let debut=false;const oeil=()=>$('aide').hidden=debut||mode!=='petits'||!!fait.fin;
 function choisit(m){mode=m;oeil();for(const b of $('choix').children)b.setAttribute('aria-pressed',b.dataset.mode===m)}
@@ -676,7 +689,7 @@ $('oui').onclick=async()=>{if(ou!=='efface')return;reveilSon();SON.eau();const t
 $('retour').onclick=async()=>{reveilSon();if(ou==='efface')$('garde').click();else if(ou==='age'){ou='part';montreAccueil();const t=A.toiles[place];await tween(.25,k=>{t.haut=1-k});A.coiffe(place,null);choisitTete()}else if(ou==='tete'){A.toiles[place].appel=!joueurs.length;A.blanche(place);await recule()}};
 $('maison').onclick=$('encore').onclick=()=>rentre();
 // le bouton retour du téléphone : ce qui est ouvert se referme, puis l'accueil, puis on sort du jeu (faux : rien à fermer)
-self.arriere=()=>{if(debut){if(!ou)return false;$('retour').click()}else if(carte)ouvreCarte(false);else rentre();return true};
+self.arriere=()=>{if(!$('reglages').hidden)reglages(false);else if(debut){if(!ou)return false;$('retour').click()}else if(carte)ouvreCarte(false);else rentre();return true};
 // l'accueil vit : le vent dans l'herbe, les bêtes qui regardent autour d'elles, la petite peintre qui s'occupe
 const SALUTS=['salue','danse','admire','etoile','soleil','cherche','jongle'];let salut=0;
 function veille(dt){if(!ou&&(salut-=dt)<0){F.mime(SALUTS[Math.random()*3|0]);salut=11+9*Math.random()}f.regard=.55*Math.sin(temps*.5)*lisse(.1,.6,Math.sin(temps*.23));F.anime(dt,f);A.anime(temps,dt);anime(dt);W.habite(temps,n=>vifs[n]||0,1,60,camera.position)}
@@ -756,7 +769,7 @@ function icones(){const n=288,s=new T.Scene(),l=new T.DirectionalLight('#fff1d2'
   for(const[m,n,t]of[['petits','cherche',.75],['grands','doute',1.1]]){F.mime(n);for(let i=0;i<t*30;i++)F.anime(1/30,f);F.g.position.set(0,0,0);F.g.rotation.y=m==='petits'?.35:.12;POSE[m]=photo(F.g,5.2,.10,288);scene.add(F.g)}F.mime(null);
   // les boutons : du papier cerné au crayon, et des lavis peints par la même pâte
   {const plat=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshBasicMaterial()),lavis=(c,bord)=>{plat.material.color.set(c);s.add(plat);camera.position.set(0,0,9);camera.lookAt(0,0,0);camera.updateMatrixWorld();art.peindre(s);s.remove(plat);const t=toile(n);t.drawImage(cv,0,0,n,n);return Object.assign(t.canvas,{bord})},eau=lavis('#7fc6d6','#2f8aa6'),rouge=lavis('#d8453a','#8f1f1f'),pose=(n,...a)=>document.documentElement.style.setProperty('--'+n,etiquette(...a));
-    pose('p-bouton',52,52,{graine:1});pose('p-bouton2',52,52,{graine:4});pose('p-appuye',52,52,{graine:4,lavis:eau});pose('p-garde',190,60,{graine:2,lavis:eau});pose('p-oui',190,60,{graine:7,lavis:rouge});pose('p-feuille',420,160,{graine:5,coins:.20,trait:2.2});pose('p-carton',196,190,{graine:3,coins:.15});pose('p-choisi',196,190,{graine:3,coins:.15,lavis:eau});plat.geometry.dispose();plat.material.dispose()}
+    pose('p-bouton',52,52,{graine:1});pose('p-bouton2',52,52,{graine:4});pose('p-appuye',52,52,{graine:4,lavis:eau});pose('p-garde',190,60,{graine:2,lavis:eau});pose('p-oui',190,60,{graine:7,lavis:rouge});pose('p-feuille',420,160,{graine:5,coins:.20,trait:2.2});pose('p-reglages',300,216,{graine:9,coins:.13,trait:2.2});pose('p-carton',196,190,{graine:3,coins:.15});pose('p-choisi',196,190,{graine:3,coins:.15,lavis:eau});plat.geometry.dispose();plat.material.dispose()}
   // les cibles, prises dans le décor lui-même
   const M={...P.modeles,puits:W.puits,moulin:W.moulins[0],seau:O.seau,lanterne:O.lanterne,pousse:germe,poisson:objet('poisson'),phare:W.phare,cercle:W.autel};
   P.terriers[0].joue(.5);P.creux(1);P.rochers.pose([1,0,0,0,0]);{const q=P.bouquet[3];q.ouvre(1);q.co.visible=q.g.visible=true;q.g.scale.setScalar(1);M.lucioles=q.g}
@@ -820,7 +833,7 @@ function demarre(d){
   try{taille();fait={tirage:1};dresse();mesure();icones();
     arr={t:5.6};cadre(0,true);image();quitteArrivee(); // toute l'île passe une fois par la carte graphique : pas d'accroc quand elle tourne la tête
     moi=retrouve(d);if(moi)charge(moi);else accueil();addEventListener('resize',()=>{taille();debut?cadreAccueil():cadre(0,true)});avance(.001);image();
-    self.essai={A,fondu,entre,rentre,creer,jette,commence,ou:()=>ou,taille,MIME,ICONE,DESSIN,avance,image,art,arrive,passe,arr:()=>arr,REVEIL,vise,scene,camera,W,va,f,agir,LX,combine,choisir:i=>{choisi=i;montreSac()},ecran,U,cam,TABLEAUX,chemin,rendu,terre,sol,eveil,vifs,NOMS,dispo,charge,F,choisit,pense,RECETTES,P,signe,voie,suite:()=>jeuSuite,manque,DU,etat:()=>({sac,pris,fait,occupe,mode,moi,joueurs}),accueil,nouveau,LIEUX,bat,vogue,baie,mer:()=>enMer,accord:()=>accord,verre,amb:()=>amb,ac:()=>ac,sonne};
+    self.essai={A,fondu,entre,rentre,creer,jette,commence,ou:()=>ou,taille,MIME,ICONE,DESSIN,avance,image,art,arrive,passe,arr:()=>arr,REVEIL,vise,scene,camera,W,va,f,agir,LX,combine,choisir:i=>{choisi=i;montreSac()},ecran,U,cam,TABLEAUX,chemin,rendu,terre,sol,eveil,vifs,NOMS,dispo,charge,F,choisit,pense,RECETTES,P,signe,voie,suite:()=>jeuSuite,manque,DU,etat:()=>({sac,pris,fait,occupe,mode,moi,joueurs}),accueil,nouveau,LIEUX,bat,vogue,baie,mer:()=>enMer,accord:()=>accord,verre,amb:()=>amb,zik:()=>zik,ac:()=>ac,sonne};
     let a=performance.now(),lent=0,n=0,la=debut;const b=T0=>{if(self.essaiFige)return;requestAnimationFrame(b);const dt=T0-a,calme=debut&&!anims.size;if(calme&&dt<29)return; // à l'accueil, trente images par seconde suffisent tant que rien ne se déplace
       a=T0;if(la!==debut){la=debut;n=lent=0}
       // l'appareil ne suit pas : on peint un peu moins fin

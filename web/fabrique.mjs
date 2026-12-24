@@ -30,7 +30,7 @@ const page=join(but,'index.html');let h=readFileSync(page,'utf8');const change=(
 h=h.replace(/<meta name="claude:search"[^>]*>\n/,()=>'');change('<link rel="icon" href="data:,">',tete);change('<script type="module"',suite+'\n<script type="module"');writeFileSync(page,h);
 
 const tous=d=>readdirSync(d).flatMap(n=>{const f=join(d,n);return n[0]==='.'||n==='hors-ligne.js'?[]:statSync(f).isDirectory()?tous(f):[relative(but,f).replaceAll('\\','/')]});
-const liste=tous(but).filter(f=>/\.(html|js|webmanifest|woff2)$|icones\/192\.png$/.test(f)).sort(),marque=createHash('sha256');for(const f of liste)marque.update(f).update(readFileSync(join(but,f)));
+const liste=tous(but).filter(f=>/\.(html|js|webmanifest|woff2|mp3)$|icones\/192\.png$/.test(f)).sort(),marque=createHash('sha256');for(const f of liste)marque.update(f).update(readFileSync(join(but,f)));
 const version='ile-'+marque.digest('hex').slice(0,10);
 writeFileSync(join(but,'hors-ligne.js'),readFileSync(join(ici,'hors-ligne.js'),'utf8').replace('@VERSION@',version).replace('/*@FICHIERS@*/',()=>["'./'",...liste.filter(f=>f!=='index.html').map(f=>`'${f}'`)].join(',')));
 console.log(version,liste.length,'fichiers gardés,',Math.round(liste.reduce((s,f)=>s+statSync(join(but,f)).size,0)/1024),'ko');
