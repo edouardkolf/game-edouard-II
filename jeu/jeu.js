@@ -275,7 +275,7 @@ const etoiles=P.etoiles.map((q,i)=>({id:'etoiles'+i,mec:'etoiles',direct:()=>pre
 
 // Les lucioles se cachent dans les fleurs, les fleurs se croisent : où sont-elles ? [fleurs, lucioles, échanges, durée d'un échange]
 const MANCHES={petits:[[5,1,3,.95],[6,1,4,.85],[7,2,4,.80]],grands:[[5,1,5,.56],[6,2,6,.48],[7,3,7,.43]]};let ronde=null;
-const placeF=(i,n)=>{const[x,z]=LIEUX.lucioles;return[x+(i-(n-1)/2)*1.12,z+(i%2?.62:-.55)]},poseF=(q,x,z)=>{q.g.position.set(x,sol(x,z)-.05,z);q.p.set(x,q.g.position.y+1.35,z)};
+const placeF=(i,n)=>{const[x,z]=LIEUX.lucioles;return[x+(i-(n-1)/2)*1.12,z+(i%2?.62:-.55)]},poseF=(q,x,z)=>{q.g.position.set(x,sol(x,z)-.05,z);q.p.set(x,q.g.position.y+1.62,z)};
 function reposeF(n=7){P.bouquet.forEach((q,i)=>{q.g.scale.setScalar(i<n&&fait.champis?1:.01);q.co.visible=false;q.ouvre(0);poseF(q,...placeF(i,Math.max(n,i+1)))});for(const o of P.lucioles)o.visible=false}
 async function manche(j){const[n,l,e,d]=MANCHES[mode][j.tour];occupe=true;j.choix=false;reposeF(n);const F=P.bouquet.slice(0,n),place=F.map((_,i)=>i),tas=F.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,l);j.ou=new Set(tas);j.vu=new Set();
   // elles arrivent, chacune se pose dans une fleur ouverte
@@ -404,11 +404,16 @@ const ecran=p=>{V.copy(p).project(camera);return[(V.x+1)/2*L,(1-V.y)/2*H]};
 // viser du doigt : un petit objet se touche à 44 px près ; un grand, sur toute sa hauteur et sa largeur ; un jeu étalé au sol, sur toute sa surface
 const BOITES={},ETENDUE={terriers:3.7,air:3.7,ruche:3.7,echo:3.7,ecluse:2.4,engrenages:2.6,champis:3.9,lucioles:3.9};
 function mesure(){const B=new T.Box3(),l={...P.modeles,puits:W.puits,moulin:W.moulins[0],phare:W.phare,barque:W.barque,cercle:W.autel};W.moulins.forEach((g,i)=>l['vent'+i]=g);P.etoiles.forEach((q,i)=>l['etoiles'+i]=q.g);l.cordon=null;l.chouette=l.creux;l.voute=l.grotte;
-  for(const id in l){if(!l[id]||ETENDUE[id]||id==='chat')continue;l[id].updateWorldMatrix(true,true);B.setFromObject(l[id]);const r=(B.max.x-B.min.x+B.max.z-B.min.z)/4*.85,x=(B.min.x+B.max.x)/2,z=(B.min.z+B.max.z)/2;if(r>0&&r<6)BOITES[id]={r,bas:new T.Vector3(x,Math.min(B.min.y+r,B.max.y),z),haut:new T.Vector3(x,Math.max(B.max.y-r,B.min.y),z)}}}
+  const boite=g=>{g.updateWorldMatrix(true,true);B.setFromObject(g);const r=(B.max.x-B.min.x+B.max.z-B.min.z)/4*.85,x=(B.min.x+B.max.x)/2,z=(B.min.z+B.max.z)/2;return r>0&&r<6?[{r,coins:[0,1,2,3,4,5,6,7].map(i=>new T.Vector3(B[i&1?'max':'min'].x,B[i&2?'max':'min'].y,B[i&4?'max':'min'].z)),bas:new T.Vector3(x,Math.min(B.min.y+r,B.max.y),z),haut:new T.Vector3(x,Math.max(B.max.y-r,B.min.y),z)}]:[]};
+  for(const id in l)if(l[id]&&id!=='chat')BOITES[id]=boite(l[id]);
+  BOITES.champis=P.champis.flatMap((q,i)=>BOITES['champis'+i]=boite(q.g))}
 const versSegment=(x,y,[a,b],[c,d])=>{const u=c-a,v=d-b,t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v||1)));return Math.hypot(a+u*t-x,b+v*t-y)};
+const enFace=p=>V.copy(p).applyMatrix4(camera.matrixWorldInverse).z<-2; // un point derrière la caméra se projette n'importe où
 function vise(x,y){let b=null,m=1;const t=terre(x,y),F=(H-70)/2/Math.tan(camera.fov*Math.PI/360);
-  for(const h of LX){if(!h.si()||h.guide)continue;const p=h.p(),q=BOITES[h.id];let d=Math.hypot(...ecran(p).map((v,i)=>v-(i?y:x)))/(44*K);
-    if(q){const px=q.r*F/camera.position.distanceTo(q.bas);d=Math.min(d,versSegment(x,y,ecran(q.bas),ecran(q.haut))/Math.max(44*K,px))}
+  for(const h of LX){if(!h.si()||h.guide)continue;const p=h.p();if(!enFace(p))continue;let d=Math.hypot(...ecran(p).map((v,i)=>v-(i?y:x)))/((h.id==='chat'?28:44)*K); // le chat dort sur le toit de l'atelier : les deux doivent répondre
+    for(const q of BOITES[h.id]||[]){const px=q.r*F/camera.position.distanceTo(q.bas);if(!ETENDUE[h.id]||h.id==='champis')d=Math.min(d,versSegment(x,y,ecran(q.bas),ecran(q.haut))/Math.max(44*K,px));
+      // les coins d'un objet carré, le haut d'une pierre : à défaut de mieux, tout le cadre de l'objet répond
+      if(!q.coins.every(enFace))continue;const c=q.coins.map(ecran),X=c.map(e=>e[0]),Y=c.map(e=>e[1]),a=Math.min(...X),A=Math.max(...X),b=Math.min(...Y),B=Math.max(...Y),e=Math.max(Math.abs(2*x-a-A)/(A-a),Math.abs(2*y-b-B)/(B-b));if(e<1)d=Math.min(d,.99+.009*e)}
     if(ETENDUE[h.id]&&t&&Math.hypot(t[0]-h.p().x,t[1]-h.p().z)<ETENDUE[h.id])d=Math.min(d,.95);
     if(d<m){m=d;b=h}}return b}
 const ray=new T.Raycaster();
@@ -425,7 +430,7 @@ cv.onpointerdown=e=>{reveilSon();if(arr){passe();return}if(debut)return;if(carte
 let tenu=null;cv.onpointermove=e=>{if(tenu){tenu.x=e.clientX;tenu.y=e.clientY}};cv.onpointerup=cv.onpointercancel=()=>tenu=null;
 function suisDoigt(dt){if(!tenu||occupe)return;tenu.t+=dt;repos=0;if(tenu.t>.35){tenu.t=.22;const p=terre(tenu.x,tenu.y);if(p)va(...p)}}
 // la carte : la caméra recule jusqu'à voir toute l'île, un repère montre l'héroïne
-let carte=false,carteK=0;function ouvreCarte(o){if(occupe&&o)return;carte=o;repos=0;if(bulleT>0)bulleT=.001;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();va0();propose(o);$('qui').hidden=!o||!moi;$('carte').setAttribute('aria-pressed',o)}
+let carte=false,carteK=0;function ouvreCarte(o){if(occupe&&o)return;carte=o;repos=0;if(bulleT>0)bulleT=.001;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();va0();propose(o);$('carte').setAttribute('aria-pressed',o)}
 const pips=Object.entries(DU).map(([n,l])=>{const e=document.createElement('div');e.className='pips';e.innerHTML='<i></i>'.repeat(l.length);document.body.append(e);return[n,l,e]});
 const va0=()=>{jeton++;f.route=[];f.arrive=null;tenu=null};
 $('carte').onclick=()=>{reveilSon();ouvreCarte(!carte)};
@@ -444,15 +449,17 @@ for(const b of $('choix').children)b.onclick=()=>{reveilSon();choisit(b.dataset.
 // Sur le même appareil, chacun a sa tête d'animal, sa partie et sa difficulté. L'accueil montre l'île telle que chacun l'a repeinte.
 const TETE={},PLACES=6;let joueurs=[],moi=null,tete='chat';
 const peints=j=>NOMS.filter(n=>j.fait['@'+n]).length;
-function accueil(){sauve();const q=moi;debut=true;moi=null;carte=false;propose(false);for(const i of['aide','carte','qui','encore'])$(i).hidden=true;$('bulle').style.opacity=$('repere').style.opacity=0;bulleT=0;
+function accueil(){if(!occupe)sauve();jeton++;anims.clear();occupe=false;if(arr)quitteArrivee();const q=moi;debut=true;moi=null;carte=false;propose(false);for(const i of['aide','carte','maison','encore'])$(i).hidden=true;$('bulle').style.opacity=$('repere').style.opacity=0;bulleT=0;
   for(const j of joueurs)if(!j.vue||j===q)vignette(j);taille();$('accueil').className='pret';$('accueil').hidden=false;
   if(!joueurs.length){creer();return}
-  $('gomme').hidden=false;gomme(false);
-  $('joueurs').replaceChildren(...[...joueurs].sort((a,b)=>(b.quand||0)-(a.quand||0)).map(j=>{const b=document.createElement('button');b.className='joueur';b.setAttribute('aria-label',`${NOM_TETE[j.tete]}, ${j.mode}, ${peints(j)} lieux repeints sur ${NOMS.length}`);
-    b.innerHTML=`<img class="vue" alt="" draggable="false" src="${j.vue}"><span class="tete">${TETE[j.tete]}</span><span class="bas"><b>${j.mode==='petits'?'Petits':'Grands'}</b><i style="--k:${Math.round(100*Object.keys(LIEU).filter(i=>j.fait[i]).length/Object.keys(LIEU).length)}%"></i></span>`;
-    let t=0;const efface=()=>$('accueil').classList.contains('efface'),lache=()=>{clearTimeout(t);b.classList.remove('part')};
-    b.onpointerdown=()=>{if(efface()){b.classList.add('part');t=setTimeout(()=>{joueurs=joueurs.filter(q=>q!==j);range();accueil()},1400)}};b.onpointerup=b.onpointercancel=b.onpointerleave=lache;b.oncontextmenu=e=>e.preventDefault();
-    b.onclick=()=>{if(!efface()){reveilSon();note(G[5],0,.1,.6);moi=j;charge(j)}};return b}),...(joueurs.length<PLACES?[plus()]:[]))}
+  $('joueurs').replaceChildren(...[...joueurs].sort((a,b)=>(b.quand||0)-(a.quand||0)).map(vignetteDe),...(joueurs.length<PLACES?[plus()]:[]))}
+// la vignette d'un joueur : on y entre, ou on l'efface (la corbeille, puis il faut confirmer)
+function vignetteDe(j){const c=document.createElement('div'),nom=NOM_TETE[j.tete],q=s=>c.querySelector(s);c.className='joueur';
+  c.innerHTML=`<button class="jouer" aria-label="${nom}, ${j.mode}, ${peints(j)} lieux repeints sur ${NOMS.length}"><img class="vue" alt="" draggable="false" src="${j.vue}"><span class="tete">${TETE[j.tete]}</span><span class="bas"><b>${j.mode==='petits'?'Petits':'Grands'}</b><i style="--k:${Math.round(100*Object.keys(LIEU).filter(i=>j.fait[i]).length/Object.keys(LIEU).length)}%"></i></span></button>
+    <button class="jette" aria-label="Effacer la partie : ${nom}"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11h26M15 11V6h10v5M10 11l2 23h16l2-23M17 17v11M23 17v11"/></svg></button>
+    <div class="sur" hidden><p>Effacer cette partie ?</p><button class="garde">Garder</button><button class="oui">Effacer</button></div>`;
+  q('.jouer').onclick=()=>{reveilSon();note(G[5],0,.1,.6);moi=j;charge(j);if(!Object.keys(j.pris).length)arrive()};q('.garde').onclick=()=>q('.sur').hidden=true;q('.oui').onclick=()=>{joueurs=joueurs.filter(k=>k!==j);range();accueil()};
+  q('.jette').onclick=()=>{for(const e of document.querySelectorAll('.sur'))e.hidden=true;q('.sur').hidden=false;q('.garde').focus()};return c}
 const NOM_TETE={chat:'Chat',lapin:'Lapin',renard:'Renard',ours:'Ours',grenouille:'Grenouille',hibou:'Hibou',canard:'Canard',crabe:'Crabe'};
 function plus(){const b=document.createElement('button');b.className='joueur neuf';b.innerHTML='<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M20 7v26M7 20h26"/></svg>Nouveau joueur';b.onclick=()=>{reveilSon();creer()};return b}
 // un nouveau joueur : sa tête, puis sa difficulté, et l'histoire commence
@@ -460,9 +467,9 @@ function creer(){const pris=joueurs.map(j=>j.tete),l=Object.keys(TETES);tete=l.f
   $('tetes').replaceChildren(...l.map(n=>{const b=document.createElement('button');b.innerHTML=TETE[n];b.setAttribute('aria-label',NOM_TETE[n]);b.setAttribute('aria-pressed',n===tete);b.onclick=()=>{reveilSon();note(G[3+l.indexOf(n)%5],0,.08,.4);tete=n;for(const q of $('tetes').children)q.setAttribute('aria-pressed',q===b)};return b}))}
 function nouveau(m){const j={id:1+Math.max(0,...joueurs.map(j=>j.id)),tete,mode:m,sac:[],pris:{},fait:{}};joueurs.push(j);moi=j;charge(j);sauve();arrive()}
 $('retour').onclick=()=>{$('choix').hidden=true;accueil()};
-function gomme(o){$('accueil').classList.toggle('efface',o);$('gomme').setAttribute('aria-pressed',o);$('gomme').lastElementChild.textContent=o?'Garde le doigt appuyé sur une partie':'Effacer une partie'}
-$('gomme').onclick=()=>gomme(!$('accueil').classList.contains('efface'));
-$('qui').onclick=$('encore').onclick=()=>{reveilSon();accueil()};
+$('maison').onclick=$('encore').onclick=()=>{reveilSon();accueil()};
+// le bouton retour du téléphone : la carte se referme, puis l'accueil, puis on sort du jeu (faux : rien à fermer)
+self.arriere=()=>{if(debut){if(!$('accueil').classList.contains('neuve')||!joueurs.length)return false;$('retour').click()}else if(carte)ouvreCarte(false);else accueil();return true};
 
 // ---- caméra -------------------------------------------------------------------------------
 let L=0,H=0,K=1,dpr=Math.min(2,devicePixelRatio||1);const cam={vx:0,vz:0,x:0,y:0,z:0,p:.4,v:0,fin:0,large:0,pres:0,vers:null,loupe:0}; // vers : un autre endroit que l'héroïne ; loupe : de plus près
@@ -476,7 +483,7 @@ const o=cam.vers||(jeuSuite?.id==='champis'?PLAN.champis:ronde?PLAN.lucioles:f),
   cam.vx+=((c0?(c0.x-f.x)/cd*co:0)-cam.vx)*kv;cam.vz+=((c0?(c0.y-f.z)/cd*co:0)-cam.vz)*kv; // devance la marche, pour voir où l'on va
   cam.x+=(o.x+cam.vx-cam.x)*k;cam.y+=(o.y+1.5-cam.y)*k;cam.z+=(o.z+cam.vz-1.6-cam.z)*k;const pr=haut()&&!cam.vers?Math.exp(-((f.x-LIEUX.phare[0])**2+(f.z-LIEUX.phare[1])**2)/220):0;cam.v+=(pr-cam.v)*k;cam.p+=(.40+.20*fo-.17*pr-cam.p)*(sec?1:1-Math.exp(-dt*1.2));
   const vf=camera.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*L/(H-70)),d0=Math.max(5.35/Math.tan(hf/2)+2,14/2/Math.tan(vf/2)+1.5),dl=Math.max(89/Math.tan(hf/2),100/Math.tan(vf/2)),dn=d0+(dl-d0)*g,d=dn*(1-.52*cam.pres);
-  cam.pres+=((F.joue?mode==='grands'?1:.35:cam.loupe)-cam.pres)*(sec?1:1-Math.exp(-dt*3));if(arr)cam.pres=cle(arr.t,REVEIL.pres); // elle mime : on s'approche pour bien la voir
+  cam.pres+=((F.joue?mode==='grands'?1:.35:ronde?.42:cam.loupe)-cam.pres)*(sec?1:1-Math.exp(-dt*3));if(arr)cam.pres=cle(arr.t,REVEIL.pres); // elle mime : on s'approche pour bien la voir
   const p=cam.p-.12*cam.pres-.13*cam.fin+(.72-cam.p)*g,x=cam.x*(1-g),y=cam.y-.35*cam.pres+(cam.fin*2+cam.v*3.4-cam.y*g*.6),z=cam.z+(-4-cam.z)*g;
   camera.position.set(x-1.1*(1-g),y+d*Math.sin(p),z+d*Math.cos(p));camera.lookAt(x,y,z);
   camera.setViewOffset(L,H-70,0,0,L,H);camera.updateMatrixWorld();
@@ -507,7 +514,7 @@ function avance(dt){
   regarde(dt);if(arr)seReveille(dt);F.g.position.set(f.x,f.y,f.z);F.g.rotation.y=f.cap;F.anime(dt,f);
   if(!pris.seau&&!occupe){const[x,z]=LIEUX.seau;O.seau.position.set(x+.12*Math.sin(temps*.5),-.13+.05*Math.sin(temps*1.6),z);O.seau.rotation.set(.16*Math.sin(temps*1.2),temps*.15,.14*Math.sin(temps*1.5+1))}
   if(!fait.lanterne&&!occupe){const[x,z]=LIEUX.lanterne;O.lanterne.position.set(x+.1*Math.sin(temps*.4),-.12+.04*Math.sin(temps*1.4),z);O.lanterne.rotation.set(.2*Math.sin(temps),temps*.1,.22)}
-  if(!occupe&&!carte&&!debut&&!fait.fin&&!f.route.length){ // petits : elle dit d'elle-même ce qu'elle cherche ; grands : une aide seulement pendant la plage
+  if(!occupe&&!carte&&!debut&&!ronde&&!fait.fin&&!f.route.length){ // petits : elle dit d'elle-même ce qu'elle cherche ; grands : une aide seulement pendant la plage
     if(mode==='grands'&&!tuto()&&repos>12){const h=LX.filter(h=>h.voeu&&h.si()&&loin(h)<7&&!h.direct).sort((a,b)=>loin(a)-loin(b))[0];if(h){repos=0;cible=h.id;pense(...h.voeu());cible=null}}
     if(tuto()?repos>3.4:mode==='petits'&&repos>6){const h=dispo()[0];repos=0;indique();if(h){const v=h.veut&&h.veut()&&!h.icone?[signeDe(h.veut())]:[signe(h)];cible=h.eau?'seau':h.id;montre(...v);cible=null}}}
   suisDoigt(dt);suisCarte(dt);anime(dt);W.habite(temps,n=>vifs[n]||0,f.x,f.z,camera.position);W.tourneFeux(-.12+.5*Math.sin(temps*.45));W.nuages.forEach((n,i)=>{n.position.x+=dt*(.25+.1*i);if(n.position.x>130)n.position.x=-130});
@@ -579,7 +586,7 @@ function retrouve(d){const seul=(g,m)=>({joueurs:[{...g,id:1,tete:'chat'}],moi:m
 function vignette(j){taille(680,590,1,1);charge(j);cam.large=1;cadre(0,true);image();const c=document.createElement('canvas');c.width=344;c.height=258;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(cv,96,96,496,372,0,0,344,258);j.vue=c.toDataURL('image/jpeg',.86);debut=true}
 function charge(e){quitteArrivee();jeton++;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();anims.clear();f.arrive=null;f.route=[];Object.assign(f,{x:e.x??LIEUX.depart[0],z:e.z??LIEUX.depart[1],capV:.35,vite:0,monte:0,geste:0,joie:0});f.y=marcheY(f.x,f.z);occupe=false;echecs=0;repos=0;doutes={};
   if(e.mode)choisit(e.mode);sac=e.sac.filter(i=>NOM[i]);pris={...e.pris};fait={...e.fait};F.peins(teintes());choisi=null;enMain(null);for(const k in O)O[k].visible=!pris[k];fait.tirage??=1+Math.floor(Math.random()*9973);jeuSuite=ronde=null;air=[];saut=-1;perche=false;cam.large=cam.loupe=0;cam.vers=null;for(const n of NOMS){const v=eveille(n)?1:0;vifs[n]=v;eveil(n,v?99:0)}if(fait.etoileMer&&!vifs.plage){vifs.plage=.4;eveil('plage',16)}
-  dresse();const s=fait.fin?1:0;W.soir(s);W.teinteNuages(s);W.feu(s);W.loin(s*.8);cam.fin=s;carte=false;carteK=0;$('encore').hidden=!s;debut=false;oeil();$('carte').hidden=false;$('carte').setAttribute('aria-pressed',false);$('choix').hidden=true;$('qui').hidden=true;$('qui').innerHTML=moi?TETE[moi.tete]:'';$('accueil').className='parti';$('sac').hidden=!!s;montreSac();cadre(0,true)}
+  dresse();const s=fait.fin?1:0;W.soir(s);W.teinteNuages(s);W.feu(s);W.loin(s*.8);cam.fin=s;carte=false;carteK=0;$('encore').hidden=!s;debut=false;oeil();$('carte').hidden=false;$('carte').setAttribute('aria-pressed',false);$('choix').hidden=true;$('maison').hidden=false;$('accueil').className='parti';$('sac').hidden=!!s;montreSac();cadre(0,true)}
 
 function demarre(d){
   try{taille();fait={tirage:1};dresse();mesure();icones();

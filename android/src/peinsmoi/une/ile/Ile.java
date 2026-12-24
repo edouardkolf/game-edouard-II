@@ -12,6 +12,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.webkit.ValueCallback;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -113,6 +114,11 @@ public class Ile extends Activity {
 
   @Override protected void onPause() { vue.onPause(); super.onPause(); }
   @Override protected void onResume() { super.onResume(); vue.onResume(); }
-  @Override public void onBackPressed() { moveTaskToBack(true); } // on retrouve le jeu où on l'a laissé
+  /** Retour : du jeu à l'accueil ; depuis l'accueil on sort, et on retrouvera le jeu où on l'a laissé. */
+  @Override public void onBackPressed() {
+    vue.evaluateJavascript("!!(self.arriere && self.arriere())", new ValueCallback<String>() {
+      @Override public void onReceiveValue(String fait) { if (!"true".equals(fait)) moveTaskToBack(true); }
+    });
+  }
   @Override protected void onDestroy() { attente.removeCallbacks(dors); vue.destroy(); super.onDestroy(); }
 }

@@ -62,7 +62,7 @@ export function epreuves(scene,W,P){
   // --- forêt : les champignons de la chouette. Un rond large, un gros champignon ; un petit rond, un petit
   const RANGS=[2,0,4,1,3],TAILLES=[.44,.64,.86,1.10,1.36];
   {const[x,z]=LIEUX.champis,G=champignon(0,['#e2871f','#ffd05a','#fffaf0']);P.rangs=RANGS;P.champis=[[-3.2,-.5],[-1.75,.7],[.1,1.25],[1.95,.55],[3.3,-.7]].map(([a,b],i)=>{const k=TAILLES[RANGS[i]],g=groupe('champis',x+a,z+b,-.04);bouche(x+a,z+b,.28*k+.10);const h=new T.Group();g.add(h);const o=ombre(new T.Mesh(G,mat('#fff',{vc:1,double:1})));o.scale.setScalar(k);o.rotation.y=i*1.3;h.add(o);
-     return{r:RANGS[i],haut:1.62*k,p:new T.Vector3(x+a,sol(x+a,z+b)+1.25*k,z+b),x:x+a,z:z+b,joue(q){const s=sin(q*PI*3)*(1-q)*(q>0?1:0);h.scale.set(1+.16*s,1-.30*s,1+.16*s)}}});
+     return{g,r:RANGS[i],haut:1.62*k,p:new T.Vector3(x+a,sol(x+a,z+b)+1.25*k,z+b),x:x+a,z:z+b,joue(q){const s=sin(q*PI*3)*(1-q)*(q>0?1:0);h.scale.set(1+.16*s,1-.30*s,1+.16*s)}}});
    // le chant : cinq ronds emboîtés autour de la chouette ; celui qui chante s'épaissit
    const g=new T.Group();g.position.set(LIEUX.creux[0]+.02,sol(...LIEUX.creux)+1.72,LIEUX.creux[1]+1.45);g.rotation.x=-.42;scene.add(g);g.visible=false;
    const R=[0,1,2,3,4].map(i=>{const f=new T.Mesh(tore(.30+.27*i,.018,40),lueur('#fff4d6')),o=new T.Mesh(tore(.30+.27*i,.075,40),lueur('#ffb43d'));g.add(f,o);o.visible=false;return o});
@@ -71,9 +71,9 @@ export function epreuves(scene,W,P){
   // --- forêt : sous les ronces, sept fleurs closes ; les lucioles s'y cachent
   {const[x,z]=LIEUX.lucioles,gr=groupe('lucioles',x,z,-.05),ro=piece(ronces(3.4,2.2,20,12),gr,fin());bouche(x,z,3.2);const clos=W.obstacles.at(-1);
    P.bouquet=[];const place=i=>[x-3.3+1.1*i,z+(i%2?.62:-.55)];P.placeFleur=place;
-   for(let i=0;i<7;i++){const g=new T.Group();g.position.set(...[place(i)[0],0,place(i)[1]]);scene.add(g);const m=modele();for(let j=0;j<3;j++)limbe(m,[0,.05,0],j*2.1+i,.62,.30,.75);
-     piece([[tube([[0,-.05,0],[.05,.5,0],[-.03,.95,.02],[0,1.22,.05]],.045,12,7),['#2f6a44','#7cb85a']],[m.geo(),null]],g,mat('#fff',{vc:1,brin:1,double:1}));
-     const tete=new T.Group();tete.position.set(0,1.20,.05);g.add(tete);const pet=[0,1,2,3,4,5].map(j=>{const b=new T.Group();b.rotation.y=j*PI/3+.3;tete.add(b);const c=new T.Group();b.add(c);const q=modele();petale(q,[0,0,0],0,{long:.62,large:.40,leve:0,creux:.30,c0:'#6f58c8',c1:'#d8c8ff',ax:[0,1,0],bout:1.05});const o=ombre(new T.Mesh(fond([[q.geo(),null]]),mat('#fff',{vc:1,brin:1,double:1})));c.add(o);return c});
+   for(let i=0;i<7;i++){const g=new T.Group();g.position.set(place(i)[0],0,place(i)[1]);scene.add(g);const pied=new T.Group();pied.scale.setScalar(1.2);g.add(pied);const m=modele();for(let j=0;j<3;j++)limbe(m,[0,.05,0],j*2.1+i,.62,.30,.75);
+     piece([[tube([[0,-.05,0],[.05,.5,0],[-.03,.95,.02],[0,1.22,.05]],.045,12,7),['#2f6a44','#7cb85a']],[m.geo(),null]],pied,mat('#fff',{vc:1,brin:1,double:1}));
+     const tete=new T.Group();tete.position.set(0,1.20,.05);pied.add(tete);const pet=[0,1,2,3,4,5].map(j=>{const b=new T.Group();b.rotation.y=j*PI/3+.3;tete.add(b);const c=new T.Group();b.add(c);const q=modele();petale(q,[0,0,0],0,{long:.62,large:.40,leve:0,creux:.30,c0:'#6f58c8',c1:'#d8c8ff',ax:[0,1,0],bout:1.05});const o=ombre(new T.Mesh(fond([[q.geo(),null]]),mat('#fff',{vc:1,brin:1,double:1})));c.add(o);return c});
      const co=new T.Mesh(fond([[boule(.22,14,10),'#fff3a0'],...Array.from({length:8},(_,j)=>[new T.ConeGeometry(.045,.22,5).translate(0,.33,0),'#ffc83a',[0,0,0],[j*PI/4,0,0]])]),new T.MeshBasicMaterial({vertexColors:true}));co.position.y=.24;co.rotation.y=PI/2;tete.add(co);const fu=new T.Mesh(boule(.12,10,8),mat('#f2c14e'));fu.position.y=.08;tete.add(fu);
      P.bouquet.push({g,tete,co,ouvre(k){const e=elan(k);for(const c of pet)c.rotation.x=1.40-1.15*e;tete.scale.setScalar(.86+.22*e)},p:new T.Vector3()})}
    // k 0-1 : les ronces se retirent
