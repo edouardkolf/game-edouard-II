@@ -92,6 +92,7 @@ export function fille(type='voyage'){
     groupe([[boule(.094,16,10),D.botte,[0,-.022,.045],[0,0,0],[.98,.66,1.5]],[cyl(.10,.104,.03,16),semelle,[0,-.070,.005]],[boule(.105,16,6),semelle,[0,-.075,.05],[0,0,0],[.98,.20,1.5]]],[0,0,0],pi);
     return{cu,ti,pi}};
   const jg=jambe(-.115),jd=jambe(.115);
+  const bottes=new T.Group();for(const[J,x]of[[jg,-.14],[jd,.14]]){const c=J.cu.clone();c.position.set(x,0,0);bottes.add(c)} // ses jambes vues par elle-même, à l'arrivée
   // buste
   if(type==='peintre'){
     groupe([[cloche([[0,.64],[.10,.635],[.165,.56],[.20,.38],[.29,.12],[.36,-.02],[.355,-.05]],.05),D.haut],
@@ -202,34 +203,37 @@ export function fille(type='voyage'){
   let ph=0,cl=2,non=0,t=0,vx=0,px=0,vy=0,py=0,capA=null,ty=0;const rx0=souple.map(([o])=>o.rotation.x);
   // couleurs trouvées en chemin : elles tachent l'étoffe et chargent le pinceau
   const peins=l=>{peint?.refaire(l);pointe?.material.color.set(l[l.length-1]||'#fff1dc')};
-  return{g,main,face,peins,
+  return{g,main,face,peins,bottes,
     non(){non=1},
     mime(n,retard=0){mi=MIMES[n]||MIMES.doute;miT=-retard},
     get joue(){return miK}, // 0-1 : elle est en train de mimer
-    // e : marche (0-1), monte, geste (0-1), joie (0-1), regard (angle vers l'objet qui compte)
+    // e : marche (0-1), monte, geste (0-1), joie (0-1), regard (angle vers l'objet qui compte),
+    //     assise (1 : assise dans le sable, 0 : debout), frotte (0-1 : elle se frotte un œil), humeur (visage imposé)
     anime(dt,e){
-      const m=e.marche||0,v=e.vite||0,ge=e.geste||0,jo=e.joie||0,mo=e.monte?1:0,r=S((t+=dt)*2.1),TAU=Math.PI*2;
+      const m=e.marche||0,v=e.vite||0,ge=e.geste||0,jo=e.joie||0,mo=e.monte?1:0,as=e.assise||0,bas=lisse(0,.72,as),pf=lisse(.30,1,as),fr=e.frotte||0,r=S((t+=dt)*2.1),TAU=Math.PI*2;
       // cadence et longueur de foulée suivent la vitesse réelle : le pied posé ne glisse pas
       const am=m*Math.min(1,.45+v/9),cad=mo?1.2:1.25+.165*v,av=ph;ph+=dt*cad*(mo||m>.01?1:0);const co=Math.max(.2,Math.min(.42,.69*am*cad/Math.max(1.5,v)));
       if(m>.35&&!mo&&Math.floor(ph*2)!==Math.floor(av*2))e.pose?.();
       const w=TAU*(ph-.94),bal=C(w)*am,reb=-C(2*TAU*(ph-co*.5)); // bal : bras et épaules ; reb : -1 à l'appui, 1 en l'air
-      const lean=(.10+.014*v)*am+ge*.34,sa=Math.abs(S(t*7))*jo,eY=1+.030*reb*am+sa*.04+r*.008*(1-m),bY=(-.028+.036*reb)*am+sa*.24;
+      const lean=(.10+.014*v)*am+ge*.34-.10*pf+1.9*as*(1-as),sa=Math.abs(S(t*7))*jo,eY=1+.030*reb*am+sa*.04+r*.008*(1-m),bY=(-.028+.036*reb)*am+sa*.24-.335*bas;
       corps.position.y=bY;corps.scale.set(1-.020*reb*am,eY,1-.020*reb*am);corps.rotation.set(lean,.15*bal,.045*S(w)*am);
       // jambes : la cheville suit sa trajectoire, le genou se place tout seul
-      for(const[J,d]of[[jg,0],[jd,.5]]){let[z,y,p]=foulee(ph+d,co);z*=am;y*=am;p*=am;if(mo){const k=S(TAU*(ph+d));z=.13;y=.10+.10*k;p=.35}else if(sa){y+=sa*.05;p+=sa*.5}
+      for(const[J,d]of[[jg,0],[jd,.5]]){let[z,y,p]=foulee(ph+d,co);z*=am;y*=am;p*=am;if(mo){const k=S(TAU*(ph+d));z=.13;y=.10+.10*k;p=.35}else if(sa){y+=sa*.05;p+=sa*.5}if(as){z+=(d?.36:.33)*pf;y+=.02*pf;p-=(d?1.05:.85)*pf}
         const Y=(y+CHEVILLE-bY),cl=C(lean),sl=S(lean),zz=z*cl-Y*sl,yy=(z*sl+Y*cl)/eY-HANCHE,D=Math.min(CUISSE+TIBIA-.0005,Math.hypot(zz,yy)),al=Math.atan2(zz,-yy)+Math.acos(Math.max(-1,Math.min(1,(CUISSE*CUISSE+D*D-TIBIA*TIBIA)/(2*CUISSE*D)))),
           kz=CUISSE*S(al),ky=-CUISSE*C(al),be=Math.atan2(zz-kz,ky-yy);J.cu.rotation.x=-al;J.ti.rotation.x=al-be;J.pi.rotation.x=p-lean+be;J.cu.rotation.z=(d?-1:1)*-.05*am}
       bg.rotation.set(.92*bal-mo*(2.3+S(TAU*ph)*.5)-jo*2.6,0,-.10-.20*am-jo*.45-r*.02);bd.rotation.set(-.92*bal-mo*(2.3-S(TAU*ph)*.5)-ge*1.45-jo*2.6,0,.10+.20*am+jo*.45+r*.02);
+      if(as){bg.rotation.x+=.34*pf-2.6*as*(1-as);bg.rotation.z-=.38*bas;bd.rotation.x+=.34*pf-2.6*as*(1-as);bd.rotation.z+=.38*bas}
       non=Math.max(0,non-dt*.8);const reg=m>.05||mo||ge||mi?0:(e.regard||0);ty+=(reg-ty)*(1-Math.exp(-dt*5));
       tete.rotation.set(-.16-lean*.45-mo*.3-jo*.12+ge*.04-.035*C(2*TAU*(ph-co*.5-.10))*am,ty-.11*bal+S(non*20)*.45*Math.min(1,non*3),r*.025-.03*S(w)*am);
       // cheveux, écharpe et bas du manteau suivent avec un temps de retard
       const cap=g.rotation.y,tour=capA===null?0:S(cap-capA)/Math.max(dt,.001);capA=cap;const but=.42*reb*am+sa*.6-.22*am;vx+=((but-px)*150-vx*15)*dt;px+=vx*dt;vy+=((Math.max(-6,Math.min(6,tour))-py)*90-vy*13)*dt;py+=vy*dt;
       souple.forEach(([o,k],i)=>{const e=k===1?am*(.62+.10*S(t*8.5)+.05*S(t*13.1)):0;o.rotation.x=rx0[i]+px*.5*k+e;o.rotation.z=(-py*.035-.10*bal+(k===1?.06*S(t*7.3)*am:0))*k});
-      if(peint){peint.m.rotation.set(-lean*.35+px*.05,-.13*bal,-py*.012);const q=1+.018*C(2*TAU*(ph-.05))*am;peint.m.scale.set(1/q,1,q)}
+      if(peint){peint.m.rotation.set(-lean*.35+px*.05,-.13*bal,-py*.012);const q=1+.018*C(2*TAU*(ph-.05))*am;peint.m.scale.set((1+.13*bas)/q,1-.05*bas,q*(1+.13*bas))}
       let humeur='';miK=mi&&miT>-.3?1:0;if(mi){miT+=dt;if(miT>3.4||m>.25||ge||jo||mo)mi=null;else if(miT>0){const q=mi(miT),k=Math.min(1,miT*5,(3.4-miT)*4),v=(o,x,z)=>{o.rotation.x+=(x-o.rotation.x)*k;o.rotation.z+=(z-o.rotation.z)*k};
         v(bg,q[0],q[1]);v(bd,q[2],q[3]);tete.rotation.x+=q[4]*k;tete.rotation.z+=q[5]*.8*k;corps.rotation.z+=q[5]*k;corps.position.y+=q[6]*.3*k*Math.abs(S(miT*7));if(mi===MIMES.cherche)tete.rotation.y+=.7*S(miT*2.2)*k;const al=1+.32*k;bg.scale.set(1+.1*k,al,1+.1*k);bd.scale.copy(bg.scale);if(k>.5)humeur=q[7]}}else{bg.scale.set(1,1,1);bd.scale.set(1,1,1)}
+      if(fr){bd.rotation.x+=(-2.05+.04*S(t*14)-bd.rotation.x)*fr;bd.rotation.z+=(-.46+.10*S(t*14)-bd.rotation.z)*fr;bd.scale.set(1,1+.26*fr,1);tete.rotation.x+=.16*fr;tete.rotation.z-=.10*fr}
       cl-=dt;if(cl<0)cl=1.8+Math.random()*3;
-      face.dessine(humeur?humeur:jo>.2?'joie':non>.05?'non':ge>.35||mo?'effort':cl<.13?'ferme':'calme',Math.max(-1,Math.min(1,(reg-ty)*2+ty*.8)),0);
+      face.dessine(humeur||e.humeur||(jo>.2?'joie':non>.05?'non':ge>.35||mo?'effort':cl<.13?'ferme':'calme'),Math.max(-1,Math.min(1,(reg-ty)*2+ty*.8)),0);
     }};
 }
 // Les objets, en petit modèle 3D (dans le décor et dans la main)

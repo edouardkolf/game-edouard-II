@@ -2,6 +2,7 @@
 import * as T from './lib/three.module.min.js';
 import {monde,eveil,NOMS,sol,marcheY,dansLeau,salee,rive,HAUT,TABLEAUX,U,LIEUX,lisse,mat,fond,boule,cyl,tube,ombre} from './monde.js';
 import {fille,objet} from './fille.js';
+import {TETES} from './objets.js';
 import {lieux} from './lieux.js';
 import {decors} from './decors.js';
 import {peintre} from './peinture.js';
@@ -40,15 +41,16 @@ const ICONE={
   lampe:S('<path d="M18 22h24v26H18z" fill="#ffe27a"/><path d="M30 28q7 8 0 15q-7-7 0-15z" fill="#ff9a4d"/><path d="M14 22L30 11l16 11z" fill="#8f5a70"/><path d="M15 48h30v5H15z" fill="#8f5a70"/><circle cx="30" cy="8" r="4"/><path d="M8 30l-4-2M8 40l-4 2M52 30l4-2M52 40l4 2" stroke="#ff9a4d" stroke-width="3"/>'),
   oeuf:S('<path d="M30 8Q48 28 44 40a14 13 0 0 1-28 0Q12 28 30 8z" fill="#8fd3e0"/><path d="M24 30h.1M35 25h.1M34 42h.1M23 42h.1" stroke="#4b8dc0" stroke-width="5"/>'),
   carte:S('<path d="M7 16l15-6 16 6 15-6v34l-15 6-16-6-15 6z" fill="#fff"/><path d="M22 10v34M38 16v34"/><path d="M10 40q6-10 10-6M25 20q8-2 10 6" stroke="#5fb544" stroke-width="4"/><path d="M41 24q6-4 9 2" stroke="#e8604c" stroke-width="4"/>'),
+  question:S('<path d="M17 21q1-13 14-13q13 0 13 11q0 8-8 12q-6 3-6 10" stroke-width="6.5"/><path d="M30 52v.1" stroke-width="8.5"/>'),
   plus:'<svg viewBox="0 0 20 60" style="width:16px" stroke="#4a4250" stroke-width="3" stroke-linecap="round"><path d="M3 30h14M10 23v14"/></svg>'};
 const NOM={ligne:'Fil et hameçon',manivelle:'Manivelle',toile:'Toile',aiguille:'Aiguille',pelote:'Pelote de laine',ble1:'Un épi de blé',ble2:'Deux épis de blé',ble:'Gerbe de blé',seaudoux:"Seau d'eau douce",miel:'Miel',cire:'Bougie de cire',chapeau:'Chapeau',cle:'Clé rouillée',clef:'Clé huilée',huile:'Huile',marteau:'Marteau',scie:'Scie',pot:'Pot de terre',bocal:'Bocal vide',resine:'Bocal de résine',roseau:'Roseau',bois:'Bois sec',poisson:'Poisson',rame:'Rame',roue:'Roue à eau',planche:'Planche',boussole:'Boussole',
   baton:'Bâton',corde:'Corde',canne:'Canne avec une corde',seau:'Seau vide',seauplein:"Seau plein d'eau",graine:'Graine',drap:'Drap',farine:'Sac de farine',pate:'Pâte à pain',pain:'Pain',plume:'Plume',perle:'Perle',etoile:'Étoile',lanterne:'Lanterne éteinte',lampe:'Lanterne allumée',oeuf:'Œuf'};
 
 // ---- son -----------------------------------------------------------------------
-let ac=null,sortie=null,muet=false;
+let ac=null,sortie=null,muet=false,mer=null;
 function reveilSon(){if(ac||muet)return;try{ac=new AudioContext();sortie=ac.createGain();sortie.gain.value=.5;sortie.connect(ac.destination);
   const b=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=b.getChannelData(0);let y=0;for(let i=0;i<d.length;i++){y+=.03*((Math.random()*2-1)-y);d[i]=y*5*Math.min(1,i/9e3,(d.length-i)/9e3)}
-  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),o=ac.createOscillator(),q=ac.createGain();s.buffer=b;s.loop=true;f.type='lowpass';f.frequency.value=700;g.gain.value=.10;o.frequency.value=.13;q.gain.value=.06;o.connect(q).connect(g.gain);s.connect(f).connect(g).connect(sortie);s.start();o.start()}catch{ac=null}}
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),o=ac.createOscillator(),q=ac.createGain();s.buffer=b;s.loop=true;f.type='lowpass';f.frequency.value=700;g.gain.value=.10;o.frequency.value=.13;q.gain.value=.06;o.connect(q).connect(g.gain);s.connect(f).connect(g).connect(sortie);s.start();o.start();mer=f.frequency}catch{ac=null}}
 function note(f,t=0,v=.16,l=1.3){if(!ac||muet)return;const a=ac.currentTime+t;for(const[k,q]of[[1,1],[2.01,.35],[3.98,.12]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*k;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(v*q,a+.012);g.gain.exponentialRampToValueAtTime(.0004,a+l/k**.5);o.connect(g).connect(sortie);o.start(a);o.stop(a+l+.1)}}
 const G=[261.6,293.7,329.6,392,440,523.3,587.3,659.3,784,880];
 const SON={pas:()=>note(110+30*Math.random(),0,.035,.09),pris:()=>[3,5,7].forEach((i,k)=>note(G[i],k*.07)),uni:()=>[2,4,5,8].forEach((i,k)=>note(G[i],k*.09)),non:()=>{note(174,0,.10,.25);note(155,.13,.10,.3)},eau:()=>[8,6,7,5,6,4].forEach((i,k)=>note(G[i]*1.5,k*.06,.06,.4)),
@@ -96,7 +98,7 @@ const anims=new Set();
 const tween=(d,fn)=>new Promise(ok=>{const a={t:0,d,fn,ok};fn(0);anims.add(a)});
 const pause=d=>tween(d,()=>{});
 const versCap=(x,z)=>{f.capV=Math.atan2(x-f.x,z-f.z)};
-addEventListener('visibilitychange',()=>{if(document.hidden&&!occupe&&etat)sauve()});
+addEventListener('visibilitychange',()=>{if(document.hidden&&!occupe)sauve()});
 const PIED=()=>new T.Vector2(P0.x-.15,P0.z+.65);
 function marche(x,z){f.arrive?.(false);const l=f.route=chemin(f.x,f.z,x,z,f.vite>1.6?f.cap:null);f.reste=l.reduce((s,p,i)=>s+Math.hypot(p.x-(i?l[i-1].x:f.x),p.y-(i?l[i-1].y:f.z)),0);
   if(l[0]&&Math.cos(Math.atan2(l[0].x-f.x,l[0].y-f.z)-f.cap)<-.35)f.vite*=.3; // demi-tour : elle freine avant de repartir
@@ -138,7 +140,8 @@ function brancher(b,id){
 // petits : la bulle montre l'objet cherché ; grands : elle le mime seulement
 let mode='petits';
 const MIME={salee:'eau',ligne:'attrape',corde:'attrape',manivelle:'tourne',toile:'vent',aiguille:'tape',pelote:'berce',ble:'faim',pate:'faim',seaudoux:'eau',seauplein:'eau',miel:'faim',cire:'noir',chapeau:'haut',cle:'tourne',clef:'tourne',huile:'tourne',marteau:'tape',scie:'tape',pot:'berce',bocal:'berce',resine:'faim',roseau:'haut',bois:'noir',poisson:'faim',rame:'tourne',roue:'tourne',planche:'tape',boussole:'cherche',lanterne:'noir',vent:'vent',heure:'cherche',musique:'danse',cloche:'tourne',goutte:'eau',farine:'faim',pain:'faim',etoile:'noir',lampe:'noir',plume:'chatouille',drap:'vent',perle:'lune',oeuf:'berce',graine:'seme',carte:'cherche',seau:'cherche',baton:'attrape',canne:'attrape',pousse:'haut'};
-let bulleT=0;function pense(...i){f.capV=.12;F.mime(MIME[i[0]]);montre(...i)}
+let bulleT=0;function bulle(genre,html,d){$('bulle').className=genre;$('bulle').innerHTML=html;$('bulle').style.opacity=1;bulleT=d}
+function pense(...i){f.capV=.12;F.mime(MIME[i[0]]);montre(...i)}
 // toucher une cible dessine l'énigme, à tous les niveaux : la chose, et ce qui doit lui arriver
 let cible=null;const CIBLE=id=>{const k=id&&id.replace(/\d+$/,'');return DESSIN[id]||DESSIN[{cordon:'horloge',vent:'moulin',pad:'nenuphars',vase:'vase'}[k]||k]},DESSIN={};
 const GOUTTES='<svg class="pluie" viewBox="0 0 60 60" fill="#5cc3dc" stroke="#4a4250" stroke-width="1.6">'+[[12,0],[26,.35],[40,.15],[52,.5],[19,.6],[33,.8],[46,.75]].map(([x,t])=>`<path style="animation-delay:-${t}s" d="M${x} 4q5 8 2.5 11q-2.5 2.5-5 0q-2.5-3 2.5-11z"/>`).join('')+'</svg>';
@@ -294,7 +297,7 @@ const LX=[
  {...apporte('phare',0,[LIEUX.phare[0],LIEUX.phare[1]+2.9],async()=>{
    fait.fin=1;oeil();await fini('phare',.34);f.capV=.2;SON.fin();
    tween(4,k=>f.joie=k<1&&k>.2?1:0);
-   await tween(6,k=>{const s=lisse(0,.8,k);W.soir(s);W.teinteNuages(s);W.feu(lisse(.25,.6,k));W.loin(lisse(.5,1,k)*.8);cam.fin=lisse(.1,1,k)});$('encore').hidden=false},{p:()=>v3(LIEUX.phare[0],LIEUX.phare[1]+1.7,1.1),pret:haut,sinon:['pousse']}),veut:()=>fait.tige?manque('phare').find(possible)||manque('phare')[0]:null}];
+   await tween(6,k=>{const s=lisse(0,.8,k);W.soir(s);W.teinteNuages(s);W.feu(lisse(.25,.6,k));W.loin(lisse(.5,1,k)*.8);cam.fin=lisse(.1,1,k)});$('encore').hidden=false;$('sac').hidden=true},{p:()=>v3(LIEUX.phare[0],LIEUX.phare[1]+1.7,1.1),pret:haut,sinon:['pousse']}),veut:()=>fait.tige?manque('phare').find(possible)||manque('phare')[0]:null}];
 // remet tout le décor dans l'état de la partie
 function dresse(){
   const o=i=>+!!fait[i];P.etoileMer(o('etoileMer'));P.fleur(o('fleur'));W.toile.visible=!!(fait.moulin||fait['moulin:toile']);P.four(+!!fait['four:bois']);P.painCuit(false);P.canard(o('canard'));P.coquille(o('coquille'));P.perle(!fait.coquille);P.autel(o('cercle'));P.creux(o('creux'));P.nid(o('nid'));P.vase(o('vase'));
@@ -341,14 +344,14 @@ function terre(x,y){ray.setFromCamera(new T.Vector2(x/L*2-1,1-y/H*2),camera);con
 function rond(x,y,c,dessin){const X=Math.max(44,Math.min(L-44,x)),Y=Math.max(130,Math.min(H-150,y)),e=document.createElement('div');
   if(dessin&&(x<20||x>L-20||y<30||y>H-110)){e.className='piste';e.innerHTML=`<i style="rotate:${Math.atan2(y-Y,x-X)}rad"></i><span>${ICONE[dessin]}</span>`;e.style.left=X+'px';e.style.top=Y+'px';document.body.append(e);setTimeout(()=>e.remove(),3400);return}
   e.className='rond';e.style.left=x+'px';e.style.top=y+'px';if(c)e.style.borderColor=c;document.body.append(e);setTimeout(()=>e.remove(),1700)}
-cv.onpointerdown=e=>{reveilSon();if(debut)return;if(carte){ouvreCarte(false);return}if(occupe||fait.fin)return;const h=vise(e.clientX,e.clientY);if(h){const[a,b]=ecran(h.p());rond(a,b);agir(h);return}
+cv.onpointerdown=e=>{reveilSon();if(arr){passe();return}if(debut)return;if(carte){ouvreCarte(false);return}if(occupe||fait.fin)return;const h=vise(e.clientX,e.clientY);if(h){const[a,b]=ecran(h.p());rond(a,b);agir(h);return}
   const p=terre(e.clientX,e.clientY);if(!p)return;const w=choisi==='canne'&&dansLeau(...p)&&!salee(...p)?LX.find(h=>/^(lanterne|poisson)$/.test(h.id)&&h.si()):eauA(p);if(w){rond(e.clientX,e.clientY);agir(w);return}
   repos=0;choisi=null;montreSac();rond(e.clientX,e.clientY,'#4a4250');va(...p);tenu={x:e.clientX,y:e.clientY,t:0}};
 // garder le doigt posé : elle continue vers lui
 let tenu=null;cv.onpointermove=e=>{if(tenu){tenu.x=e.clientX;tenu.y=e.clientY}};cv.onpointerup=cv.onpointercancel=()=>tenu=null;
 function suisDoigt(dt){if(!tenu||occupe)return;tenu.t+=dt;repos=0;if(tenu.t>.35){tenu.t=.22;const p=terre(tenu.x,tenu.y);if(p)va(...p)}}
 // la carte : la caméra recule jusqu'à voir toute l'île, un repère montre l'héroïne
-let carte=false,carteK=0;function ouvreCarte(o){if(occupe&&o)return;carte=o;repos=0;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();va0();propose(o);$('carte').setAttribute('aria-pressed',o)}
+let carte=false,carteK=0;function ouvreCarte(o){if(occupe&&o)return;carte=o;repos=0;if(bulleT>0)bulleT=.001;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();va0();propose(o);$('qui').hidden=!o||!moi;$('carte').setAttribute('aria-pressed',o)}
 const pips=Object.entries(DU).map(([n,l])=>{const e=document.createElement('div');e.className='pips';e.innerHTML='<i></i>'.repeat(l.length);document.body.append(e);return[n,l,e]});
 const va0=()=>{jeton++;f.route=[];f.arrive=null;tenu=null};
 $('carte').onclick=()=>{reveilSon();ouvreCarte(!carte)};
@@ -360,29 +363,52 @@ $('son').onclick=()=>{muet=!muet;$('son').setAttribute('aria-pressed',!muet);if(
 // choix de la difficulté, au départ et sur la carte
 let debut=false;const oeil=()=>$('aide').hidden=debut||mode!=='petits'||!!fait.fin;
 function choisit(m){mode=m;oeil();for(const b of $('choix').children)b.setAttribute('aria-pressed',b.dataset.mode===m)}
-function propose(o){$('choix').hidden=!o;$('sac').hidden=o}
-for(const b of $('choix').children)b.onclick=()=>{reveilSon();choisit(b.dataset.mode);note(G[5],0,.1,.6);bulleT=.01;if(debut){debut=false;propose(false);$('carte').hidden=false;oeil()}else ouvreCarte(false);repos=mode==='petits'?4.5:0;sauve()};
-function accueil(){debut=true;propose(true);for(const i of['aide','carte'])$(i).hidden=true}
-$('encore').onclick=()=>{etat=null;try{localStorage.removeItem(CLE)}catch{}self.claude?.hot?.snapshot?.(()=>null);charge({sac:[],pris:{},fait:{}});accueil()};
+function propose(o){$('choix').hidden=!o;$('sac').hidden=o||!!fait.fin}
+for(const b of $('choix').children)b.onclick=()=>{reveilSon();choisit(b.dataset.mode);note(G[5],0,.1,.6);if(debut)nouveau(b.dataset.mode);else{bulleT=.01;ouvreCarte(false);repos=mode==='petits'?4.5:0;sauve()}};
+
+// ---- les joueurs --------------------------------------------------------------------------
+// Sur le même appareil, chacun a sa tête d'animal, sa partie et sa difficulté. L'accueil montre l'île telle que chacun l'a repeinte.
+const TETE={},PLACES=6;let joueurs=[],moi=null,tete='chat';
+const peints=j=>NOMS.filter(n=>j.fait['@'+n]).length;
+function accueil(){sauve();const q=moi;debut=true;moi=null;carte=false;propose(false);for(const i of['aide','carte','qui','encore'])$(i).hidden=true;$('bulle').style.opacity=$('repere').style.opacity=0;bulleT=0;
+  for(const j of joueurs)if(!j.vue||j===q)vignette(j);taille();$('accueil').className='pret';$('accueil').hidden=false;
+  if(!joueurs.length){creer();return}
+  $('gomme').hidden=false;gomme(false);
+  $('joueurs').replaceChildren(...[...joueurs].sort((a,b)=>(b.quand||0)-(a.quand||0)).map(j=>{const b=document.createElement('button');b.className='joueur';b.setAttribute('aria-label',`${NOM_TETE[j.tete]}, ${j.mode}, ${peints(j)} lieux repeints sur ${NOMS.length}`);
+    b.innerHTML=`<img class="vue" alt="" draggable="false" src="${j.vue}"><span class="tete">${TETE[j.tete]}</span><span class="bas"><b>${j.mode==='petits'?'Petits':'Grands'}</b><i style="--k:${Math.round(100*Object.keys(LIEU).filter(i=>j.fait[i]).length/Object.keys(LIEU).length)}%"></i></span>`;
+    let t=0;const efface=()=>$('accueil').classList.contains('efface'),lache=()=>{clearTimeout(t);b.classList.remove('part')};
+    b.onpointerdown=()=>{if(efface()){b.classList.add('part');t=setTimeout(()=>{joueurs=joueurs.filter(q=>q!==j);range();accueil()},1400)}};b.onpointerup=b.onpointercancel=b.onpointerleave=lache;b.oncontextmenu=e=>e.preventDefault();
+    b.onclick=()=>{if(!efface()){reveilSon();note(G[5],0,.1,.6);moi=j;charge(j)}};return b}),...(joueurs.length<PLACES?[plus()]:[]))}
+const NOM_TETE={chat:'Chat',lapin:'Lapin',renard:'Renard',ours:'Ours',grenouille:'Grenouille',hibou:'Hibou',canard:'Canard',crabe:'Crabe'};
+function plus(){const b=document.createElement('button');b.className='joueur neuf';b.innerHTML='<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M20 7v26M7 20h26"/></svg>Nouveau joueur';b.onclick=()=>{reveilSon();creer()};return b}
+// un nouveau joueur : sa tête, puis sa difficulté, et l'histoire commence
+function creer(){const pris=joueurs.map(j=>j.tete),l=Object.keys(TETES);tete=l.find(n=>!pris.includes(n))||l[0];$('accueil').className='pret neuve';$('retour').hidden=!joueurs.length;choisit(null);$('choix').hidden=false;
+  $('tetes').replaceChildren(...l.map(n=>{const b=document.createElement('button');b.innerHTML=TETE[n];b.setAttribute('aria-label',NOM_TETE[n]);b.setAttribute('aria-pressed',n===tete);b.onclick=()=>{reveilSon();note(G[3+l.indexOf(n)%5],0,.08,.4);tete=n;for(const q of $('tetes').children)q.setAttribute('aria-pressed',q===b)};return b}))}
+function nouveau(m){const j={id:1+Math.max(0,...joueurs.map(j=>j.id)),tete,mode:m,sac:[],pris:{},fait:{}};joueurs.push(j);moi=j;charge(j);sauve();arrive()}
+$('retour').onclick=()=>{$('choix').hidden=true;accueil()};
+function gomme(o){$('accueil').classList.toggle('efface',o);$('gomme').setAttribute('aria-pressed',o);$('gomme').lastElementChild.textContent=o?'Garde le doigt appuyé sur une partie':'Effacer une partie'}
+$('gomme').onclick=()=>gomme(!$('accueil').classList.contains('efface'));
+$('qui').onclick=$('encore').onclick=()=>{reveilSon();accueil()};
 
 // ---- caméra -------------------------------------------------------------------------------
 let L=0,H=0,K=1,dpr=Math.min(2,devicePixelRatio||1);const cam={vx:0,vz:0,x:0,y:0,z:0,p:.4,v:0,fin:0,large:0,pres:0};
-function taille(){L=innerWidth;H=innerHeight;K=Math.max(1,Math.min(1.7,Math.min(L,H)/420));rendu.setPixelRatio(dpr);rendu.setSize(L,H,false);camera.aspect=L/H;art.taille(L,H,dpr,92,K)}
+function taille(l=innerWidth,h=innerHeight,q=dpr,k=Math.max(1,Math.min(1.7,Math.min(l,h)/420))){L=l;H=h;K=k;rendu.setPixelRatio(q);rendu.setSize(L,H,false);camera.aspect=L/H;art.taille(L,H,q,92,K)}
 const papier={x:0,y:0,a:0,b:0,c:0};
 function cadre(dt,sec){
+  if(arr&&arr.t<VUE){sesYeux(arr.t);return}
   // elle suit l'héroïne, monte un peu dans la forêt, et recule pour montrer toute l'île quand la couleur revient
   const k=sec?1:1-Math.exp(-dt*3.2),kv=sec?1:1-Math.exp(-dt*4),g=cam.large,fo=Math.exp(-((f.x+55)**2+(f.z-10)**2)/440);
   const co=f.route.length?f.vite*.46:0,c0=f.route[0],cd=c0?Math.hypot(c0.x-f.x,c0.y-f.z)||1:1;
   cam.vx+=((c0?(c0.x-f.x)/cd*co:0)-cam.vx)*kv;cam.vz+=((c0?(c0.y-f.z)/cd*co:0)-cam.vz)*kv; // devance la marche, pour voir où l'on va
   cam.x+=(f.x+cam.vx-cam.x)*k;cam.y+=(f.y+1.5-cam.y)*k;cam.z+=(f.z+cam.vz-1.6-cam.z)*k;const pr=haut()?Math.exp(-((f.x-LIEUX.phare[0])**2+(f.z-LIEUX.phare[1])**2)/220):0;cam.v+=(pr-cam.v)*k;cam.p+=(.40+.20*fo-.17*pr-cam.p)*(sec?1:1-Math.exp(-dt*1.2));
-  const vf=camera.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*L/(H-70)),d0=Math.max(5.35/Math.tan(hf/2)+2,14/2/Math.tan(vf/2)+1.5),dl=Math.max(89/Math.tan(hf/2),100/Math.tan(vf/2)),d=(d0+(dl-d0)*g)*(1-.52*cam.pres);
-  cam.pres+=((F.joue?mode==='grands'?1:.35:0)-cam.pres)*(sec?1:1-Math.exp(-dt*3)); // elle mime : on s'approche pour bien la voir
+  const vf=camera.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*L/(H-70)),d0=Math.max(5.35/Math.tan(hf/2)+2,14/2/Math.tan(vf/2)+1.5),dl=Math.max(89/Math.tan(hf/2),100/Math.tan(vf/2)),dn=d0+(dl-d0)*g,d=dn*(1-.52*cam.pres);
+  cam.pres+=((F.joue?mode==='grands'?1:.35:0)-cam.pres)*(sec?1:1-Math.exp(-dt*3));if(arr)cam.pres=cle(arr.t,REVEIL.pres); // elle mime : on s'approche pour bien la voir
   const p=cam.p-.12*cam.pres-.13*cam.fin+(.72-cam.p)*g,x=cam.x*(1-g),y=cam.y-.35*cam.pres+(cam.fin*2+cam.v*3.4-cam.y*g*.6),z=cam.z+(-4-cam.z)*g;
   camera.position.set(x-1.1*(1-g),y+d*Math.sin(p),z+d*Math.cos(p));camera.lookAt(x,y,z);
   camera.setViewOffset(L,H-70,0,0,L,H);camera.updateMatrixWorld();
   // la matière de la peinture suit le sol : on reporte à l'écran le déplacement de la caméra
   if(!sec){const F=(H-70)/2/Math.tan(vf/2)/d/K;papier.x-=(x-papier.a)*F;papier.y-=((y-papier.b)*Math.cos(p)-(z-papier.c)*Math.sin(p))*F}papier.a=x;papier.b=y;papier.c=z;art.glisse(papier.x,papier.y);
-  art.portee(d*1.55);U.loin.value.set(d*1.55,d*3.5);W.suit(f.x*(1-g)+0*g,(f.z-4)*(1-g)-2*g,1+4.3*g);W.tri(cam.x*(1-g),z,1+4*g,camera.position.x,camera.position.z);W.ciel.position.copy(camera.position).setY(0);}
+  art.portee(dn*1.55);U.loin.value.set(dn*1.55,dn*3.5);W.suit(f.x*(1-g)+0*g,(f.z-4)*(1-g)-2*g,1+4.3*g);W.tri(cam.x*(1-g),z,1+4*g,camera.position.x,camera.position.z);W.ciel.position.copy(camera.position).setY(0);}
 
 
 // au repos, elle regarde l'objet utile le plus proche, puis se tourne vers nous
@@ -404,7 +430,7 @@ function avance(dt){
   else f.vite*=Math.exp(-dt*14);
   f.marche+=(lisse(0,2.6,f.vite)-f.marche)*(1-Math.exp(-dt*14));
   let e=((f.capV-f.cap+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;f.cap+=e*(1-Math.exp(-dt*11));
-  regarde(dt);F.g.position.set(f.x,f.y,f.z);F.g.rotation.y=f.cap;F.anime(dt,f);
+  regarde(dt);if(arr)seReveille(dt);F.g.position.set(f.x,f.y,f.z);F.g.rotation.y=f.cap;F.anime(dt,f);
   if(!pris.seau&&!occupe){const[x,z]=LIEUX.seau;O.seau.position.set(x+.12*Math.sin(temps*.5),-.13+.05*Math.sin(temps*1.6),z);O.seau.rotation.set(.16*Math.sin(temps*1.2),temps*.15,.14*Math.sin(temps*1.5+1))}
   if(!fait.lanterne&&!occupe){const[x,z]=LIEUX.lanterne;O.lanterne.position.set(x+.1*Math.sin(temps*.4),-.12+.04*Math.sin(temps*1.4),z);O.lanterne.rotation.set(.2*Math.sin(temps),temps*.1,.22)}
   if(!occupe&&!carte&&!debut&&!fait.fin&&!f.route.length){ // petits : elle dit d'elle-même ce qu'elle cherche ; grands : une aide seulement pendant la plage
@@ -428,24 +454,63 @@ function icones(){const n=288,s=new T.Scene(),l=new T.DirectionalLight('#fff1d2'
     forme.putImageData(im,0,0);const w=Math.max(g1-g0,h1-h0,20)*1.12,bord=w*.035,m=toile(n);for(let a=0;a<16;a++)m.drawImage(forme.canvas,Math.cos(a*Math.PI/8)*bord,Math.sin(a*Math.PI/8)*bord);m.drawImage(forme.canvas,0,0);
     d.globalCompositeOperation='destination-in';d.drawImage(m.canvas,0,0);
     const c=toile(144);c.drawImage(d.canvas,(g0+g1-w)/2,(h0+h1-w)/2,w,w,0,0,144,144);return`<img alt="" draggable="false" src="${c.canvas.toDataURL()}">`};
-  for(const id in NOM)ICONE[id]=photo(objet(id));
+  for(const id in NOM)ICONE[id]=photo(objet(id));ICONE.palette=photo(objet('palette'));for(const n in TETES)TETE[n]=photo(objet('tete-'+n),4.9,.10);
   // les cibles, prises dans le décor lui-même
   const M={...P.modeles,puits:W.puits,moulin:W.moulins[0],seau:O.seau,lanterne:O.lanterne,pousse:germe,poisson:objet('poisson'),phare:W.phare,cercle:W.autel};
   M.barque=new T.Group();for(const q of[W.barque,P.modeles.barque]){const k=q.clone(true);k.position.set(0,0,0);M.barque.add(k)}
   for(const id in M){const o=M[id].clone(true);o.position.set(0,0,0);o.traverse(q=>{q.frustumCulled=false});DESSIN[id]=photo(o,id==='phare'?3.6:4.4,/etoileMer|terriers|nenuphars|cadran|barque/.test(id)?.80:.30);}
   ICONE.salee=`<span class="barre">${ICONE.seauplein}</span>`;R.dispose();blanc.dispose();camera.fov=46;taille()}
 
+// ---- l'arrivée ------------------------------------------------------------------------------
+// Ses yeux s'ouvrent, flous, sur la barque échouée ; elle tourne la tête : l'île n'a plus de couleurs. Puis on la voit,
+// assise dans le sable. Elle se frotte l'œil, regarde autour d'elle, se relève et se demande où elles sont passées.
+let arr=null,dejaVu=false; // arr : {t} tant que l'arrivée se joue
+const cle=(t,K)=>{let i=0;while(i<K.length-1&&t>=K[i+1][0])i++;const[a,u]=K[i],[b,v]=K[i+1]||K[i];return b>a?u+(v-u)*lisse(a,b,t):u};
+const VUE=7.6,DEBOUT=11.2; // on quitte ses yeux ; elle est debout
+const REVEIL={ // [moment, valeur], adouci entre deux
+  ouvre:[[.4,0],[1.1,.17],[1.5,.15],[1.7,0],[1.9,0],[2.6,.44],[2.9,.44],[3.02,.03],[3.1,.03],[3.8,1.05],[4.6,1.05],[4.95,.36],[5.4,1.05],[7.15,1.05],[7.35,0],[7.75,0],[8.35,1.05]],
+  voile:[[1.1,1],[1.9,.8],[2.9,.38],[3.1,.42],[3.9,0],[4.5,0],[4.95,.25],[5.5,0]],
+  cap:[[4.2,2.50],[5.6,-.02]],hausse:[[3.0,-.03],[4.2,.0],[5.0,-.05],[6.0,-.06],[7.2,.05]],roule:[[1.2,.42],[3.8,.10],[4.8,0]],
+  x:[[4.2,.35],[5.4,2.6]],y:[[1.9,.40],[3.8,.62],[5.4,1.0]],z:[[4.2,78.5],[5.4,78]],champ:[[4.3,58],[5.5,50],[7.2,36]],
+  pres:[[VUE,.95],[10.2,.80],[DEBOUT,.1],[11.6,0]],frotte:[[8.9,1],[9.2,0]],regard:[[9.1,0],[9.4,.8],[9.9,.8],[10.2,-.4],[10.6,0]],assise:[[10.2,1],[DEBOUT,0]],tour:[[10.1,1.4],[11.1,.25]]};
+const bottes=F.bottes;bottes.visible=false;bottes.scale.setScalar(1.45);bottes.rotation.y=Math.PI;scene.add(bottes);
+const EULER=new T.Euler();
+function sesYeux(t){const r=n=>cle(t,REVEIL[n]),c=camera,x=r('x'),z=r('z'),e=lisse(4.4,5.4,t);
+  c.clearViewOffset();c.near=.12;c.fov=r('champ');c.aspect=L/H;
+  c.position.set(x,sol(x,z)+r('y')+.012*Math.sin(t*2.1),z);c.quaternion.setFromEuler(EULER.set(r('hausse')+.006*Math.sin(t*1.7),r('cap')+.010*Math.sin(t*1.1),r('roule'),'YXZ'));c.updateProjectionMatrix();c.updateMatrixWorld();
+  bottes.visible=t>4.4;bottes.position.set(x,sol(x,z-1.6)+.20,z-1.0);bottes.children.forEach((o,i)=>{o.rotation.set(-1.60,0,(i?-1:1)*(.10+.07*Math.sin(t*7)));o.children[0].rotation.x=.05;o.children[0].children[0].rotation.x=-.10});
+  art.regard({ouvre:r('ouvre'),voile:r('voile'),sans:1});art.portee(60+240*e);art.glisse(0,0);U.loin.value.set(60+190*e,140+360*e);W.suit(x,z-9*e,1+1.2*e);W.tri(x,z,1,x,z,1+5*e);W.ciel.position.copy(c.position).setY(0)}
+function seReveille(dt){const a=arr.t,t=arr.t+=dt,r=n=>cle(t,REVEIL[n]);if(mer)mer.value=700-560*r('voile'); // mal réveillée, elle entend la mer de loin
+  if(t<VUE){F.g.visible=false;return}
+  if(a<VUE){F.g.visible=true;bottes.visible=false;f.assise=1;camera.near=4;camera.fov=46;camera.updateProjectionMatrix();cadre(0,true)}
+  art.regard({ouvre:r('ouvre'),voile:0,sans:0,marge:0});f.assise=r('assise');f.frotte=r('frotte');f.regard=r('regard');f.cap=f.capV=r('tour');f.humeur=t<9.15?'ferme':t<13?'surprise':'';
+  if(a<10.75&&t>=10.75){bulle('quoi',ICONE.palette+ICONE.question,4.6);note(G[4],0,.10,.5);note(G[7],.16,.10,.9)}
+  if(t>=11.6)finArrivee()}
+function arrive(){arr={t:doux?VUE-.001:0};occupe=true;f.regard=0;document.body.classList.add('cine')}
+function passe(){if(!dejaVu)return;if(arr.t<VUE)arr.t=VUE-.001;else arr.t=Math.max(arr.t,10.2)}
+function quitteArrivee(){arr=null;f.assise=f.frotte=0;f.humeur='';F.g.visible=true;bottes.visible=false;art.regard(null);camera.near=4;camera.fov=46;camera.updateProjectionMatrix();document.body.classList.remove('cine');if(mer)mer.value=700}
+function finArrivee(){quitteArrivee();dejaVu=true;occupe=false;repos=0;sauve()}
+
 // ---- la partie est gardée sur l'appareil, et quand la page est mise à jour --------------------------
-const CLE='ile-au-crayon';let etat=null;
-function sauve(){if(debut)return;etat={v:3,mode,sac:[...sac],pris:{...pris},fait:JSON.parse(JSON.stringify(fait)),x:saut<0?f.x:LIEUX.nenuphars[0],z:saut<0?f.z:LIEUX.nenuphars[1]+.9};try{localStorage.setItem(CLE,JSON.stringify(etat))}catch{}self.claude?.hot?.snapshot?.(()=>etat)}
-function garde(){try{return JSON.parse(localStorage.getItem(CLE))}catch{return null}}
-function charge(e){jeton++;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();anims.clear();f.arrive=null;f.route=[];Object.assign(f,{x:e.x??LIEUX.depart[0],z:e.z??LIEUX.depart[1],capV:.35,vite:0,monte:0,geste:0,joie:0});f.y=marcheY(f.x,f.z);occupe=false;echecs=0;repos=0;
+const CLE='ile-au-crayon-joueurs',AVANT='ile-au-crayon'; // AVANT : la partie unique des premières versions, reprise par le premier joueur
+const lis=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},coffre=()=>({v:4,vu:dejaVu,moi:moi?.id,joueurs:joueurs.map(({vue,...j})=>j)});
+function range(){const c=coffre();try{localStorage.setItem(CLE,JSON.stringify(c))}catch{}self.claude?.hot?.snapshot?.(coffre)}
+function sauve(){if(debut||!moi)return;Object.assign(moi,{mode,sac:[...sac],pris:{...pris},fait:JSON.parse(JSON.stringify(fait)),x:saut<0?f.x:LIEUX.nenuphars[0],z:saut<0?f.z:LIEUX.nenuphars[1]+.9,quand:Date.now()});range()}
+// d : ce que la page tenait quand elle a été mise à jour en cours de jeu ; sinon, ce que garde l'appareil
+function retrouve(d){const seul=(g,m)=>({joueurs:[{...g,id:1,tete:'chat'}],moi:m}),a=lis(AVANT),c=d?.v===4?d:d?.v===3?seul(d,1):lis(CLE)||(a?.v===3?seul(a):{joueurs:[]});
+  joueurs=c.joueurs.filter(j=>TETES[j.tete]&&j.fait&&j.sac);dejaVu=!!c.vu;return d&&joueurs.find(j=>j.id===c.moi)}
+// l'île d'un joueur, vue de haut, avec ce qu'il a déjà repeint
+function vignette(j){taille(680,590,1,1);charge(j);cam.large=1;cadre(0,true);image();const c=document.createElement('canvas');c.width=344;c.height=258;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(cv,96,96,496,372,0,0,344,258);j.vue=c.toDataURL('image/jpeg',.86);debut=true}
+function charge(e){quitteArrivee();jeton++;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();anims.clear();f.arrive=null;f.route=[];Object.assign(f,{x:e.x??LIEUX.depart[0],z:e.z??LIEUX.depart[1],capV:.35,vite:0,monte:0,geste:0,joie:0});f.y=marcheY(f.x,f.z);occupe=false;echecs=0;repos=0;
   if(e.mode)choisit(e.mode);sac=e.sac.filter(i=>NOM[i]);pris={...e.pris};fait={...e.fait};F.peins(teintes());choisi=null;enMain(null);for(const k in O)O[k].visible=!pris[k];fait.tirage??=1+Math.floor(Math.random()*9973);jeuSuite=null;saut=-1;cam.large=0;for(const n of NOMS){const v=eveille(n)?1:0;vifs[n]=v;eveil(n,v?99:0)}if(fait.etoileMer&&!vifs.plage){vifs.plage=.4;eveil('plage',16)}
-  dresse();const s=fait.fin?1:0;W.soir(s);W.teinteNuages(s);W.feu(s);W.loin(s*.8);cam.fin=s;carte=false;carteK=0;$('encore').hidden=!s;debut=false;oeil();$('carte').hidden=false;$('choix').hidden=true;$('sac').hidden=false;montreSac();cadre(0,true)}
+  dresse();const s=fait.fin?1:0;W.soir(s);W.teinteNuages(s);W.feu(s);W.loin(s*.8);cam.fin=s;carte=false;carteK=0;$('encore').hidden=!s;debut=false;oeil();$('carte').hidden=false;$('carte').setAttribute('aria-pressed',false);$('choix').hidden=true;$('qui').hidden=true;$('qui').innerHTML=moi?TETE[moi.tete]:'';$('accueil').className='parti';$('sac').hidden=!!s;montreSac();cadre(0,true)}
 
 function demarre(d){
-  try{taille();fait={tirage:1};dresse();mesure();icones();{const g=garde();if(d?.v!==3&&g?.v===3)d=g}charge(d?.v===3?d:{sac:[],pris:{},fait:{}});if(d?.v!==3)accueil();addEventListener('resize',()=>{taille();cadre(0,true)});avance(.001);image();$('attente').style.opacity=0;setTimeout(()=>$('attente').hidden=true,1000);
-    self.essai={avance,image,vise,scene,camera,W,va,f,agir,LX,combine,choisir:i=>{choisi=i;montreSac()},ecran,U,cam,TABLEAUX,chemin,rendu,terre,sol,eveil,vifs,NOMS,dispo,charge,F,choisit,pense,RECETTES,P,signe,voie,suite:()=>jeuSuite,manque,DU,etat:()=>({sac,pris,fait,occupe})};
-    let a=performance.now(),lent=0,n=0;const b=T0=>{if(self.essaiFige)return;const dt=T0-a;a=T0;if(dt<200){lent+=dt;if(++n===50){if(lent/n>18.5&&dpr>1){dpr=Math.max(1,dpr-(lent/n>26?.5:.25));taille()}n=lent=0}}avance(Math.min(.05,dt/1000));image();requestAnimationFrame(b)};requestAnimationFrame(b);
-  }catch(e){$('attente').style.opacity=1;$('etat').textContent="L'île n'a pas pu s'afficher : ce navigateur ne gère peut-être pas la 3D (WebGL 2).";console.error(e)}}
+  try{taille();fait={tirage:1};dresse();mesure();icones();
+    arr={t:5.6};cadre(0,true);image();quitteArrivee(); // toute l'île passe une fois par la carte graphique : pas d'accroc quand elle tourne la tête
+    moi=retrouve(d);if(moi)charge(moi);else accueil();addEventListener('resize',()=>{taille();cadre(0,true)});avance(.001);image();
+    self.essai={avance,image,art,arrive,passe,arr:()=>arr,REVEIL,vise,scene,camera,W,va,f,agir,LX,combine,choisir:i=>{choisi=i;montreSac()},ecran,U,cam,TABLEAUX,chemin,rendu,terre,sol,eveil,vifs,NOMS,dispo,charge,F,choisit,pense,RECETTES,P,signe,voie,suite:()=>jeuSuite,manque,DU,etat:()=>({sac,pris,fait,occupe,mode,moi,joueurs}),accueil,nouveau};
+    let a=performance.now(),lent=0,n=0;const b=T0=>{if(self.essaiFige)return;const dt=T0-a;a=T0;if(debut){requestAnimationFrame(b);return} // la feuille de l'accueil couvre l'île
+      if(dt<200){lent+=dt;if(++n===50){if(lent/n>18.5&&dpr>1){dpr=Math.max(1,dpr-(lent/n>26?.5:.25));taille()}n=lent=0}}avance(Math.min(.05,dt/1000));image();requestAnimationFrame(b)};requestAnimationFrame(b);
+  }catch(e){$('accueil').className='';$('etat').textContent="L'île n'a pas pu s'afficher : ce navigateur ne gère peut-être pas la 3D (WebGL 2).";console.error(e)}}
 const hot=self.claude?.hot;if(hot?.ready)hot.ready(demarre);else demarre(hot?.data);

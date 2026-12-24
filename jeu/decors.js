@@ -19,8 +19,9 @@ export function decors(scene,W,P){
   {const[x,z]=LIEUX.terriers;P.terriers=[[-3.0,.4],[-1.7,1.7],[0,2.3],[1.7,1.7],[3.0,.4]].map(([a,b],i)=>{const g=groupe('terriers',x+a,z+b);piece([[tore(.36,.13,18),'#e6bd78',[0,.05,0],H],[cyl(.32,.32,.03,18),'#5a3a30',[0,.05,0]]],g);
      const c=new T.Group();g.add(c);piece([[boule(.27,14,8),COULEURS[i],[0,.2,0],[0,0,0],[1.25,.7,.85]],[boule(.11,10,8),COULEURS[i],[.38,.36,.12]],[boule(.11,10,8),COULEURS[i],[-.38,.36,.12]],[boule(.06,8,6),'#fff',[.1,.43,.14]],[boule(.06,8,6),'#fff',[-.1,.43,.14]],[boule(.035,6,5),'#2e1a2a',[.1,.44,.19]],[boule(.035,6,5),'#2e1a2a',[-.1,.44,.19]]],c,franc());c.visible=false;
      return{p:new T.Vector3(x+a,sol(x+a,z+b)+.3,z+b),joue(k){c.visible=k>0;c.position.y=-.5+.55*sin(k*PI)}}})}
-  {const[x,z]=LIEUX.barque,g=new T.Group();g.position.set(x,sol(x,z)+.10,z);g.rotation.set(.16,.75,.06);scene.add(g);cur='barque';P.modeles.barque=g;
-   const trou=piece([[boule(.24,10,8),'#3a2430',[.25,.42,.44],[0,0,0],[1.2,.8,.25]]],g,franc()),pl=piece([[bloc(.62,.26,.05),'#c98d5c',[.25,.42,.49],[-.35,0,.1]]],g,franc()),re=piece([[boule(.09,8,6),'#e8902a',[-.05,.5,.53]],[boule(.09,8,6),'#e8902a',[.55,.42,.5]],[boule(.08,8,6),'#e8902a',[.25,.29,.47]]],g,franc());
+  {const[x,z]=LIEUX.barque,g=new T.Group();g.position.set(x,sol(x,z)+.10,z);g.rotation.set(.16,-.3,.06);scene.add(g);cur='barque';P.modeles.barque=g;
+   const eclat=new T.Shape([[-.27,.03],[-.15,.06],[-.19,.15],[-.05,.09],[.03,.17],[.07,.07],[.22,.12],[.15,.02],[.27,-.05],[.11,-.05],[.08,-.15],[-.02,-.06],[-.13,-.13],[-.12,-.03]].map(([x,y])=>new T.Vector2(x*.82,y))); // une planche crevée, bords en éclats
+   const trou=piece([[new T.ExtrudeGeometry(eclat,{depth:.14,bevelEnabled:false}).translate(0,0,-.07),'#3a2430',[.20,.29,-.43],[-.47,0,0]]],g,franc()),pl=piece([[bloc(.56,.30,.05),'#c98d5c',[.20,.30,-.40],[-.47,0,.08]],[bloc(.56,.30,.05),'#c98d5c',[.20,.29,-.47],[-.47,0,.08]]],g,franc()),re=piece([[-.08,.26,-.37],[.46,.27,-.36],[.22,.45,-.42],[.12,.16,-.31]].map((q,i)=>[boule(.075,10,8),'#e8902a',q,[-.47,0,i],[1.3,1,.6]]),g,franc());
    P.barque=l=>{trou.visible=!l.includes('planche');pl.visible=!trou.visible;re.visible=l.includes('resine')}}
 
   // --- hameau : la poulie du puits, l'horloge, l'atelier et son chat

@@ -13,7 +13,7 @@ Puis ouvrir http://localhost:8000. Rien à compiler.
 ## Où trouver quoi
 
 - `jeu/` : le jeu, en JavaScript, sans étape de construction.
-  - `jeu.js` : déplacements, sac, énigmes, partie gardée.
+  - `jeu.js` : déplacements, sac, énigmes, arrivée sur l'île, joueurs et parties gardées.
   - `monde.js` : l'île (onze tableaux, liste `TABLEAUX`), son relief, ses chemins, ce qui y est posé.
   - `formes.js` : les formes dessinées (arbres, palmiers, rochers, fleurs, coquillages), de près et de loin. `bati.js` : maisons, moulins, ponts, toits.
   - `fille.js` : l'héroïne (la peintre au grand pinceau) et sa marche. `trajets.js` : par où elle passe.
@@ -27,4 +27,6 @@ Puis ouvrir http://localhost:8000. Rien à compiler.
 - Aucune image à charger : tout est dessiné par le code. Un objet s'ajoute dans `objets.js`, une forme du décor dans `formes.js`.
 - L'alpha du rendu porte la « vie » : 0 au crayon, 1 à l'aquarelle.
 - Une cible doit répondre partout où elle se voit, pas seulement en son centre (`vise` et `eauA` dans `jeu.js`).
+- Chaque joueur a sa tête d'animal, sa partie et sa difficulté. Tout est gardé dans le navigateur (clé `ile-au-crayon-joueurs`) : une partie ne suit pas d'un appareil à l'autre.
+- L'arrivée est réglée par une table de moments, `REVEIL` dans `jeu.js`. Elle se joue pour chaque nouveau joueur ; `self.essai.arrive()` la relance.
 - Pour un essai automatique, mettre `self.essaiFige = true` avant le chargement : la boucle s'arrête et `self.essai` pilote le jeu.

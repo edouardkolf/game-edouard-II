@@ -262,7 +262,7 @@ export function monde(scene){
     for(const k in c){const q=c[k],M=q.map(e=>M4([e[0],(e[4]??sol(e[0],e[1]))+y,e[1]],[e[5]||0,e[3],e[6]||0],e[7]?[e[2],e[2]*e[7],e[2]]:e[2])),x=q.reduce((s,e)=>s+e[0],0)/q.length,z=q.reduce((s,e)=>s+e[1],0)/q.length;
       const O=G.map(h=>{const o=new T.InstancedMesh(h,m,q.length);M.forEach((e,i)=>o.setMatrixAt(i,e));o.computeBoundingSphere();o.boundingSphere.radius+=1;o.castShadow=portee;o.receiveShadow=true;scene.add(o);return o});blocs.push([O,x,z,vue,net])}};
   // (x, z) : ce que l'on regarde ; k : recul de la carte ; (a, b) : où est l'œil
-  W.tri=(x,z,k,a=x,b=z+26)=>{for(const[O,u,v,vue,net]of blocs){const d=Math.hypot(u-x,v-z),vu=vue<50?k<1.5&&d<vue:d<vue*k,loin=O.length>1&&(k>1.3||Math.hypot(u-a,v-b)>net);O[0].visible=vu&&!loin;if(O[1])O[1].visible=vu&&loin}};
+  W.tri=(x,z,k,a=x,b=z+26,champ=k)=>{for(const[O,u,v,vue,net]of blocs){const d=Math.hypot(u-x,v-z),vu=vue<50?k<1.5&&d<vue:d<vue*champ,loin=O.length>1&&(k>1.3||Math.hypot(u-a,v-b)>net);O[0].visible=vu&&!loin;if(O[1])O[1].visible=vu&&loin}};
   const LARGE={terriers:2.6,ruche:2.6,echo:2.4,engrenages:1.8,horloge:1,atelier:1,ecluse:1.8,foin:.6,resine:.8,roue:.8}; // place à laisser autour des grandes énigmes
   const libre=(x,z,m=1)=>Object.entries(LIEUX).every(([n,[a,b]])=>Math.hypot(a-x,b-z)>m+(LARGE[n]||0));
   const terre=(x,z,p=.55)=>sol(x,z)>.55&&pente(x,z)<p&&!surPont(x,z)&&PONTS.every(q=>Math.hypot(q[0]-x,q[1]-z)>4.2);
@@ -400,7 +400,7 @@ export function monde(scene){
    for(let i=0;i<=n;i++)G.push(Array.from({length:k+1},(_,j)=>{const u=(i/n*2-1)*.995,v=j/k*2-1,p=pt(u,v);return m.pt(p,[u*.6,-cos(v*1.5),sin(v*1.5)],mele(tons[j%3===1?1:j%3],'#e8f4ee',.12*r()))}));
    for(let i=0;i<n;i++)for(let j=0;j<k;j++)m.quad(G[i][j],G[i+1][j],G[i+1][j+1],G[i][j+1]);
    const bord=s=>tube(Array.from({length:13},(_,i)=>pt((i/12*2-1)*.995,s)),.042,30,6),memb=u=>tube([-.98,-.6,0,.6,.98].map(v=>{const p=pt(u,v);return[p[0],p[1]+.02,p[2]*.95]}),.026,14,5),bois=['#8a5236','#c98d5e'];
-   b.add(pose(fond([[m.geo(),null],[bord(1),'#fff4e2'],[bord(-1),'#fff4e2'],...[-.55,0,.55].map(u=>[memb(u),bois]),...[[-.42,.86],[.34,.92]].map(([u,w])=>[new T.BoxGeometry(.22,.045,w*1.0),bois,[u,.40,0],[0,.03,0]]),...[-1,1].map(s=>[boule(.07,8,6),'#ffd95a',[1.18*s,.70,0]])]),mat('#fff',{vc:1,double:1})));{const[x,z]=LIEUX.barque;b.position.set(x,sol(x,z)+.10,z)};b.rotation.set(.16,.75,.06);scene.add(b);W.barque=b}
+   b.add(pose(fond([[m.geo(),null],[bord(1),'#fff4e2'],[bord(-1),'#fff4e2'],...[-.55,0,.55].map(u=>[memb(u),bois]),...[[-.42,.86],[.56,.80]].map(([u,w])=>[new T.BoxGeometry(.22,.045,w*1.0),bois,[u,.40,0],[0,.03,0]]),...[-1,1].map(s=>[boule(.07,8,6),'#ffd95a',[1.18*s,.70,0]])]),mat('#fff',{vc:1,double:1})));{const[x,z]=LIEUX.barque;b.position.set(x,sol(x,z)+.10,z)};b.rotation.set(.16,-.3,.06);scene.add(b);W.barque=b}
 
   for(const k of['pousse'])W.obstacles.push([...LIEUX[k],.35]);W.obstacles.push([...LIEUX.phare,2.1],[...LIEUX.barque,1.05]);
   return W;
