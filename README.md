@@ -1,6 +1,6 @@
 # Game Edouard II
 
-« Peins-moi une île » : un point and click à l'aquarelle, prévu pour le téléphone, au doigt, sans texte à lire. Une petite peintre échoue sur une île dessinée au crayon ; chaque lieu dont elle résout les énigmes prend sa couleur et s'anime.
+« Embellie » : un point and click à l'aquarelle, prévu pour le téléphone, au doigt, sans texte à lire. Une petite peintre échoue sur une île dessinée au crayon ; chaque lieu dont elle résout les énigmes prend sa couleur et s'anime.
 
 ## Jouer
 
@@ -33,6 +33,7 @@ Puis ouvrir http://localhost:8000. Rien à compiler.
 - Aucune image à charger : tout est dessiné par le code. Un objet s'ajoute dans `objets.js`, une forme du décor dans `formes.js`.
 - L'alpha du rendu porte la « vie » : 0 au crayon, 1 à l'aquarelle.
 - Une cible doit répondre partout où elle se voit, pas seulement en son centre (`vise` et `eauA` dans `jeu.js`).
+- Le son accompagne, il ne résout rien : une suite musicale se lit d'abord à l'œil (`P.tache` pose une tache de la couleur de chaque note), et l'indice est toujours « regarde ». Le silence se retient sur l'appareil (clé `ile-au-crayon-silence`).
 - Chaque joueur a sa tête d'animal, sa partie et sa difficulté. Tout est gardé dans le navigateur (clé `ile-au-crayon-joueurs`) : une partie ne suit pas d'un appareil à l'autre.
 - L'arrivée est réglée par une table de moments, `REVEIL` dans `jeu.js`. Elle se joue pour chaque nouveau joueur ; `self.essai.arrive()` la relance.
 - Pour un essai automatique, mettre `self.essaiFige = true` avant le chargement : la boucle s'arrête et `self.essai` pilote le jeu.
