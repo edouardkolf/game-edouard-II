@@ -148,11 +148,11 @@ export function fleurette(sorte,c0,c1,coeur){const m=modele(),r=alea(4),up=[0,1,
 // un pétale en coupe, sur une grille : u de la base à la pointe, v d'un bord à l'autre
 // bout : 1 arrondi, plus grand pointu
 const galbe=(t,bout)=>t<.55?sin(t/.55*PI/2)**.7*.86+.14:max(.02,1-((t-.55)/.45)**2)**(bout*.5);
-function petale(m,o,az,{long,large,leve,creux,c0,c1,c2=null,ax=[0,1,0],bout=1,n=5}){const[u,v]=base(ax),D=[u[0]*cos(az)+v[0]*sin(az),u[1]*cos(az)+v[1]*sin(az),u[2]*cos(az)+v[2]*sin(az)],S=unit(croix(ax,D)),G=[];
+export function petale(m,o,az,{long,large,leve,creux,c0,c1,c2=null,ax=[0,1,0],bout=1,n=5}){const[u,v]=base(ax),D=[u[0]*cos(az)+v[0]*sin(az),u[1]*cos(az)+v[1]*sin(az),u[2]*cos(az)+v[2]*sin(az)],S=unit(croix(ax,D)),G=[];
   for(let i=0;i<=n;i++){const t=sin(i/n*PI/2),w=large*galbe(t,bout),a=leve*(1-.9*t),l=long*t,hh=long*(sin(leve)*t-sin(leve)*.62*t*t)+0,c=c2&&t<.34?mele(c2,c0,t/.34):mele(c0,c1,t*t);G.push([-1,-.5,0,.5,1].map(q=>{const p=plus(plus(plus(o,D,l*cos(leve*.6)),ax,hh+creux*large*q*q*(.35+.65*t)),S,w*q*.5);return m.pt(p,unit(plus(plus(ax,D,-sin(a)*.8),S,-q*.45)),abs(q)<.3?mele(c,c0,.35):c)}))}
   for(let i=0;i<n;i++)for(let j=0;j<4;j++)m.quad(G[i][j],G[i][j+1],G[i+1][j+1],G[i+1][j])}
 // grande feuille à nervure
-function limbe(m,o,az,long,large,leve,c0='#3a8a38',c1='#7cc653'){const F=[cos(az),0,sin(az)],S=[-sin(az),0,cos(az)],G=[];for(let i=0;i<=6;i++){const t=i/6,w=large*sin(PI*min(1,.06+.92*t))**.8*.5,y=long*(sin(leve)*t-.85*sin(leve)*t*t*1.15),p=plus(plus(o,F,long*t*cos(leve*.7)),[0,1,0],y),c=mele(c0,c1,.2+.7*t);G.push([m.pt(plus(plus(p,S,-w),[0,1,0],w*.35),unit([S[0]*.5,1,S[2]*.5]),c),m.pt(p,unit([S[0]*.4,1,S[2]*.4]),mele(c,'#d6ee86',.35)),m.pt(p,unit([-S[0]*.4,1,-S[2]*.4]),mele(c,c0,.35)),m.pt(plus(plus(p,S,w),[0,1,0],w*.35),unit([-S[0]*.5,1,-S[2]*.5]),mele(c,c0,.3))])}
+export function limbe(m,o,az,long,large,leve,c0='#3a8a38',c1='#7cc653'){const F=[cos(az),0,sin(az)],S=[-sin(az),0,cos(az)],G=[];for(let i=0;i<=6;i++){const t=i/6,w=large*sin(PI*min(1,.06+.92*t))**.8*.5,y=long*(sin(leve)*t-.85*sin(leve)*t*t*1.15),p=plus(plus(o,F,long*t*cos(leve*.7)),[0,1,0],y),c=mele(c0,c1,.2+.7*t);G.push([m.pt(plus(plus(p,S,-w),[0,1,0],w*.35),unit([S[0]*.5,1,S[2]*.5]),c),m.pt(p,unit([S[0]*.4,1,S[2]*.4]),mele(c,'#d6ee86',.35)),m.pt(p,unit([-S[0]*.4,1,-S[2]*.4]),mele(c,c0,.35)),m.pt(plus(plus(p,S,w),[0,1,0],w*.35),unit([-S[0]*.5,1,-S[2]*.5]),mele(c,c0,.3))])}
   for(let i=0;i<6;i++){m.quad(G[i][0],G[i][1],G[i+1][1],G[i+1][0]);m.quad(G[i][2],G[i][3],G[i+1][3],G[i+1][2])}}
 export function geante(sorte,[c0,c1,c2]){const m=modele(),r=alea(sorte+3),ax=unit([.05,.62,.78]),o=[.05,2.24,.22];
   if(sorte===0){ // grande marguerite : deux rangs de pétales étroits

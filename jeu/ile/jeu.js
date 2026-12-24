@@ -345,6 +345,7 @@ $('encore').onclick=()=>{etat=null;try{localStorage.removeItem(CLE)}catch{}self.
 // ---- caméra -------------------------------------------------------------------------------
 let L=0,H=0,K=1,dpr=Math.min(2,devicePixelRatio||1);const cam={vx:0,vz:0,x:0,y:0,z:0,p:.4,v:0,fin:0,large:0,pres:0};
 function taille(){L=innerWidth;H=innerHeight;K=Math.max(1,Math.min(1.7,Math.min(L,H)/420));rendu.setPixelRatio(dpr);rendu.setSize(L,H,false);camera.aspect=L/H;art.taille(L,H,dpr,92,K)}
+const papier={x:0,y:0,a:0,b:0,c:0};
 function cadre(dt,sec){
   // elle suit l'héroïne, monte un peu dans la forêt, et recule pour montrer toute l'île quand la couleur revient
   const k=sec?1:1-Math.exp(-dt*3.2),kv=sec?1:1-Math.exp(-dt*4),g=cam.large,fo=Math.exp(-((f.x+55)**2+(f.z-10)**2)/440);
@@ -356,6 +357,8 @@ function cadre(dt,sec){
   const p=cam.p-.12*cam.pres-.13*cam.fin+(.72-cam.p)*g,x=cam.x*(1-g),y=cam.y-.35*cam.pres+(cam.fin*2+cam.v*3.4-cam.y*g*.6),z=cam.z+(-4-cam.z)*g;
   camera.position.set(x-1.1*(1-g),y+d*Math.sin(p),z+d*Math.cos(p));camera.lookAt(x,y,z);
   camera.setViewOffset(L,H-70,0,0,L,H);camera.updateMatrixWorld();
+  // la matière de la peinture suit le sol : on reporte à l'écran le déplacement de la caméra
+  if(!sec){const F=(H-70)/2/Math.tan(vf/2)/d/K;papier.x-=(x-papier.a)*F;papier.y-=((y-papier.b)*Math.cos(p)-(z-papier.c)*Math.sin(p))*F}papier.a=x;papier.b=y;papier.c=z;art.glisse(papier.x,papier.y);
   art.portee(d*1.55);U.loin.value.set(d*1.55,d*3.5);W.suit(f.x*(1-g)+0*g,(f.z-4)*(1-g)-2*g,1+4.3*g);W.tri(cam.x*(1-g),z,1+4*g,camera.position.x,camera.position.z);W.ciel.position.copy(camera.position).setY(0);}
 
 
@@ -372,7 +375,7 @@ function avance(dt){
   for(const a of[...anims]){a.t+=dt;const k=Math.min(1,a.t/a.d);a.fn(k);if(k>=1){anims.delete(a);a.ok(true)}}
   if(f.route.length){
     // elle prend son élan, puis ralentit en arrivant ; le reste d'un pas continue sur le segment suivant
-    const but=Math.min(6.6,1+Math.sqrt(18*f.reste));f.vite=but<f.vite?but:f.vite+(but-f.vite)*(1-Math.exp(-dt*5));let v=f.vite*dt;
+    const but=Math.min(6.6,1+Math.sqrt(18*Math.max(0,f.reste)));f.vite=but<f.vite?but:f.vite+(but-f.vite)*(1-Math.exp(-dt*5));let v=f.vite*dt;
     while(v>0&&f.route.length){const c=f.route[0],dx=c.x-f.x,dz=c.y-f.z,d=Math.hypot(dx,dz),p=Math.min(v,d);if(d>.004){f.capV=Math.atan2(dx,dz);f.x+=dx/d*p;f.z+=dz/d*p}v-=p;f.reste-=p;if(d-p<1e-4)f.route.shift()}
     f.y=hauteur();if(!f.route.length){const a=f.arrive;f.arrive=null;a?.(true)}}
   else f.vite*=Math.exp(-dt*14);
@@ -420,6 +423,6 @@ function charge(e){jeton++;for(const e of document.querySelectorAll('.piste,.ron
 function demarre(d){
   try{taille();fait={tirage:1};dresse();icones();{const g=garde();if(d?.v!==3&&g?.v===3)d=g}charge(d?.v===3?d:{sac:[],pris:{},fait:{}});if(d?.v!==3)accueil();addEventListener('resize',()=>{taille();cadre(0,true)});avance(.001);image();$('attente').style.opacity=0;setTimeout(()=>$('attente').hidden=true,1000);
     self.essai={avance,image,scene,camera,W,va,f,agir,LX,combine,choisir:i=>{choisi=i;montreSac()},ecran,U,cam,TABLEAUX,chemin,rendu,terre,sol,eveil,vifs,NOMS,dispo,charge,F,choisit,pense,RECETTES,P,signe,voie,suite:()=>jeuSuite,manque,DU,etat:()=>({sac,pris,fait,occupe})};
-    let a=performance.now(),lent=0,n=0;const b=T0=>{if(self.essaiFige)return;const dt=T0-a;a=T0;if(dt<200){lent+=dt;if(++n===70){if(lent/n>27&&dpr>1){dpr=Math.max(1,dpr-.35);taille()}n=lent=0}}avance(Math.min(.05,dt/1000));image();requestAnimationFrame(b)};requestAnimationFrame(b);
+    let a=performance.now(),lent=0,n=0;const b=T0=>{if(self.essaiFige)return;const dt=T0-a;a=T0;if(dt<200){lent+=dt;if(++n===50){if(lent/n>18.5&&dpr>1){dpr=Math.max(1,dpr-(lent/n>26?.5:.25));taille()}n=lent=0}}avance(Math.min(.05,dt/1000));image();requestAnimationFrame(b)};requestAnimationFrame(b);
   }catch(e){$('attente').style.opacity=1;$('etat').textContent="L'île n'a pas pu s'afficher : ce navigateur ne gère peut-être pas la 3D (WebGL 2).";console.error(e)}}
 const hot=self.claude?.hot;if(hot?.ready)hot.ready(demarre);else demarre(hot?.data);

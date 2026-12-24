@@ -1,7 +1,7 @@
 // Le décor : une grande île, ses lieux et ses plantes. Tout est calculé, aucune image.
 import * as T from './lib/three.module.min.js';
 
-import {alea,lisse,M4,fond,boule,cyl,tube,cone,mele,arbre,cerisier,tronc,sapin,sapinLoin,palmier,palmierLoin,stipe,stipeLoin,feuillage,masse,VERTS,rochers,menhirs,pierre,ROCHE,LANDE,touffe,touffeLoin,fleurette,geante,geanteLoin,champignon,feuilleEau,lotus,peigne,conque,ileVolante,arche,frange,teinter} from './formes.js';
+import {alea,lisse,M4,fond,boule,cyl,tube,cone,mele,arbre,cerisier,tronc,sapin,sapinLoin,palmier,palmierLoin,stipe,stipeLoin,feuillage,masse,VERTS,rochers,menhirs,pierre,ROCHE,LANDE,touffe,touffeLoin,modele,MOUSSE,fleurette,geante,geanteLoin,champignon,feuilleEau,lotus,peigne,conque,ileVolante,arche,frange,teinter} from './formes.js';
 import {maison,moulin,aile,voile,pont as ponton,porte,fenetre,toitPointu} from './bati.js';
 export {alea,lisse,fond,boule,cyl,tube};
 
@@ -87,6 +87,8 @@ float vivant(vec2 p){vec2 w=p+vec2(sin(p.y*.55)+.4*sin(p.y*1.9+p.x),sin(p.x*.5+2
   return 1.-smoothstep(v-1.1,v,sqrt(d)+.5*sin(p.x*1.9)*sin(p.y*1.7)+.9*sin(p.x*.5)*sin(p.y*.43)+1.5);}
 `;
 const GLSL=VIVANT+`uniform float uT,uSoir;uniform vec2 uLoin;uniform vec3 uBrume;uniform sampler2D uCarte;varying vec3 vM;varying float vL;
+vec2 hs(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i).x,hs(i+vec2(1.,0.)).x,f.x),mix(hs(i+vec2(0.,1.)).x,hs(i+1.).x,f.x),f.y);}
 float br(vec2 p){return sin(p.x*1.7+1.)*sin(p.y*1.9)+.5*sin(p.x*4.1+p.y*3.2)+.25*sin(p.x*9.-p.y*7.);}
 `;
 // o : vie (croquis au crayon tant que l'eau n'est pas passée ; la « vie » voyage dans l'alpha), vent, pousse (0 : ne change pas, sinon taille à sec),
@@ -123,23 +125,51 @@ const SOL=`
   vec3 Ng=normalize(cross(dFdx(vM),dFdy(vM)));float plat=abs(Ng.y);
   vec4 ct=texture2D(uCarte,(vM.xz-vec2(ORIG))/vec2(TAILLE));   // R chemin, G sous-bois, B prairie
   float b=br(vM.xz*.9)+.6*sin(vM.x*.31+1.)*sin(vM.z*.27);
-  vec3 sable=mix(vec3(.93,.74,.46),vec3(.98,.84,.58),step(-.15,br(vM.xz*.8+4.)));
-  sable=mix(vec3(.74,.53,.33),sable,smoothstep(.10,.13,vM.y+.03*sin(vM.x*2.+uT*.8)));
-  float strate=step(.0,sin(vM.y*4.1+br(vM.xz*.7)*.9));
-  vec3 roche=mix(vec3(.60,.33,.30),vec3(.77,.47,.37),strate);
-  vec3 herbe=mix(vec3(.24,.56,.20),vec3(.37,.69,.23),step(.05,b));
-  herbe=mix(herbe,mix(vec3(.13,.42,.27),vec3(.20,.52,.27),step(.05,b)),smoothstep(.45,.5,ct.g+.06*b));
-  herbe=mix(herbe,mix(vec3(.50,.36,.62),vec3(.64,.47,.72),step(.05,b)),smoothstep(.45,.5,ct.a+.06*b));
+  // des lavis larges et doux, et de près de petites touches de pinceau couchées dans l'herbe
+  float large=vn(vM.xz*.16+3.),moyen=vn(vM.xz*.55+vec2(large*2.,7.)),lav=clamp(.5+1.15*(large*.55+moyen*.45-.5)+.10*smoothstep(-.05,.12,b),0.,1.);
+  float pres=smoothstep(uLoin.x*.95,uLoin.x*.45,vViewPosition.z),brins=0.;
+  if(pres>0.)for(int i=0;i<2;i++){vec2 g=vM.xz*vec2(2.3,1.35)+float(i)*vec2(.47,.61),ce=floor(g),h=hs(ce+float(i)*17.),q=fract(g)-.5-(h-.5)*.45;q.x+=q.y*(h.x-.5)*.9;
+    brins+=(h.y>.5?1.:-1.)*step(h.x,.62)*smoothstep(1.,.55,length(q*vec2(11.-4.*q.y,2.9)));}
+  brins*=pres;
+  // sable : doré, mouillé au bord de l'eau, ridé par le vent, semé de grains
+  vec3 sable=mix(vec3(.93,.75,.49),vec3(.99,.87,.64),lav);
+  float ride=sin(vM.z*7.+3.2*vn(vM.xz*.6)*3.14+vM.x*1.1);
+  sable*=1.-pres*.055*smoothstep(.55,.95,ride)*smoothstep(.35,.7,vn(vM.xz*.33+9.));
+  {vec2 g=vM.xz*3.1,h=hs(floor(g));float d=length(fract(g)-.2-.6*h);sable=mix(sable,h.x>.5?vec3(1.,.95,.85):vec3(.72,.50,.36),pres*.7*step(.90,h.y)*smoothstep(.13,.09,d));}
+  float mouille=vM.y+.035*sin(vM.x*2.+uT*.8)+.03*(moyen-.5);
+  sable=mix(mix(vec3(.70,.52,.36),vec3(.78,.60,.42),lav),sable,smoothstep(.09,.17,mouille));
+  sable=mix(sable,vec3(.90,.76,.56),.5*smoothstep(.02,.0,abs(mouille-.19)));
+  // herbe : chaque lieu a la sienne
+  vec3 herbe=mix(vec3(.23,.53,.20),vec3(.42,.72,.25),lav);
+  herbe=mix(herbe,mix(vec3(.12,.40,.27),vec3(.23,.55,.28),lav),smoothstep(.40,.55,ct.g+.06*b));
+  herbe=mix(herbe,mix(vec3(.47,.34,.61),vec3(.68,.51,.74),lav),smoothstep(.40,.55,ct.a+.06*b));
   float zj=exp(-dot(vM.xz-vec2(51.2,-30.5),vM.xz-vec2(51.2,-30.5))/372.),zv=exp(-dot(vM.xz-vec2(1.2,-22.),vM.xz-vec2(1.2,-22.))/253.);
-  herbe=mix(herbe,mix(vec3(.16,.55,.47),vec3(.30,.68,.55),step(.05,b)),smoothstep(.45,.5,zj+.06*b));
-  herbe=mix(herbe,mix(vec3(.45,.68,.32),vec3(.93,.62,.68),step(.55,b+.5*sin(vM.x*5.)*sin(vM.z*6.))),smoothstep(.45,.5,zv+.06*b)*step(vM.y,4.));
-  herbe=mix(herbe,mix(vec3(.55,.70,.22),vec3(.72,.78,.28),step(.05,b)),smoothstep(.45,.5,ct.b+.06*b));
-  vec3 c=mix(sable,herbe,smoothstep(.0,.04,b*.08+(vM.y-.50)));
-  c=mix(c,mix(vec3(.88,.70,.46),vec3(.95,.80,.56),step(.1,b)),smoothstep(.50,.53,ct.r+.035*b)*step(.4,vM.y));
-  float frange=HAUTEUR-.75-.34*abs(sin(vM.x*3.3+vM.z*2.1))-.18*abs(sin(vM.x*7.1-vM.z*4.));
+  herbe=mix(herbe,mix(vec3(.15,.51,.45),vec3(.35,.71,.57),lav),smoothstep(.40,.55,zj+.06*b));
+  herbe=mix(herbe,mix(vec3(.53,.76,.35),vec3(.84,.86,.30),lav),smoothstep(.40,.55,ct.b+.06*b)*.75);
+  herbe*=1.+brins*vec3(.13,.10,.12);
+  {vec2 g=vM.xz*2.7,h=hs(floor(g)+5.);float d=length((fract(g)-.25-.5*h)*vec2(1.,1.25));herbe=mix(herbe,mix(vec3(.96,.62,.72),vec3(1.,.85,.87),h.x),smoothstep(.45,.6,zv+.06*b)*step(vM.y,4.)*step(.45,h.y)*smoothstep(.17,.13,d));} // pétales tombés sous les cerisiers
+  float lis=b*.08+(vM.y-.50)+brins*.05;
+  vec3 c=mix(sable,herbe,smoothstep(.0,.04,lis));
+  c*=1.-.16*smoothstep(.0,.03,lis)*smoothstep(.13,.03,lis);
+  // chemin : terre claire, bords foncés et mangés par l'herbe, cailloux
+  float ch=ct.r+.045*b+brins*.05;
+  vec3 terreC=mix(vec3(.85,.67,.45),vec3(.96,.83,.61),lav);
+  {vec2 g=vM.xz*vec2(2.1,2.6),h=hs(floor(g)+31.);float d=length((fract(g)-.3-.4*h)*vec2(1.,1.4));terreC=mix(terreC,h.x>.4?vec3(.99,.92,.78):vec3(.70,.51,.38),pres*step(.80,h.y)*smoothstep(.24,.19,d));}
+  terreC*=1.-.17*smoothstep(.64,.52,ch);
+  c=mix(c,terreC,smoothstep(.49,.53,ch)*step(.4,vM.y));
+  // falaise : de grands pans verticaux, fendus, plus chauds en haut, moussus au pied
+  float frange=HAUTEUR-.55-.34*abs(sin(vM.x*3.3+vM.z*2.1))-.18*abs(sin(vM.x*7.1-vM.z*4.));
   float falaise=max(step(plat,.74)*step(.62,vM.y),step(4.8,vM.y)*step(vM.y,frange)*step(plat,.9));
-  c=mix(c,roche,falaise*step(vM.y,frange));
-  c=mix(c,herbe*.78,falaise*step(frange-.15,vM.y)*step(vM.y,frange));
+  if(falaise>0.){
+    float su=(abs(Ng.z)>abs(Ng.x)?vM.x:vM.z)+.55*(vn(vec2(vM.y*.8,vM.x*.2))-.5),co=su*.82+.35*sin(su*1.3),ic=floor(co),fc=fract(co);
+    float hy=vM.y*.42+hs(vec2(ic,3.)).x*4.+.35*(fc-.5),iy=floor(hy),fy=fract(hy);vec2 h=hs(vec2(ic,iy));
+    float ton=.30+.45*h.x+.25*smoothstep(1.,8.,vM.y)-.30*step(fc,.30+.18*h.y);
+    vec3 roche=mix(vec3(.50,.29,.33),vec3(.90,.65,.52),clamp(ton+.35*(moyen-.5),0.,1.));
+    float fente=max(smoothstep(.055,.02,min(fc,1.-fc)),.7*smoothstep(.07,.02,min(fy,1.-fy))*step(.35,h.y));
+    roche=mix(roche,vec3(.36,.20,.27),fente*.75);
+    roche=mix(roche,mix(vec3(.30,.48,.22),vec3(.52,.68,.30),lav),smoothstep(2.6,.8,vM.y+1.6*moyen)*.75);
+    c=mix(c,roche,falaise*step(vM.y,frange));
+    c=mix(c,herbe*.72,falaise*step(frange-.2,vM.y)*step(vM.y,frange));}
   diffuseColor.rgb=c;`
   .replace('ORIG',`${G.x0.toFixed(1)},${G.z0.toFixed(1)}`).replace('TAILLE',`${((G.nx-1)*G.p).toFixed(3)},${((G.nz-1)*G.p).toFixed(3)}`).replace('HAUTEUR',HAUT.toFixed(2));
 
@@ -223,11 +253,11 @@ export function monde(scene){
   // semis : une grille secouée, rangée par blocs de 16 pour ne dessiner que les alentours
   const sema=(pas,test,a,b)=>{const l=[];for(let z=-97;z<95;z+=pas)for(let x=-86;x<86;x+=pas){const X=x+r()*pas,Z=z+r()*pas,q=r(),t=r(),o=r()*6.3;if(sol(X,Z)>.12&&test(X,Z,q))l.push([X,Z,a+(b-a)*t,o])}return l};
   // g : la forme de près, ou [près, loin] ; de loin (et sur la carte) c'est la version légère qui sert
-  const semer=(g,m,l,y=0,portee=true,vue=92)=>{const G=Array.isArray(g)?g:[g],c={};for(const o of l)(c[Math.floor(o[0]/16)+','+Math.floor(o[1]/16)]??=[]).push(o);
+  const semer=(g,m,l,y=0,portee=true,vue=92,net=46)=>{const G=Array.isArray(g)?g:[g],c={};for(const o of l)(c[Math.floor(o[0]/16)+','+Math.floor(o[1]/16)]??=[]).push(o);
     for(const k in c){const q=c[k],M=q.map(e=>M4([e[0],(e[4]??sol(e[0],e[1]))+y,e[1]],[e[5]||0,e[3],e[6]||0],e[7]?[e[2],e[2]*e[7],e[2]]:e[2])),x=q.reduce((s,e)=>s+e[0],0)/q.length,z=q.reduce((s,e)=>s+e[1],0)/q.length;
-      const O=G.map(h=>{const o=new T.InstancedMesh(h,m,q.length);M.forEach((e,i)=>o.setMatrixAt(i,e));o.computeBoundingSphere();o.boundingSphere.radius+=1;o.castShadow=portee;o.receiveShadow=true;scene.add(o);return o});blocs.push([O,x,z,vue])}};
+      const O=G.map(h=>{const o=new T.InstancedMesh(h,m,q.length);M.forEach((e,i)=>o.setMatrixAt(i,e));o.computeBoundingSphere();o.boundingSphere.radius+=1;o.castShadow=portee;o.receiveShadow=true;scene.add(o);return o});blocs.push([O,x,z,vue,net])}};
   // (x, z) : ce que l'on regarde ; k : recul de la carte ; (a, b) : où est l'œil
-  W.tri=(x,z,k,a=x,b=z+26)=>{for(const[O,u,v,vue]of blocs){const d=Math.hypot(u-x,v-z),vu=vue<50?k<1.5&&d<vue:d<vue*k,loin=O.length>1&&(k>1.3||Math.hypot(u-a,v-b)>46);O[0].visible=vu&&!loin;if(O[1])O[1].visible=vu&&loin}};
+  W.tri=(x,z,k,a=x,b=z+26)=>{for(const[O,u,v,vue,net]of blocs){const d=Math.hypot(u-x,v-z),vu=vue<50?k<1.5&&d<vue:d<vue*k,loin=O.length>1&&(k>1.3||Math.hypot(u-a,v-b)>net);O[0].visible=vu&&!loin;if(O[1])O[1].visible=vu&&loin}};
   const LARGE={terriers:2.6,ruche:2.6,echo:2.4,engrenages:1.8,horloge:1,atelier:1,ecluse:1.8,foin:.6,resine:.8,roue:.8}; // place à laisser autour des grandes énigmes
   const libre=(x,z,m=1)=>Object.entries(LIEUX).every(([n,[a,b]])=>Math.hypot(a-x,b-z)>m+(LARGE[n]||0));
   const terre=(x,z,p=.55)=>sol(x,z)>.55&&pente(x,z)<p&&!surPont(x,z)&&PONTS.every(q=>Math.hypot(q[0]-x,q[1]-z)>4.2);
@@ -235,32 +265,34 @@ export function monde(scene){
   const maisons=[[18.2,14.8,.5,1.15,'#fff0d8','#e8604c'],[26.2,15.6,-.6,1.05,'#ffe1c4','#3f8fae'],[17.6,8.8,.75,1.0,'#f7e6f0','#8a6fc0'],[26.4,8.6,-.55,1.25,'#fff0d8','#e09a3a'],[21.6,6.2,.05,.95,'#e6f0e4','#d9566b'],[13.4,12.0,.6,.95,'#ffe9cf','#4f9a6a'],[31.2,11.4,-.7,1.1,'#fbeee0','#e8604c'],[15.4,2.8,.3,1.05,'#ffe1c4','#3f8fae'],[29.0,3.0,-.35,.9,'#f7e6f0','#e09a3a']].map(([x,z,...q])=>[x*E,z*E,...q]);
   const moulins=[LIEUX.moulin,LIEUX.moulin2,LIEUX.moulin3];
   const bati=(x,z,m)=>maisons.every(q=>Math.hypot(q[0]-x,q[1]-z)>m)&&moulins.every(q=>Math.hypot(q[0]-x,q[1]-z)>m);
+  // rien de haut juste devant l'arbre creux et le grand pin : on doit les voir, et l'héroïne aussi
+  const cache=(x,z)=>[LIEUX.creux,LIEUX.resine].some(([a,b])=>Math.abs(x-a)<2.7&&z>b-1&&z<b+10);
   const pousseLa=(x,z,c,m,b)=>terre(x,z)&&loinChemin(x,z)>c&&libre(x,z,m)&&bati(x,z,b)&&Math.hypot(x-LIEUX.cercle[0],z-LIEUX.cercle[1])>6.6;
 
   // arbres : ronds, en fleurs autour du lac, sapins au nord
   const pres=(x,z,a,b,d)=>Math.hypot(x-a,z-b)<d;
-  const bois=sema(2.7,(x,z,q)=>foret(x,z)>.36&&pousseLa(x,z,1.15,2.3,3)&&!pres(x,z,-55,6.6,3.4)&&q<.9,1.3,2.3);
+  const bois=sema(2.7,(x,z,q)=>!cache(x,z)&&foret(x,z)>.36&&pousseLa(x,z,1.15,2.3,3)&&!pres(x,z,-55,6.6,3.4)&&q<.9,1.3,2.3);
   const epars=sema(5,(x,z,q)=>{const v=verger(x,z);return foret(x,z)<.32&&prairie(x,z)<.5&&lande(x,z)<.45&&jardin(x,z)<.5&&z<66&&sol(x,z)>.72&&pousseLa(x,z,1.5,2.8,3.4)&&(v>.4?q<.95:q<.42)&&!(cap(x,z)&&z>-76&&Math.abs(x-5)<4.5)},1.2,2.0);
   const fl=epars.filter(o=>!cap(o[0],o[1])&&(verger(o[0],o[1])>.4||Math.hypot((o[0]+12.2)/23,(o[1]-15.9)/18)<1)),pin=epars.filter(o=>!fl.includes(o)&&(o[1]<-24||cap(o[0],o[1]))),rd=[...bois,...epars.filter(o=>!pin.includes(o)&&!fl.includes(o))];
   const tr={vc:1,vie:1,pied:1},fe={vc:1,vie:1,vent:.012,pousse:.74,pied:1,brin:1,double:1},plein={...tr,double:1};
-  semer([tronc(),cyl2(.10,.13,1.3)],mat('#fff',tr),[...rd,...fl],-.06);semer(arbre(),mat('#fff',fe),rd,-.06);semer(cerisier(),mat('#fff',fe),fl,-.06);semer([sapin(),sapinLoin()],mat('#fff',{...plein,vent:.006,pousse:.74}),pin,-.05);
+  semer([tronc(),cyl2(.10,.13,1.3)],mat('#fff',tr),[...rd,...fl],-.06);semer(arbre(),mat('#fff',fe),rd,-.06,true,92,54);semer(cerisier(),mat('#fff',fe),fl,-.06,true,92,54);semer([sapin(),sapinLoin()],mat('#fff',{...plein,vent:.006,pousse:.74}),pin,-.05);
   bloque(rd,.18,.12);bloque(fl,.18,.12);bloque(pin,.3);
   // champignons géants dans la forêt
-  const ch=sema(2.9,(x,z,q)=>foret(x,z)>.40&&pousseLa(x,z,.95,1.9,3)&&rd.every(o=>Math.hypot(o[0]-x,o[1]-z)>1.0)&&q<.62,.55,2.0);
-  [['#e4574c','#ff9a80','#fff4e2'],['#7a5fc4','#c9a8f0','#ffe1f0']].forEach((c,k)=>semer([champignon(k,c),champignon(k,c,false)],mat('#fff',{...plein,pousse:.8}),ch.filter((_,i)=>i%2===k)));bloque(ch,.2,.05);
+  const ch=sema(2.9,(x,z,q)=>!cache(x,z)&&foret(x,z)>.40&&pousseLa(x,z,.95,1.9,3)&&rd.every(o=>Math.hypot(o[0]-x,o[1]-z)>1.0)&&q<.62,.55,2.0);
+  [['#e4574c','#ff9a80','#fff4e2'],['#7a5fc4','#c9a8f0','#ffe1f0']].forEach((c,k)=>semer([champignon(k,c),champignon(k,c,false)],mat('#fff',{...plein,pousse:.8}),ch.filter((_,i)=>i%2===k),0,true,92,38));bloque(ch,.2,.05);
   // fleurs géantes de la prairie, plus hautes que l'héroïne
   const gg=sema(2.2,(x,z,q)=>dans('prairie',x,z,.9)>.45&&pousseLa(x,z,1.05,1.8,2.9)&&q<.62,.75,1.35);
-  [['#ff9a3d','#ffd27a','#7a4226'],['#e8453c','#ff9a7d','#ffd95a'],['#8a5be0','#d9bcff','#ffe27a']].forEach((c,k)=>semer([geante(k,c),geanteLoin(k,c)],mat('#fff',{vc:1,vie:1,vent:.02,pousse:.55,pied:1,brin:1,double:1}),gg.filter((_,i)=>i%3===k).map(o=>[o[0],o[1],o[2],(o[3]-3.15)*.22])));bloque(gg,0,.12);
+  [['#ff9a3d','#ffd27a','#7a4226'],['#e8453c','#ff9a7d','#ffd95a'],['#8a5be0','#d9bcff','#ffe27a']].forEach((c,k)=>semer([geante(k,c),geanteLoin(k,c)],mat('#fff',{vc:1,vie:1,vent:.02,pousse:.55,pied:1,brin:1,double:1}),gg.filter((_,i)=>i%3===k).map(o=>[o[0],o[1],o[2],(o[3]-3.15)*.22]),0,true,92,42));bloque(gg,0,.12);
   // palmiers des plages du sud
   const palm=sema(4.6,(x,z,q)=>(z>42&&sol(x,z)<.6||dans('crique',x,z)>.42)&&sol(x,z)>.28&&loinChemin(x,z)>1.6&&libre(x,z,2.8)&&q<.62,.95,1.35);
   semer([stipe(),stipeLoin()],mat('#fff',{vc:1,vent:.004,vie:1,pied:1,double:1}),palm,-.05);semer([palmier(),palmierLoin()],mat('#fff',{vc:1,vie:1,vent:.0045,double:1,pied:1,brin:1}),palm,-.05);bloque(palm,0,.24);
   // buissons, rochers, pitons en mer
   const bu=sema(3.1,(x,z,q)=>pousseLa(x,z,1.1,1.6,2.4)&&[...rd,...fl,...pin,...gg].every(o=>Math.hypot(o[0]-x,o[1]-z)>.95)&&q<.55,.26,.58);
   {const B=[[0,.34,0,.58],[.52,.22,.12,.44],[-.47,.24,.17,.42],[.10,.24,-.40,.40]],m=mat('#fff',{vc:1,vie:1,pousse:.62,vent:.02,pied:1,brin:1,double:1}),loin=masse(B,VERTS);
-   [{graine:4},{graine:5,baies:['#c23f33','#ff7d6b']},{graine:6,pistil:'#ffd95a',tons:['#2f6a3a','#5aa843','#f7d6e6','#ffffff']}].forEach(({tons=VERTS,...o},k)=>semer([feuillage(B,tons,{par:20,taille:.27,...o}),loin],m,bu.filter((_,i)=>[0,0,1,0,2][i%5]===k),0,true,60))}bloque(bu,.95);
+   [{graine:4},{graine:5,baies:['#c23f33','#ff7d6b']},{graine:6,pistil:'#ffd95a',tons:['#2f6a3a','#5aa843','#f7d6e6','#ffffff']}].forEach(({tons=VERTS,...o},k)=>semer([feuillage(B,tons,{par:20,taille:.27,...o}),loin],m,bu.filter((_,i)=>[0,0,1,0,2][i%5]===k),0,true,60,38))}bloque(bu,.95);
   // coquillages géants de la crique
   {   const co=sema(4.6,(x,z,q)=>dans('crique',x,z)>.40&&sol(x,z)>.15&&loinChemin(x,z)>1.3&&palm.every(o=>Math.hypot(o[0]-x,o[1]-z)>1.6)&&PONTS.every(p=>Math.hypot(p[0]-x,p[1]-z)>4)&&pente(x,z)<.5&&q<.6,.7,1.7),m=mat('#fff',plein);
-   semer([conque(),conque(undefined,false)],m,co.filter((_,i)=>i%2),-.05);semer(peigne(),m,co.filter((_,i)=>i%2===0).map(o=>[o[0],o[1],o[2],(o[3]-3.15)*.2]),-.05);bloque(co,.6,.1)}
+   semer([conque(),conque(undefined,false)],m,co.filter((_,i)=>i%2),-.05,true,92,38);semer(peigne(),m,co.filter((_,i)=>i%2===0).map(o=>[o[0],o[1],o[2],(o[3]-3.15)*.2]),-.05);bloque(co,.6,.1)}
   const RO=rochers(),mr=mat('#fff',plein),semerR=(R,l,y,m=mr)=>R.forEach((g,k)=>semer(g,m,l.filter((_,i)=>i%R.length===k),y));
   const ro=sema(3.6,(x,z,q)=>loinChemin(x,z)>1.3&&libre(x,z,1.8)&&bati(x,z,2.6)&&pente(x,z)<.7&&!surPont(x,z)&&Math.hypot(x-LIEUX.cercle[0],z-LIEUX.cercle[1])>6.4&&q<.17,.22,.6);semerR(RO,ro,.06);bloque(ro,.9);
   semerR([3,7,19].map(g=>pierre(g,{n:30,mousse:'#86b04c'})),[[-70,-14,2.4,1,.6,0,0,1.8],[-72,-4,1.4,2,.3,0,0,2],[69,-10,2.6,0,.6,0,0,1.9],[71,6,1.5,4,.3,0,0,1.6],[63,44,1.8,2,.3,0,0,1.7],[-28,74,1.6,3,.2,0,0,1.4],[-34,72,.9,1,0],[34,70,1.3,2,0,0,0,1.5],[46,-68,2.6,0,.6,0,0,2],[-34,-72,2.2,3,.5,0,0,2],[12,78,.8,2,0]].map(([x,z,...q])=>[x*E,z*E,...q]),0);
@@ -309,18 +341,39 @@ export function monde(scene){
 
   // cascade : de la falaise au bassin où naît la rivière
   {const[x,z]=LIEUX.source,pts=[];let zz=z-4;while(zz<z+.5){pts.push([Math.max(.02,sol(x,zz)),zz]);zz+=.1}
-   const P=[],uv=[],I=[];let L=0;pts.forEach(([h,q],i)=>{if(i)L+=Math.hypot(h-pts[i-1][0],.1);const w=.8+.5*i/pts.length;P.push(x-w,h+.09,q+.12,x+w,h+.09,q+.12);uv.push(0,L/1.4,1,L/1.4);if(i){const b=2*i;I.push(b-2,b,b-1,b-1,b,b+1)}});
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(I);
-   scene.add(new T.Mesh(g,eau(false,`float b=step(.35,sin(u.x*22.+sin(u.y*3.)*1.2)*.5+.5*sin(u.y*6.-uT*7.+u.x*6.));vec4 c=vec4(mix(vec3(.22,.66,.80),vec3(.88,.98,1.),max(b,step(.44,abs(u.x-.5)))),1.);`)));
-   const l=[];for(let i=0;i<9;i++){const a=-.35-i*.32;l.push([x+2.0*cos(a),z+1.6*sin(a)+.1,.35+.16*r(),a])}semerR(RO,l,.05);bloque(l,1)}
+   const P=[],uv=[],I=[],n=6;let L=0;pts.forEach(([h,q],i)=>{if(i)L+=Math.hypot(h-pts[i-1][0],.1);const t=i/pts.length,w=1.05+.75*t;for(let j=0;j<=n;j++){const u=j/n*2-1;P.push(x+u*w,h+.10+.16*(1-u*u),q+.12+.30*(1-u*u));uv.push(j/n,L/1.4)}if(i)for(let j=0;j<n;j++){const b=(n+1)*i+j,a=b-n-1;I.push(a,b,a+1,a+1,b,b+1)}});
+   const g=new T.BufferGeometry(),fin=(L/1.4).toFixed(2);g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(I);
+   scene.add(new T.Mesh(g,eau(false,`float w=u.x*9.+.35*sin(u.y*1.7+u.x*5.),f=sin(w*2.1+sin(u.y*.9-uT*2.2+floor(w)*1.7)*.9)*.5+.5*sin(u.y*(1.7+.4*sin(floor(w)*3.))-uT*6.+floor(w)*2.4);
+      vec3 q=mix(vec3(.16,.55,.74),vec3(.44,.80,.88),smoothstep(-.5,.1,f));q=mix(q,vec3(.90,.98,1.),smoothstep(.22,.34,f));
+      float b=abs(u.x-.5)*2.+.12*sin(u.y*5.-uT*5.);q=mix(q,vec3(.96,1.,1.),max(smoothstep(.80,.88,b),max(smoothstep(${fin}-1.3,${fin}-.6,u.y+.35*sin(u.x*17.+uT*3.)),smoothstep(1.9,1.2,u.y+.2*sin(u.x*23.)))));vec4 c=vec4(q,1.);`)));
+   // l'écume bouillonne au pied
+   {const e=[];for(let i=0;i<11;i++)e.push([x+(i/10-.5)*3.9,z+.35+.35*sin(i*2.3),.20+.13*r(),i,.03]);semer(boule(1,9,6),mat('#f2fbfa',{vie:1,pied:1,flotte:1}),e.map(o=>[...o,0,0,.7]),-.02,false)}
+   const l=[];for(let i=0;i<9;i++){const a=-.35-i*.32;if(Math.abs(cos(a))<.42)continue;l.push([x+2.5*cos(a),z+1.6*sin(a)+.1,.42+.2*r(),a])}semerR(RO,l,.05);bloque(l,1)}
+
+  // la falaise : contreforts et éboulis au pied, l'herbe qui retombe en haut
+  {const pi=[],co=[],fr=[],ray=(t,c)=>{const u=sin(t)*29,v=cos(t)*20;let k=1.2;while(k>.6&&capD((4+u*k)*E,(-54+v*k)*E)>c)k-=.004;return[(4+u*k)*E,(-54+v*k)*E,Math.atan2(u/841,v/400)]};
+   const ok=(x,z,m)=>Math.abs(x-CASCADE[0])>4.2&&Math.abs(x-TIGE[0])>3.4&&loinChemin(x,z)>m&&libre(x,z,1.9)&&sol(x,z)>.3;
+   for(let t=-1.7;t<1.7;t+=.031){const[x,z,a]=ray(t,.957);if(Math.abs(x-CASCADE[0])>1.7&&Math.abs(x-TIGE[0])>1.3)fr.push([x,z,.95+.35*r(),a,sol(x,z)+.03,0,0,1+.8*r()])}
+   for(let t=-1.6;t<1.6;t+=.052+.05*r()){const[x,z,a]=ray(t,1.0);if(!ok(x,z,1.7))continue;if(r()<.42)co.push([x-sin(a)*.5,z-cos(a)*.5,1.0+.5*r(),a+r()-.5,undefined,-.10,.1*(r()-.5),1.9+1.1*r()]);else pi.push([x+sin(a)*.5*r(),z+cos(a)*.5*r(),.45+.55*r(),r()*6])}
+   semer(frange(),mat('#fff',{vc:1,vie:1,pied:1,double:1,brin:1}),fr,0,false);
+   semerR([41,43].map(g=>pierre(g,{n:26,mousse:MOUSSE,forme:([x,y,z])=>[x*(.95-.2*y),y,z*.8]})),co,.9);bloque(co,1.0);
+   semerR(RO,pi,.08);bloque(pi,.95)}
 
   // phare
   {const[x,z]=LIEUX.phare,y=sol(x,z)-.05,ph=new T.Group();ph.position.set(x,y,z);ph.scale.setScalar(1.6);
-   const bl='#fff4e2',ru='#e8503f';
-   ph.add(pose(fond([[cyl(1.12,1.24,.35,28),'#c98a78',[0,.17,0]],[cyl(.93,1.02,1.25,28),bl,[0,.95,0]],[cyl(.83,.93,1.15,28),ru,[0,2.15,0]],[cyl(.74,.83,1.15,28),bl,[0,3.3,0]],[cyl(.67,.74,.8,28),ru,[0,4.27,0]],[cyl(.98,.8,.18,28),'#6d3a4c',[0,4.76,0]],
-     ...Array.from({length:12},(_,i)=>[cyl(.022,.022,.34,5),'#6d3a4c',[.92*Math.cos(i*.5236),5,.92*sin(i*.5236)]]),[new T.TorusGeometry(.92,.026,6,36),'#6d3a4c',[0,5.17,0],[Math.PI/2,0,0]],
-     [cyl(.04,.7,.62,24),ru,[0,5.96,0]],[boule(.1,10,8),'#ffd95a',[0,6.3,0]],[cyl(.33,.33,.8,20),'#7a4030',[0,.75,.93],[-.06,0,0],[1,1,.35]],[boule(.33,16,10),'#7a4030',[0,1.15,.90],[0,0,0],[1,1,.35]],[boule(.045,8,6),'#ffd95a',[.18,.78,1.07]],
-     [boule(.17,12,8),'#5b7f9c',[0,2.2,.87],[0,0,0],[1,1.3,.4]],[boule(.15,12,8),'#5b7f9c',[0,3.45,.78],[0,0,0],[1,1.3,.4]]]),mat('#fff',{vc:1,vie:1})));
+   const bl=['#e6d3cd','#fff8ea'],ru=['#c23a3c','#ee6450'],fer='#6d3a4c',q=alea(8),ray=h=>1.0-.105*(h-.35)+.10*Math.exp(-(h-.35)*2.2);
+   const bande=(a,b,c)=>[cone(Array.from({length:4},(_,i)=>[0,a+(b-a)*i/3,0]),Array.from({length:4},(_,i)=>ray(a+(b-a)*i/3)),28,4),c];
+   ph.add(pose(fond([bande(.3,1.6,bl),bande(1.6,2.72,ru),bande(2.72,3.85,bl),bande(3.85,4.7,ru),
+     ...[1.6,2.72,3.85].map(h=>[new T.TorusGeometry(ray(h)+.005,.028,5,30),'#fff8ea',[0,h,0],[Math.PI/2,0,0]]),
+     // socle de grosses pierres, quelques-unes montrent sous le crépi
+     ...Array.from({length:30},(_,i)=>{const h=Math.floor(i/15),a=(i%15+.5*h)*.4189;return[boule(.26,7,5),mele('#a8706e','#eac0a6',q()),[1.12*sin(a),.10+.24*h,1.12*cos(a)],[0,a,0],[1.0,.62,.5]]}),
+     ...[[.7,1.0],[-.6,1.15],[-.75,2.95],[.55,3.2],[.2,2.88],[1.6,3.4],[-1.7,1.2]].map(([a,h],i)=>[boule(.13,7,5),['#cda79b','#ecd0bd'],[(ray(h)-.03)*sin(a),h,(ray(h)-.03)*cos(a)],[0,a,.1*i],[1.25,.62,.45]]),
+     ...porte(0,.42,1.03,1.0,'#8a5236'),...fenetre(0,2.18,ray(2.18)+.0,.85,'#fff8ea',false),...fenetre(0,3.36,ray(3.36)+.0,.75,'#c9544a',false),
+     [boule(.5,14,6),['#a8706e','#eac0a6'],[0,.05,1.35],[0,0,0],[1,.35,.6]],
+     [cyl(1.0,.66,.26,28),['#8a4a52',fer],[0,4.76,0]],[cyl(1.04,1.04,.06,28),'#8a5a5c',[0,4.90,0]],
+     ...Array.from({length:14},(_,i)=>[cyl(.02,.024,.34,5),fer,[.96*cos(i*.4488),5.08,.96*sin(i*.4488)]]),...[5.24,5.10].map((h,i)=>[new T.TorusGeometry(.96,i?.013:.026,6,36),fer,[0,h,0],[Math.PI/2,0,0]]),
+     ...Array.from({length:8},(_,i)=>[cyl(.022,.022,.8,5),fer,[.54*cos(i*.785+.39),5.3,.54*sin(i*.785+.39)]]),
+     ...toitPointu({n:8,R:.80,h:.72,y:5.62,rangs:4,tons:['#c23a3c','#ee6450'],large:.17,graine:4})]),mat('#fff',{vc:1,vie:1,double:1})));
    const vm=new T.MeshBasicMaterial({color:'#6f97a8'});const verre=new T.Mesh(cyl(.52,.52,.8,20),vm);verre.position.y=5.25;ph.add(verre);
    const fm=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{k:{value:0}},vertexShader:`varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec2 u;uniform float k;void main(){gl_FragColor=vec4(1.,.78,.42,k*.34*pow(u.y,1.6));}`});
    const feux=new T.Group();feux.position.y=5.25;for(const s of[1,-1]){const c=new T.Mesh(new T.ConeGeometry(2.3,20,24,1,true).translate(0,-10,0).rotateZ(s*Math.PI/2),fm);c.renderOrder=5;feux.add(c)}ph.add(feux);
@@ -338,7 +391,11 @@ export function monde(scene){
    const a=new T.Color('#ffffff'),b=new T.Color('#ff9fa0');W.teinteNuages=k=>m.color.lerpColors(a,b,k)}
 
   // une petite barque échouée, pour raconter l'arrivée
-  {const P=[];for(let i=0;i<=10;i++){const t=i/10*2-1;P.push(t)}const g=new T.SphereGeometry(1,20,10,0,Math.PI*2,Math.PI/2,Math.PI/2);const b=new T.Group();b.add(pose(g,mat('#3b8f9e',{double:1}),[0,.5,0],[0,0,0],[1.15,.52,.5]),pose(new T.TorusGeometry(1,.05,6,32),mat('#fff4e2'),[0,.5,0],[Math.PI/2,0,0],[1.15,.5,1]),pose(new T.BoxGeometry(.28,.05,.9),mat('#b57a4c'),[.1,.42,0]));{const[x,z]=LIEUX.barque;b.position.set(x,sol(x,z)+.10,z)};b.rotation.set(.16,.75,.06);scene.add(b);W.barque=b}
+  {const m=modele(),n=18,k=9,G=[],tons=['#256a7e','#3b8f9e','#5fb4b8'],r=alea(3),b=new T.Group(),pt=(u,v)=>{const w=.52*Math.pow(1-Math.abs(u)**2.6,.62),a=v*Math.PI/2;return[1.18*u,.50-.44*cos(a)*(1-.45*u*u)+.16*u*u,w*sin(a)]};
+   for(let i=0;i<=n;i++)G.push(Array.from({length:k+1},(_,j)=>{const u=(i/n*2-1)*.995,v=j/k*2-1,p=pt(u,v);return m.pt(p,[u*.6,-cos(v*1.5),sin(v*1.5)],mele(tons[j%3===1?1:j%3],'#e8f4ee',.12*r()))}));
+   for(let i=0;i<n;i++)for(let j=0;j<k;j++)m.quad(G[i][j],G[i+1][j],G[i+1][j+1],G[i][j+1]);
+   const bord=s=>tube(Array.from({length:13},(_,i)=>pt((i/12*2-1)*.995,s)),.042,30,6),memb=u=>tube([-.98,-.6,0,.6,.98].map(v=>{const p=pt(u,v);return[p[0],p[1]+.02,p[2]*.95]}),.026,14,5),bois=['#8a5236','#c98d5e'];
+   b.add(pose(fond([[m.geo(),null],[bord(1),'#fff4e2'],[bord(-1),'#fff4e2'],...[-.55,0,.55].map(u=>[memb(u),bois]),...[[-.42,.86],[.34,.92]].map(([u,w])=>[new T.BoxGeometry(.22,.045,w*1.0),bois,[u,.40,0],[0,.03,0]]),...[-1,1].map(s=>[boule(.07,8,6),'#ffd95a',[1.18*s,.70,0]])]),mat('#fff',{vc:1,double:1})));{const[x,z]=LIEUX.barque;b.position.set(x,sol(x,z)+.10,z)};b.rotation.set(.16,.75,.06);scene.add(b);W.barque=b}
 
   for(const k of['pousse'])W.obstacles.push([...LIEUX[k],.35]);W.obstacles.push([...LIEUX.phare,2.1],[...LIEUX.barque,1.05]);
   return W;

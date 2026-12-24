@@ -1,8 +1,10 @@
 // Ce que chaque lieu attend (les objets des énigmes) et ce qui se met à y vivre une fois réveillé.
 import * as T from './lib/three.module.min.js';
 import {sol,LIEUX,TABLEAUX,mat,fond,boule,cyl,tube,ombre,pose,lisse,alea,marque,U} from './monde.js';
+import {cone,mele,modele,petale,limbe,feuillage,VERTS,ROSES} from './formes.js';
+import {pierres} from './bati.js';
 
-const sin=Math.sin,cos=Math.cos,PI=Math.PI,peint=()=>mat('#fff',{vc:1,vie:1,pied:1,marque:marque(cur)});let cur='';
+const sin=Math.sin,cos=Math.cos,PI=Math.PI,peint=()=>mat('#fff',{vc:1,vie:1,pied:1,marque:marque(cur)}),fin=()=>mat('#fff',{vc:1,vie:1,pied:1,brin:1,double:1,marque:marque(cur)});let cur='';
 const elan=k=>k<=0?0:k>=1?1:1+2.2*(k-1)**3+1.2*(k-1)**2; // dépasse un peu, puis se pose
 
 export function lieux(scene,W){
@@ -19,14 +21,16 @@ export function lieux(scene,W){
   // prairie : une fleur géante fanée, qui se redresse
   {const g=groupe('fleur',-.05);g.scale.setScalar(1.25);bloc('fleur',.35);piece([[boule(.34,14,8),'#8a5a3c',[0,0,0],[0,0,0],[1.5,.4,1.5]]],g);
    const a=new T.Group(),b=new T.Group(),c=new T.Group();g.add(a);a.add(b);b.position.y=1.1;b.add(c);c.position.y=1.1;
-   piece([[tube([[0,0,0],[.05,.6,0],[0,1.12,0]],.07,10,8),'#4c9a3c'],[boule(.4,12,8),'#5fb045',[.36,.5,0],[0,.3,.4],[1.2,.14,.5]]],a);piece([[tube([[0,-.02,0],[-.04,.6,0],[0,1.1,0]],.06,10,8),'#4c9a3c'],[boule(.36,12,8),'#5fb045',[-.32,.4,0],[0,-.3,-.4],[1.2,.14,.5]]],b);
-   piece([...Array.from({length:10},(_,i)=>[boule(.36,10,7),i%2?'#ff7d6b':'#ff9a7d',[.52*cos(i*.628),.52*sin(i*.628),.05],[0,0,i*.628],[1.25,.62,.3]]),[boule(.32,14,10),'#ffd95a',[0,0,.12],[0,0,0],[1,1,.6]]],c);
+   const tige=(q,az,h)=>{const m=modele();limbe(m,[.02*q,h,.02],az,.80,.40,.8);return[[tube([[0,-.02,0],[.05*q,.6,0],[0,1.12,0]],.065,10,8),['#357a34','#7cc04a']],[m.geo(),null]]};piece(tige(1,.3,.42),a,fin());piece(tige(-1,3.4,.36),b,fin());
+   {const m=modele(),ax=[0,0,1];for(const[n,l,le,d]of[[8,.86,.10,0],[7,.66,.55,.5]])for(let i=0;i<n;i++)petale(m,[0,0,.04*d],(i+d)*2*PI/n,{long:l,large:.46,leve:le,creux:.22,c0:'#f2604f',c1:'#ffb39a',ax,bout:1.1});
+    piece([[m.geo(),null],[boule(.26,14,10),['#c98a1e','#ffd95a'],[0,0,.12],[0,0,0],[1,1,.6]],...Array.from({length:14},(_,i)=>{const e=i*2.4,q=.06*Math.sqrt(i);return[boule(.035,6,4),'#fff0a8',[q*cos(e),q*sin(e),.28-.35*q]]}),[boule(.16,10,6),'#5fae42',[0,0,-.06]]],c,fin())}
    P.fleur=k=>{const e=elan(k);a.rotation.z=.35*(1-e);b.rotation.z=.95*(1-e);c.rotation.set(.9-1.0*e,0,.9*(1-e));c.scale.setScalar(.62+.5*e)}}
 
   // hameau : la corde à linge et le four à pain
   {const g=groupe('linge',-.05);g.rotation.y=.25;piece([[cyl(.05,.07,1.9,8),'#8a5a3c',[-1.3,.95,0]],[cyl(.05,.07,1.9,8),'#8a5a3c',[1.3,.95,0]],[tube([[-1.3,1.8,0],[0,1.66,0],[1.3,1.8,0]],.02,14,5),'#fff0cf'],[new T.BoxGeometry(.3,.36,.04),'#e8604c',[.88,1.52,0],[0,0,.05]]],g);
    W.obstacles.push([LIEUX.linge[0]-1.26,LIEUX.linge[1]+.3,.1],[LIEUX.linge[0]+1.26,LIEUX.linge[1]-.3,.1]);}
-  {const g=groupe('four',-.08);g.scale.setScalar(1.15);bloc('four',1.15);piece([[cyl(1.02,1.1,.55,20),'#c98a78',[0,.27,0]],[boule(.95,20,12),'#e9b79c',[0,.55,0],[0,0,0],[1,.92,1]],[cyl(.16,.2,.8,10),'#b9786a',[.1,1.6,-.4]],[cyl(.22,.22,.1,10),'#8f5a50',[.1,2.0,-.4]],[new T.TorusGeometry(.36,.09,8,16,PI),'#b9786a',[0,.6,.84],[-.2,0,0]],[boule(.35,14,10),'#3a2430',[0,.62,.70],[0,0,0],[1,1,.72]],[new T.BoxGeometry(1.0,.1,.4),'#b9786a',[0,.56,1.02]]],g);
+  {const g=groupe('four',-.08);g.scale.setScalar(1.15);bloc('four',1.15);piece([[cyl(1.0,1.06,.55,20),'#9a706c',[0,.27,0]],...Array.from({length:34},(_,i)=>{const h=Math.floor(i/17),e=(i%17+.5*h)*.3696;return[boule(.21,7,5),mele('#a8786e','#e6c0ac',(i*7%11)/11),[1.03*sin(e),.13+.26*h,1.03*cos(e)],[0,e,0],[1.0,.66,.5]]}),[boule(.95,20,12),['#d99a80','#f2c8ac','#ffe6cc'],[0,.55,0],[0,0,0],[1,.92,1]],
+     ...Array.from({length:9},(_,i)=>{const e=(i/8-.5)*2.7;return[new T.BoxGeometry(.17,.19,.16),i%2?'#c9785e':'#a85a4a',[.43*sin(e),.62+.43*cos(e),.84-.10*cos(e)],[0,0,-e]]}),...[[.55,1.15,.42],[-.62,1.05,.35],[-.35,1.32,.1]].map(p=>[boule(.11,7,5),'#c98a78',p,[0,0,.3],[1.2,.6,.8]]),[cyl(.16,.2,.8,10),'#b9786a',[.1,1.6,-.4]],[cyl(.22,.22,.1,10),'#8f5a50',[.1,2.0,-.4]],[boule(.35,14,10),'#3a2430',[0,.62,.70],[0,0,0],[1,1,.72]],[new T.BoxGeometry(1.0,.1,.4),'#b9786a',[0,.56,1.02]]],g);
    const feu=new T.Mesh(boule(.24,12,8),new T.MeshBasicMaterial({color:'#ff9a3d'}));feu.position.set(0,.62,.86);feu.scale.z=.5;g.add(feu);
    const pain=piece([[boule(.24,14,8),'#d98d3f',[0,.74,1.06],[0,0,0],[1.4,.7,.8]]],g,mat('#fff',{vc:1}));pain.visible=false;P.painCuit=v=>pain.visible=v;
    P.four=k=>{feu.visible=k>0;feu.scale.set(k,k*(1+.18*sin(U.temps.value*9)),.5)}}
@@ -54,14 +58,15 @@ export function lieux(scene,W){
 
   // forêt : un arbre creux, une chouette dans le noir
   {const g=groupe('creux',-.1);g.scale.setScalar(1.2);bloc('creux',1.0);
-   piece([[tube([[0,0,0],[.06,1.2,0],[-.05,2.4,0],[.1,3.4,0]],.62,16,14),'#8a5236'],...[0,1.3,2.5,3.8,5].map(a=>[tube([[.35*cos(a),.5,.35*sin(a)],[.8*cos(a),.12,.8*sin(a)],[1.15*cos(a),-.05,1.15*sin(a)]],.17,8,7),'#7a4630']),[tube([[.2,2.6,0],[.9,3.1,.1],[1.3,3.7,.1]],.16,8,7),'#8a5236'],[boule(.44,16,12),'#38222c',[.02,1.55,.44],[0,0,0],[1,1.2,.5]],
-     [boule(1.15,16,12),'#439334',[0,3.9,0]],[boule(.85,14,10),'#57ab3f',[1.2,3.9,.2]],[boule(.8,14,10),'#4fa33a',[-1.0,3.7,.2]],[boule(.75,14,10),'#6cc24d',[.3,4.7,.1]]],g);
+   piece([[cone([[0,-.1,0],[.03,.5,0],[.06,1.3,0],[-.05,2.4,0],[.1,3.5,0]],[.86,.66,.62,.52,.40],16,16),['#5a3428','#8a5236','#a86f48']],...[0,1.3,2.5,3.8,5].map(a=>[cone([[.35*cos(a),.55,.35*sin(a)],[.8*cos(a),.16,.8*sin(a)],[1.3*cos(a),-.05,1.3*sin(a)]],[.24,.17,.05],8,7),['#5a3428','#8a5236']]),[cone([[.2,2.6,0],[.8,3.0,.1],[1.3,3.7,.1]],[.20,.15,.10],7,6),'#8a5236'],[cone([[-.2,2.7,0],[-.7,3.1,.1],[-1.0,3.6,.2]],[.18,.13,.09],7,6),'#8a5236'],
+     ...Array.from({length:20},(_,i)=>{const a=i*2.4;return cos(a-1.57)>.55?null:[new T.BoxGeometry(.05,.7,.03),'#6b3f2c',[.60*cos(a),.7+.11*i,.60*sin(a)],[0,PI/2-a,.06*sin(i)]]}).filter(Boolean),[new T.TorusGeometry(.44,.075,7,20),['#7a4630','#b57a50'],[.02,1.55,.56],[-.05,0,0],[1,1.2,.8]],[boule(.42,16,12),'#38222c',[.02,1.55,.44],[0,0,0],[1,1.2,.5]],
+     [feuillage([[0,3.9,0,1.1],[1.2,3.9,.2,.82],[-1.0,3.7,.2,.80],[.3,4.7,.1,.78],[-.5,4.4,-.2,.7],[.2,3.7,-.8,.8]],VERTS,{graine:12,par:9,taille:.46}),null]],g,fin());
    const c=new T.Group();c.position.set(.02,1.38,.62);g.add(c);piece([[boule(.27,16,12),'#c98d5c',[0,.05,0],[0,0,0],[1,1.15,.7]],[boule(.13,12,8),'#fff0dc',[-.1,.17,.13],[0,0,0],[1,1,.4]],[boule(.13,12,8),'#fff0dc',[.1,.17,.13],[0,0,0],[1,1,.4]],[cyl(.0,.05,.09,6),'#f2a33a',[0,.09,.21],[2.6,0,0]],[cyl(0,.07,.16,6),'#a86f45',[-.17,.36,0],[0,0,.35]],[cyl(0,.07,.16,6),'#a86f45',[.17,.36,0],[0,0,-.35]]],c,mat('#fff',{vc:1,vie:1,marque:marque(cur)}));
    const y=new T.Mesh(fond([[boule(.06,10,8),'#fff',[-.1,.17,.18],[0,0,0],[1,1,.4]],[boule(.06,10,8),'#fff',[.1,.17,.18],[0,0,0],[1,1,.4]]]),new T.MeshBasicMaterial({color:'#2e1a2a'}));c.add(y);
    P.creux=k=>{const t=U.temps.value,cl=k>=1&&t%4.3<.14;y.scale.y=k>.4&&!cl?1:.12;y.position.y=k>.4&&!cl?0:.15;c.position.z=.50+.2*elan(k);c.rotation.z=k>=1?.22*sin(t*.7):0}}
 
   // verger : un nid où il manque un œuf
-  {const g=groupe('nid',-.08);bloc('nid',.5);g.scale.setScalar(1.2);piece([[tube([[0,0,0],[.04,.5,0],[0,1.0,0]],.2,10,10),'#8a5236'],[tube([[0,.8,0],[.45,1.15,0],[.6,1.7,-.1]],.08,8,7),'#8a5236'],[boule(.42,14,10),'#f28fb0',[.62,1.95,-.12]],[boule(.3,12,8),'#ffb0c4',[.95,1.75,0]],[new T.TorusGeometry(.32,.11,8,20),'#b57a4c',[0,1.12,0],[1.57,0,0]],[new T.TorusGeometry(.29,.09,8,20),'#c98d5c',[.01,1.2,.01],[1.6,.1,0]],[cyl(.3,.2,.1,14),'#8a5a3c',[0,1.06,0]],[boule(.12,12,10),'#bfe3e6',[-.11,1.19,-.04],[.3,0,.3],[.85,1.15,.85]],[boule(.12,12,10),'#bfe3e6',[.1,1.19,-.09],[.2,0,-.3],[.85,1.15,.85]]],g);
+  {const g=groupe('nid',-.08);bloc('nid',.5);g.scale.setScalar(1.2);piece([[tube([[0,0,0],[.04,.5,0],[0,1.0,0]],.2,10,10),'#8a5236'],[tube([[0,.8,0],[.45,1.15,0],[.6,1.7,-.1]],.08,8,7),'#8a5236'],[feuillage([[.62,1.98,-.12,.46],[1.0,1.78,0,.32],[.30,2.12,-.2,.30]],ROSES,{graine:5,taille:.24,large:.72,pistil:'#ffd95a'}),null],[cone([[0,-.1,0],[.02,.2,0],[.04,.6,0]],[.34,.24,.20],10,5),['#5a3428','#8a5236']],...Array.from({length:16},(_,i)=>[tube([[.30*cos(i*.39),1.08+.05*(i%3),.30*sin(i*.39)],[.40*cos(i*.39+.25),1.14+.05*(i%2),.40*sin(i*.39+.25)],[.36*cos(i*.39+.6),1.24,.36*sin(i*.39+.6)]],.018,4,4),i%2?'#8a5a3c':'#d9a066']),[new T.TorusGeometry(.32,.11,8,20),'#b57a4c',[0,1.12,0],[1.57,0,0]],[new T.TorusGeometry(.29,.09,8,20),'#c98d5c',[.01,1.2,.01],[1.6,.1,0]],[cyl(.3,.2,.1,14),'#8a5a3c',[0,1.06,0]],[boule(.12,12,10),'#bfe3e6',[-.11,1.19,-.04],[.3,0,.3],[.85,1.15,.85]],[boule(.12,12,10),'#bfe3e6',[.1,1.19,-.09],[.2,0,-.3],[.85,1.15,.85]]],g,fin());
    const o=new T.Mesh(boule(.12,12,10).scale(.85,1.15,.85),mat('#8fd3e0'));o.position.set(0,1.2,.11);g.add(o);P.nid=k=>o.visible=k>0}
 
   // jardin : une vasque de pierre, d'où part une liane en fleurs
