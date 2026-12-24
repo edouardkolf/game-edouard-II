@@ -9,7 +9,7 @@ if(!but)throw new Error('Usage : node web/fabrique.mjs dossier/');
 mkdirSync(but,{recursive:true});cpSync(join(ici,'../jeu'),but,{recursive:true});cpSync(join(ici,'icones'),join(but,'icones'),{recursive:true});
 
 const papier='#fbf6ec',icone=(src,sizes,purpose)=>({src:`icones/${src}.png`,sizes,type:'image/png',purpose});
-writeFileSync(join(but,'manifest.webmanifest'),JSON.stringify({name:'Embellie',short_name:'Embellie',description:"Une petite peintre fait revenir les couleurs sur une île dessinée au crayon.",lang:'fr',id:'./',start_url:'./',scope:'./',
+writeFileSync(join(but,'manifest.webmanifest'),JSON.stringify({name:"Élodie et l'île endormie",short_name:'Élodie',description:"Élodie, une petite peintre, réveille une île dessinée au crayon en lui rendant ses couleurs.",lang:'fr',id:'./',start_url:'./',scope:'./',
   display:'fullscreen',display_override:['fullscreen','standalone'],background_color:papier,theme_color:papier,categories:['games','kids'],icons:[icone('192','192x192','any'),icone('512','512x512','any'),icone('masque','512x512','maskable')]},null,1));
 
 const tete=`<link rel="icon" type="image/png" href="icones/192.png">
@@ -18,7 +18,7 @@ const tete=`<link rel="icon" type="image/png" href="icones/192.png">
 <meta name="theme-color" content="${papier}">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Embellie">
+<meta name="apple-mobile-web-app-title" content="Élodie">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">`;
 // une version plus récente : si elle attendait depuis la dernière fois, ou si elle arrive avant qu'on ait touché à l'accueil, on passe dessus tout de suite ; jamais en pleine partie
 const suite=`<script>

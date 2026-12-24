@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="nom">Embellie</string>
+  <string name="nom">Élodie</string>
   <color name="papier">#fbf6ec</color>
   <style name="Papier" parent="@android:style/Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">@color/papier</item>
