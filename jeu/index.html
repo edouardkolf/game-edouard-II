@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Peins-moi une île</title>
+<title>Embellie</title>
 <meta name="claude:search" content="Jeu d'aventure point and click à l'aquarelle, jouable au doigt sur téléphone, presque sans texte. Une petite peintre ouvre les yeux sur une île dessinée au crayon, ramasse des objets, les combine et fait revenir les couleurs. Onze lieux à réveiller, deux difficultés, et jusqu'à six joueurs sur le même appareil.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:,">
@@ -33,11 +33,13 @@ svg{display:block;width:100%;height:100%;pointer-events:none}
 #fantome{position:fixed;width:76px;height:76px;margin:-62px 0 0 -38px;pointer-events:none;z-index:3}
 .coin{position:fixed;top:calc(22px + var(--h));left:calc(22px + var(--g));width:52px;height:52px;padding:9px;border-radius:20px 18px 23px 17px;background:var(--papier);border:2px solid var(--mine)}
 #son{left:calc(84px + var(--g))}
+#son.accueil{left:auto;right:calc(22px + var(--d));z-index:5}
 #aide{left:auto;right:calc(84px + var(--d))}
 #carte{position:fixed;top:calc(22px + var(--h));right:calc(22px + var(--d));width:52px;height:52px;padding:9px;border-radius:18px 22px 17px 24px;background:var(--papier);border:2px solid var(--mine)}
 #carte[aria-pressed=true]{background:#bfe3e6}
 #repere{position:fixed;left:0;top:0;width:34px;height:42px;opacity:0;transition:opacity .3s;pointer-events:none}
-#son[aria-pressed=false] .onde{display:none}
+#son[aria-pressed=false] .onde,#son[aria-pressed=true] .croix{display:none}
+#son[aria-pressed=false]{color:#c93a31;border-color:var(--mine)}
 #bulle{position:fixed;left:0;top:0;pointer-events:none;height:66px;padding:9px 13px;display:flex;gap:5px;align-items:center;background:var(--papier);border:2px solid var(--mine);border-radius:30px 26px 32px 24px;opacity:0;transition:opacity .2s}
 #bulle::after{content:"";position:absolute;left:50%;bottom:-15px;width:10px;height:10px;border:2px solid var(--mine);border-radius:50%;background:var(--papier)}
 #bulle svg{width:44px;height:44px}
@@ -74,11 +76,11 @@ svg{display:block;width:100%;height:100%;pointer-events:none}
 /* l'accueil : la feuille, le titre, les joueurs */
 #accueil{position:fixed;inset:0;z-index:4;overflow:auto;background:var(--papier);transition:opacity .8s;display:flex;flex-direction:column;align-items:center;gap:20px;padding:calc(max(26px,5vh) + var(--h)) calc(14px + var(--d)) calc(28px + var(--b)) calc(14px + var(--g));text-align:center}
 #accueil.parti{opacity:0;pointer-events:none}
-#titre{width:min(72vw,360px);height:auto;flex:none}
+#titre{width:min(82vw,430px);height:auto;flex:none}
 #etat{margin:0}
 #accueil.pret #etat{display:none}
 #accueil:not(.pret){justify-content:center}
-#joueurs{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 14px;max-width:860px}
+#joueurs{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 14px;max-width:860px;margin-top:10px}
 .joueur{position:relative;width:min(172px,43vw);padding:7px 7px 9px;background:var(--papier);border:2px solid var(--mine);border-radius:26px 30px 24px 32px;touch-action:manipulation;transition:transform .15s}
 .joueur:has(>.jouer:active),.joueur.neuf:active{transform:scale(.97)}
 .joueur .vue{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:19px 22px 16px 24px;pointer-events:none}
@@ -104,9 +106,10 @@ svg{display:block;width:100%;height:100%;pointer-events:none}
 #tetes img{display:block;width:100%;height:100%}
 #accueil.neuve{padding-bottom:calc(210px + var(--b))}
 #accueil.neuve #titre{width:min(48vw,230px)}
+@media (max-width:620px) and (orientation:portrait){#accueil.pret{padding-top:calc(26px + var(--h))}#accueil.pret:not(.neuve){padding-top:calc(84px + var(--h))}}
 #accueil:not(.neuve) #tetes,#accueil:not(.neuve) #retour,#accueil.neuve #joueurs{display:none}
 #retour{z-index:5}
-@media (orientation:landscape) and (max-height:560px){#titre{width:min(34vw,230px)}#accueil{gap:12px;padding-top:calc(14px + var(--h))}#accueil.neuve{padding-bottom:calc(180px + var(--b))}#accueil.neuve #titre{display:none}#tetes{grid-template-columns:repeat(8,1fr);width:min(92vw,640px)}}
+@media (orientation:landscape) and (max-height:560px){#titre{width:min(34vw,250px)}#joueurs{margin-top:4px}#accueil{gap:12px;padding-top:calc(14px + var(--h))}#accueil.neuve{padding-bottom:calc(180px + var(--b))}#accueil.neuve #titre{display:none}#tetes{grid-template-columns:repeat(8,1fr);width:min(92vw,640px)}}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){#bulle *{animation:none!important}#sac button,#sac button.non{animation:none;transition:none}}
 </style>
@@ -116,20 +119,18 @@ svg{display:block;width:100%;height:100%;pointer-events:none}
 <div id="bulle" aria-hidden="true"></div>
 <div id="sac" role="group" aria-label="Objets ramassés"></div>
 <button class="coin" id="maison" aria-label="Accueil : changer de joueur, recommencer" hidden><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 6l16 14M9 16.500V34h22V16.500M17 34v-9h6v9"/></svg></button>
-<button class="coin" id="son" aria-label="Son" aria-pressed="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16v9h6l8 7V8l-8 8z"/><path class="onde" d="M27 15q4 5 0 11M31 10q8 10 0 21"/></svg></button>
+<button class="coin" id="son" aria-label="Son" aria-pressed="true" hidden><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16v9h6l8 7V8l-8 8z"/><path class="onde" d="M27 15q4 5 0 11M31 10q8 10 0 21"/><path class="croix" d="M27 15l10 11M37 15L27 26"/></svg></button>
 <button class="coin" id="aide" aria-label="Montrer ce que l'on peut toucher"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 20q16-19 32 0q-16 19-32 0z"/><circle cx="20" cy="20" r="5.5" fill="currentColor"/></svg></button>
 <button id="carte" aria-label="Carte de l'île" aria-pressed="false"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l10-4 12 4 10-4v24l-10 4-12-4-10 4zM14 6v24M26 10v24"/></svg></button>
 <div id="repere" aria-hidden="true"><svg viewBox="0 0 34 42"><path d="M17 40Q4 24 4 15a13 13 0 0 1 26 0q0 9-13 25z" fill="#e2473d" stroke="#fbf6ec" stroke-width="3"/><circle cx="17" cy="15" r="4.5" fill="#fbf6ec"/></svg></div>
 <div id="choix" role="group" aria-label="Difficulté" hidden><button data-mode="petits" aria-pressed="false"><svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 78Q20 56 32 56T46 78z" fill="#e8453c"/><circle cx="32" cy="40" r="15" fill="#f8cda6"/><path d="M16 40Q16 20 32 22Q48 20 48 40Q42 32 32 32Q22 32 16 40z" fill="#4a2a3c"/><circle cx="32" cy="19" r="5" fill="#4a2a3c"/><path d="M27 41v3M37 41v3" stroke-width="3.5"/><path d="M27 49q5 4 10 0"/><rect x="54" y="6" width="42" height="38" rx="16" fill="#fff"/><circle cx="54" cy="47" r="3" fill="#fff"/><path d="M75 13Q85 26 81 32q-6 6-12 0Q65 26 75 13z" fill="#5cc3dc"/></svg><b>Petits</b><span>Une bulle montre l'objet cherché</span></button><button data-mode="grands" aria-pressed="false"><svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M41 61L26 67 18 55M59 61l15 6 8-12" stroke="#4a4250" stroke-width="11"/><path d="M41 61L26 67 18 55M59 61l15 6 8-12" stroke="#e8453c" stroke-width="7"/><circle cx="17" cy="52" r="3.6" fill="#f8cda6"/><circle cx="83" cy="52" r="3.6" fill="#f8cda6"/><path d="M35 78Q37 56 50 56T65 78z" fill="#e8453c"/><circle cx="50" cy="40" r="15" fill="#f8cda6"/><path d="M34 40Q34 20 50 22Q66 20 66 40Q60 32 50 32Q40 32 34 40z" fill="#4a2a3c"/><circle cx="50" cy="19" r="5" fill="#4a2a3c"/><path d="M45 41v3M55 41v3" stroke-width="3.5"/><path d="M47 50h6"/><path d="M75 13q.5-8 8-8q7.5 0 7.5 6.500q0 4.5-4.5 7q-3 1.5-3 5.500M83 32v.1" stroke="#1b86a8" stroke-width="5"/></svg><b>Grands</b><span>Elle mime, à toi de deviner</span></button></div>
 <button id="encore" aria-label="Retour aux joueurs" hidden><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 20a12 12 0 1 1-4-9M29 3v9h-9"/></svg></button>
-<div id="accueil"><svg id="titre" viewBox="0 0 440 236" role="img" aria-label="Peins-moi une île" fill="none" stroke-linecap="round" stroke-linejoin="round">
-<defs><filter id="lavis" filterUnits="userSpaceOnUse" x="0" y="0" width="440" height="236"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" result="d"/><feColorMatrix in="n" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .92  1.5 0 0 0 -.62" result="b"/><feComposite in="b" in2="d" operator="in" result="c"/><feMerge><feMergeNode in="d"/><feMergeNode in="c"/></feMerge></filter>
-<filter id="graphite" filterUnits="userSpaceOnUse" x="0" y="0" width="440" height="236"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" result="d"/><feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 -3.2 0 0 2.5" result="g"/><feComposite in="d" in2="g" operator="in"/></filter>
-<filter id="contour" filterUnits="userSpaceOnUse" x="0" y="0" width="440" height="236"><feMorphology in="SourceGraphic" operator="dilate" radius="1.5" result="g"/><feComposite in="g" in2="SourceGraphic" operator="out" result="o"/><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="o" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="2" result="m"/><feColorMatrix in="m" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 -3.2 0 0 2.6" result="t"/><feComposite in="d" in2="t" operator="in"/></filter>
-<linearGradient id="teintes" x1="22" y1="0" x2="416" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e2473d"/><stop offset=".22" stop-color="#ff9a4d"/><stop offset=".42" stop-color="#ffc93a"/><stop offset=".64" stop-color="#5fb544"/><stop offset=".84" stop-color="#22a3b8"/><stop offset="1" stop-color="#5a7fd0"/></linearGradient></defs>
-<g filter="url(#graphite)" stroke="#4a4250" stroke-width="8"><path d="M70 24Q66 52 68 76M70 26Q98 17 99 36Q98 54 70 53M108 60Q132 62 134 52Q132 40 120 41Q108 43 109 59Q112 79 135 71M149 44Q146 60 150 75M148 27l.6 .6M164 43Q167 58 165 75M165 57Q172 40 184 43Q191 48 189 75M219 46Q203 39 202 50Q204 58 212 60Q222 64 218 72Q210 80 199 73M231 59Q239 57 247 58M260 43Q263 58 261 75M262 57Q268 40 278 43Q284 47 282 74M283 57Q289 40 299 43Q306 48 304 75M332 42Q315 43 316 60Q319 77 333 76Q349 73 348 57Q345 42 330 42M364 44Q361 60 365 75M363 27l.6 .6"/></g>
-<g filter="url(#lavis)" stroke="url(#teintes)" stroke-width="18"><path id="ile" d="M29 150Q23 190 36 206Q60 213 72 168M76 150Q70 186 81 208M109 150Q114 178 110 208M111 177Q121 146 140 152Q153 160 148 208M178 180Q213 184 216 166Q213 148 196 149Q177 153 178 180Q183 215 219 202M275 154Q271 180 276 208M253 136Q265 127 274 112Q284 127 297 134M329 102Q320 160 327 196Q331 211 345 206M372 180Q407 184 410 166Q407 148 390 149Q371 153 372 180Q377 215 413 202"/></g>
-<g filter="url(#contour)" stroke="#4a4250" stroke-width="19"><use href="#ile"/></g>
+<div id="accueil"><svg id="titre" viewBox="0 80 483 146" role="img" aria-label="Embellie" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<defs><filter id="lavis" filterUnits="userSpaceOnUse" x="0" y="80" width="483" height="146"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" result="d"/><feColorMatrix in="n" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .92  1.5 0 0 0 -.62" result="b"/><feComposite in="b" in2="d" operator="in" result="c"/><feMerge><feMergeNode in="d"/><feMergeNode in="c"/></feMerge></filter>
+<filter id="contour" filterUnits="userSpaceOnUse" x="0" y="80" width="483" height="146"><feMorphology in="SourceGraphic" operator="dilate" radius="1.5" result="g"/><feComposite in="g" in2="SourceGraphic" operator="out" result="o"/><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="o" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="2" result="m"/><feColorMatrix in="m" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 -3.2 0 0 2.6" result="t"/><feComposite in="d" in2="t" operator="in"/></filter>
+<linearGradient id="teintes" x1="22" y1="0" x2="461" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e2473d"/><stop offset=".22" stop-color="#ff9a4d"/><stop offset=".42" stop-color="#ffc93a"/><stop offset=".64" stop-color="#5fb544"/><stop offset=".84" stop-color="#22a3b8"/><stop offset="1" stop-color="#5a7fd0"/></linearGradient></defs>
+<g filter="url(#lavis)" stroke="url(#teintes)" stroke-width="18"><path id="mot" d="M78 106Q54 102 36 108Q32 150 36 206Q58 212 82 204M36 156Q54 158 70 154M102 150Q107 178 103 208M104 177Q113 147 129 152Q141 160 137 208M138 177Q148 147 164 152Q177 160 173 208M200 100Q196 150 199 206M199 176Q210 146 230 152Q246 162 240 188Q232 212 212 209Q202 207 199 198M263 180Q298 184 301 166Q298 148 281 149Q262 153 263 180Q268 215 304 202M326 102Q317 160 324 196Q328 211 342 206M363 102Q354 160 361 196Q365 211 379 206M397 154Q393 180 398 208M396 127l.8 .8M421 180Q456 184 459 166Q456 148 439 149Q420 153 421 180Q426 215 462 202"/></g>
+<g filter="url(#contour)" stroke="#4a4250" stroke-width="19"><use href="#mot"/></g>
 </svg>
 <p id="etat">L'île se dessine…</p>
 <div id="joueurs" role="group" aria-label="Joueurs"></div>

@@ -272,7 +272,7 @@ export function monde(scene){
       const O=G.map(h=>{const o=new T.InstancedMesh(h,m,q.length);M.forEach((e,i)=>o.setMatrixAt(i,e));o.computeBoundingSphere();o.boundingSphere.radius+=1;o.castShadow=portee;o.receiveShadow=true;scene.add(o);return o});blocs.push([O,x,z,vue,net])}};
   // (x, z) : ce que l'on regarde ; k : recul de la carte ; (a, b) : où est l'œil
   W.tri=(x,z,k,a=x,b=z+26,champ=k)=>{for(const[O,u,v,vue,net]of blocs){const d=Math.hypot(u-x,v-z),vu=vue<50?k<1.5&&d<vue:d<vue*champ,loin=O.length>1&&(k>1.3||Math.hypot(u-a,v-b)>net);O[0].visible=vu&&!loin;if(O[1])O[1].visible=vu&&loin}};
-  const LARGE={terriers:2.6,ruche:2.6,echo:2.4,engrenages:1.8,horloge:1,atelier:1,ecluse:1.8,foin:.6,resine:.8,roue:.8,conques:2.6,grotte:2.4,etoiles:2.6,champis:2.6,lucioles:2.6,pommier:1.2,herisson:.4,rochers:2.8,miroirs:3.4,vase:1}; // place à laisser autour des grandes énigmes
+  const LARGE={terriers:2.6,ruche:3.8,echo:2.4,engrenages:1.8,horloge:1,atelier:1,ecluse:1.8,foin:.6,resine:.8,roue:.8,conques:2.6,grotte:2.4,etoiles:2.6,champis:2.6,lucioles:2.6,pommier:1.2,herisson:.4,rochers:2.8,miroirs:3.4,vase:1}; // place à laisser autour des grandes énigmes
   const libre=(x,z,m=1)=>Object.entries(LIEUX).every(([n,[a,b]])=>Math.hypot(a-x,b-z)>m+(LARGE[n]||0));
   const loinDe=(l,x,z,m)=>l.every(n=>Math.hypot(LIEUX[n][0]-x,LIEUX[n][1]-z)>m);
   const terre=(x,z,p=.55)=>sol(x,z)>.55&&pente(x,z)<p&&!surPont(x,z)&&PONTS.every(q=>Math.hypot(q[0]-x,q[1]-z)>4.2);
@@ -281,7 +281,7 @@ export function monde(scene){
   const moulins=[LIEUX.moulin,LIEUX.moulin2,LIEUX.moulin3];
   const bati=(x,z,m)=>maisons.every(q=>Math.hypot(q[0]-x,q[1]-z)>m)&&moulins.every(q=>Math.hypot(q[0]-x,q[1]-z)>m);
   // rien de haut juste devant les grandes énigmes, arbre creux, pommier, balance… : on doit les voir, et l'héroïne aussi
-  const cache=(x,z)=>[[...LIEUX.creux,2.7],[...LIEUX.resine,2.7],[...LIEUX.lucioles,4],[...LIEUX.pommier,2.6],[...LIEUX.herisson,2],[...LIEUX.rochers,3.4],[...LIEUX.miroirs,4]].some(([a,b,l])=>Math.abs(x-a)<l&&z>b-1&&z<b+10);
+  const cache=(x,z)=>[[...LIEUX.creux,2.7],[...LIEUX.resine,2.7],[...LIEUX.lucioles,4],[...LIEUX.pommier,2.6],[...LIEUX.herisson,2],[...LIEUX.rochers,3.4],[...LIEUX.miroirs,4],[...LIEUX.ruche,8,15]].some(([a,b,l,d=10])=>Math.abs(x-a)<l&&z>b-1&&z<b+d);
   const pousseLa=(x,z,c,m,b)=>terre(x,z)&&loinChemin(x,z)>c&&libre(x,z,m)&&bati(x,z,b)&&Math.hypot(x-LIEUX.cercle[0],z-LIEUX.cercle[1])>6.6;
 
   // arbres : ronds, en fleurs autour du lac, sapins au nord
@@ -299,7 +299,7 @@ export function monde(scene){
   const gg=sema(2.2,(x,z,q)=>dans('prairie',x,z,.9)>.45&&pousseLa(x,z,1.05,1.8,2.9)&&q<.62,.75,1.35);
   [['#ff9a3d','#ffd27a','#7a4226'],['#e8453c','#ff9a7d','#ffd95a'],['#8a5be0','#d9bcff','#ffe27a']].forEach((c,k)=>semer([geante(k,c),geanteLoin(k,c)],mat('#fff',{vc:1,vie:1,vent:.02,pousse:.55,pied:1,brin:1,double:1}),gg.filter((_,i)=>i%3===k).map(o=>[o[0],o[1],o[2],(o[3]-3.15)*.22]),0,true,92,42));bloque(gg,0,.12);
   // palmiers des plages du sud
-  const palm=sema(4.6,(x,z,q)=>(z>42&&sol(x,z)<.6||dans('crique',x,z)>.42)&&sol(x,z)>.28&&loinChemin(x,z)>1.6&&libre(x,z,2.8)&&q<.62,.95,1.35);
+  const palm=sema(4.6,(x,z,q)=>!cache(x,z)&&(z>42&&sol(x,z)<.6||dans('crique',x,z)>.42)&&sol(x,z)>.28&&loinChemin(x,z)>1.6&&libre(x,z,2.8)&&q<.62,.95,1.35);
   semer([stipe(),stipeLoin()],mat('#fff',{vc:1,vent:.004,vie:1,pied:1,double:1}),palm,-.05);semer([palmier(),palmierLoin()],mat('#fff',{vc:1,vie:1,vent:.0045,double:1,pied:1,brin:1}),palm,-.05);bloque(palm,0,.24);
   // buissons, rochers, pitons en mer
   const bu=sema(3.1,(x,z,q)=>pousseLa(x,z,1.1,1.6,2.4)&&[...rd,...fl,...pin,...gg].every(o=>Math.hypot(o[0]-x,o[1]-z)>.95)&&q<.55,.26,.58);

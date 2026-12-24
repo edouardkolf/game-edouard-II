@@ -28,6 +28,7 @@ const ICONE={
   cloche:S('<path d="M12 44q6-5 6-18a12 12 0 0 1 24 0q0 13 6 18z" fill="#ffd34d"/><path d="M30 14V8"/><circle cx="30" cy="49" r="4" fill="#e2473d"/>'),
   vent:S('<path d="M8 24h28q9 0 9-7t-7-7M8 34h38q8 0 8 7t-7 7M8 44h18" stroke="#3f8fae" stroke-width="4"/>'),
   musique:S('<path d="M22 44V14l24-5v29" stroke-width="4"/><ellipse cx="16" cy="45" rx="7" ry="5.5" fill="#e8604c"/><ellipse cx="40" cy="39" rx="7" ry="5.5" fill="#5cc3dc"/>'),
+  regarde:S('<path d="M4 32Q30 3 56 32Q30 57 4 32z" fill="#fffaf0"/><circle cx="30" cy="31" r="11.5" fill="#5cc3dc"/><circle cx="30" cy="31" r="5.5" fill="#4a4250"/><path d="M26 26h.1" stroke="#fff" stroke-width="4.5"/><path d="M12 15l-4-5M30 9V3M48 15l4-5" stroke-width="2.6"/>'),
   tourne:S('<path d="M46 20A19 19 0 1 0 49 34" stroke-width="5" stroke="#e8604c"/><path d="M48 9v13H35" stroke-width="5" stroke="#e8604c"/>'),
   saute:S('<path d="M10 46Q28 2 48 34" stroke-width="5" stroke="#5fb544"/><path d="M50 20v16H34" stroke-width="5" stroke="#5fb544"/>'),
   graine:S('<path d="M30 10Q48 26 40 44Q30 54 20 44Q12 26 30 10z" fill="#a8623c"/><path d="M30 18q6 12 2 26" stroke="#fff0cf"/>'),
@@ -45,11 +46,12 @@ const ICONE={
   soleil:S('<path d="M30 3v8M30 49v8M3 30h8M49 30h8M11 11l6 6M43 43l6 6M49 11l-6 6M17 43l-6 6" stroke="#ff9a4d" stroke-width="5"/><circle cx="30" cy="30" r="12" fill="#ffd34d"/>'),
   question:S('<path d="M17 21q1-13 14-13q13 0 13 11q0 8-8 12q-6 3-6 10" stroke-width="6.5"/><path d="M30 52v.1" stroke-width="8.5"/>'),
   plus:'<svg viewBox="0 0 20 60" style="width:16px" stroke="#4a4250" stroke-width="3" stroke-linecap="round"><path d="M3 30h14M10 23v14"/></svg>'};
+{const n=ICONE.musique;Object.defineProperty(ICONE,'musique',{get:()=>muet?ICONE.regarde:n})} // sans le son, rien ne demande d'écouter : tout se voit
 const NOM={verreR:'Verre rouge',verreJ:'Verre jaune',verreB:'Verre bleu',lentille:'Lentille',pomme:'Pomme',cerfvolant:'Cerf-volant',volant:'Cerf-volant et sa ficelle',prisme:'Prisme',meche:'Mèche',miroir:'Miroir',cristal:'Cristal',lucioles:'Fiole de lucioles',ligne:'Fil et hameçon',manivelle:'Manivelle',toile:'Toile',aiguille:'Aiguille',pelote:'Pelote de laine',ble1:'Un épi de blé',ble2:'Deux épis de blé',ble:'Gerbe de blé',seaudoux:"Seau d'eau douce",miel:'Miel',cire:'Bougie de cire',chapeau:'Chapeau',cle:'Clé rouillée',clef:'Clé huilée',huile:'Huile',marteau:'Marteau',scie:'Scie',pot:'Pot de terre',bocal:'Bocal vide',resine:'Bocal de résine',roseau:'Roseau',bois:'Bois sec',poisson:'Poisson',rame:'Rame',roue:'Roue à eau',planche:'Planche',boussole:'Boussole',
   baton:'Bâton',corde:'Corde',canne:'Canne avec une corde',seau:'Seau vide',seauplein:"Seau plein d'eau",graine:'Graine',drap:'Drap',farine:'Sac de farine',pate:'Pâte à pain',pain:'Pain',plume:'Plume',perle:'Perle',etoile:'Étoile',lanterne:'Lanterne éteinte',lampe:'Lanterne allumée',oeuf:'Œuf'};
 
 // ---- son -----------------------------------------------------------------------
-let ac=null,sortie=null,muet=false,mer=null;
+let ac=null,sortie=null,mer=null,muet=false;const SILENCE='ile-au-crayon-silence';try{muet=!!localStorage.getItem(SILENCE)}catch{} // le silence se retient d'une fois sur l'autre
 function reveilSon(){if(ac||muet)return;try{ac=new AudioContext();sortie=ac.createGain();sortie.gain.value=.5;sortie.connect(ac.destination);
   const b=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=b.getChannelData(0);let y=0;for(let i=0;i<d.length;i++){y+=.03*((Math.random()*2-1)-y);d[i]=y*5*Math.min(1,i/9e3,(d.length-i)/9e3)}
   const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),o=ac.createOscillator(),q=ac.createGain();s.buffer=b;s.loop=true;f.type='lowpass';f.frequency.value=700;g.gain.value=.10;o.frequency.value=.13;q.gain.value=.06;o.connect(q).connect(g.gain);s.connect(f).connect(g).connect(sortie);s.start();o.start();mer=f.frequency}catch{ac=null}}
@@ -145,7 +147,7 @@ function brancher(b,id){
 // ---- bulle de pensée ------------------------------------------------------------------
 // petits : la bulle montre l'objet cherché ; grands : elle hausse les épaules, un « ? » au-dessus de la tête, et ne mime ce qu'il faut que si l'on insiste
 let mode='petits';
-const MIME={lentille:'longuevue','@optique':'vitrail','@barque':'proue',pomme:'cueille','@herisson':'dort',cerfvolant:'vole',volant:'vole',prisme:'arc',meche:'meche','@rochers':'balance','@vase':'germe',soleil:'soleil',salee:'beurk',goutte:'eau',seaudoux:'eau',seauplein:'eau',musique:'ecoute','@terriers':'ecoute','@conques':'ecoute','@creux':'chouette','@grotte':'etoiles',constellation:'etoiles','@lucioles':'mouches',lucioles:'mouches',miroir:'coquette',cristal:'admire',perle:'admire',ligne:'peche',canne:'peche',corde:'corde',manivelle:'tourne',tourne:'tourne',toile:'vent',vent:'vent',drap:'secoue',aiguille:'aiguille',pelote:'jongle',
+const MIME={lentille:'longuevue','@optique':'vitrail','@barque':'proue',pomme:'cueille','@herisson':'dort',cerfvolant:'vole',volant:'vole',prisme:'arc',meche:'meche','@rochers':'balance','@vase':'germe',soleil:'soleil',salee:'beurk',goutte:'eau',seaudoux:'eau',seauplein:'eau',get musique(){return muet?'cherche':'ecoute'},get'@terriers'(){return this.musique},get'@conques'(){return this.musique},'@creux':'chouette','@grotte':'etoiles',constellation:'etoiles','@lucioles':'mouches',lucioles:'mouches',miroir:'coquette',cristal:'admire',perle:'admire',ligne:'peche',canne:'peche',corde:'corde',manivelle:'tourne',tourne:'tourne',toile:'vent',vent:'vent',drap:'secoue',aiguille:'aiguille',pelote:'jongle',
   ble:'fauche',pate:'petrit',farine:'petrit',pain:'mange',miel:'abeilles',cire:'bougie',chapeau:'salue',cle:'porte',clef:'porte',huile:'rouille',marteau:'tape',scie:'scie',pot:'cache',bocal:'recueille',resine:'colle',roseau:'piquet',bois:'fend',poisson:'poisson',rame:'rame',roue:'roue',planche:'planche',boussole:'boussole',lanterne:'noir',lampe:'noir',heure:'heure',cloche:'cloche',etoile:'etoile',plume:'chatouille',oeuf:'poule',graine:'germe',fleur:'sent',carte:'carte',seau:'lourd',baton:'attrape',pousse:'haut'};
 // le petit bruit de chaque mimique : [moment, note, force, durée]
 const suiteB=(n,t,d,f,v,l)=>Array.from({length:n},(_,i)=>[t+i*d,f.length?f[i%f.length]:f,v,l]);
@@ -222,7 +224,7 @@ const alea1=(g,i)=>{const x=Math.sin(g*127.1+i*311.7)*43758.5;return x-Math.floo
 let jeuSuite=null,moulinA=0;
 const suiteDe=id=>{const l=[];for(let i=0;l.length<5;i++){const v=Math.floor(alea1((fait.tirage||1)+id.length*7,i)*5);if(v!==l[l.length-1])l.push(v)}return l};
 const INSTRUMENT={terriers:P.terriers,ruche:P.ronde,echo:P.echos,conques:P.conques,champis:P.chant.note}; // la chouette chante ; les champignons, on saute dessus
-const joueUn=(id,i,d=.5)=>{note(G[[0,2,4,5,7][id==='champis'?4-i:i]]*(id==='champis'?1:1.5),0,.16,.9);return tween(d,k=>INSTRUMENT[id][i].joue(k<1?k:0))};
+const joueUn=(id,i,d=.5)=>{note(G[[0,2,4,5,7][id==='champis'?4-i:i]]*(id==='champis'?1:1.5),0,.16,.9);const q=INSTRUMENT[id][i];return tween(d,k=>{q.joue(k<1?k:0);if(q.p)P.tache(q.p,i,k)})};
 async function montreSuite(j){occupe=true;await pause(.5);for(const i of j.suite.slice(0,j.tour)){j.cible=i;await joueUn(j.id,i,.62);await pause(.12)}j.cible=null;j.fait=0;occupe=false}
 const ecoute=(id,ou,h,pret,sinon,gain)=>({id,ou,si:()=>!fait[id]&&jeuSuite?.id!==id,p:()=>v3(LIEUX[id][0],LIEUX[id][1]-(id==='ruche'?1.2:0),h),pret,veut:()=>pret()?undefined:null,voeu:()=>pret()?['musique']:sinon(),icone:'musique',
   async agir(){if(!pret())return pense(...sinon());f.capV=/echo|champis/.test(id)?Math.PI:0;jeuSuite={id,suite:suiteDe(id),tour:3,fait:0,gain,x:LIEUX[id][0],z:LIEUX[id][1]};await montreSuite(jeuSuite)}});
@@ -579,7 +581,8 @@ function suisCarte(dt){if(carteK!==+carte||carteK>0){carteK=Math.max(0,Math.min(
   const s=$('repere').style;s.opacity=carteK>0&&cam.large>.6?1:0;if(cam.large>.6){const[x,y]=ecran(V.set(f.x,f.y,f.z).clone());s.transform=`translate(${x-17}px,${y-42}px)`}
   for(const[n,l,e]of pips){const o=cam.large>.85&&carte;e.hidden=!o;if(o){const[a,b]=TABLEAUX[n],[x,y]=ecran(new T.Vector3(a,sol(a,b)+3,b));e.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;const k=l.filter(i=>fait[i]).length;[...e.children].forEach((q,i)=>q.className=i<k?'ok':'')}}}
 $('aide').onclick=()=>{reveilSon();repos=0;if(accord)souffle();else indique()};
-$('son').onclick=()=>{muet=!muet;$('son').setAttribute('aria-pressed',!muet);if(muet)ac?.suspend();else if(ac)ac.resume();else reveilSon()};
+const montreSon=()=>$('son').setAttribute('aria-pressed',!muet);montreSon();
+$('son').onclick=()=>{muet=!muet;montreSon();try{muet?localStorage.setItem(SILENCE,'1'):localStorage.removeItem(SILENCE)}catch{}if(muet)ac?.suspend();else{if(ac)ac.resume();else reveilSon();note(G[5],0,.1,.6)}};
 // choix de la difficulté, au départ et sur la carte
 let debut=false;const oeil=()=>$('aide').hidden=debut||mode!=='petits'||!!fait.fin;
 function choisit(m){mode=m;oeil();for(const b of $('choix').children)b.setAttribute('aria-pressed',b.dataset.mode===m)}
@@ -591,7 +594,7 @@ for(const b of $('choix').children)b.onclick=()=>{reveilSon();choisit(b.dataset.
 const TETE={},PLACES=6;let joueurs=[],moi=null,tete='chat';
 const peints=j=>NOMS.filter(n=>j.fait['@'+n]).length;
 function accueil(){if(!occupe)sauve();jeton++;anims.clear();occupe=false;if(arr)quitteArrivee();const q=moi;debut=true;moi=null;carte=false;propose(false);for(const i of['aide','carte','maison','encore'])$(i).hidden=true;$('bulle').style.opacity=$('repere').style.opacity=0;bulleT=0;
-  for(const j of joueurs)if(!j.vue||j===q)vignette(j);taille();$('accueil').className='pret';$('accueil').hidden=false;
+  for(const j of joueurs)if(!j.vue||j===q)vignette(j);taille();$('accueil').className='pret';$('accueil').hidden=$('son').hidden=false;$('son').classList.add('accueil');
   if(!joueurs.length){creer();return}
   $('joueurs').replaceChildren(...[...joueurs].sort((a,b)=>(b.quand||0)-(a.quand||0)).map(vignetteDe),...(joueurs.length<PLACES?[plus()]:[]))}
 // la vignette d'un joueur : on y entre, ou on l'efface (la corbeille, puis il faut confirmer)
@@ -686,7 +689,7 @@ function icones(){const n=288,s=new T.Scene(),l=new T.DirectionalLight('#fff1d2'
   M.ilot=W.barque;M.barque=new T.Group();for(const q of[W.barque,P.modeles.barque]){const k=q.clone(true);k.position.set(0,0,0);M.barque.add(k)}
   for(const id in M){const o=M[id].clone(true);o.position.set(0,0,0);const caches=[];o.traverse(q=>{q.frustumCulled=false;if(!q.visible)caches.push(q)});for(const q of caches)q.removeFromParent();DESSIN[id]=photo(o,id==='phare'?3.6:4.4,/etoileMer|terriers|nenuphars|cadran|barque|ilot|recif/.test(id)?.80:.30);}
   for(const id of['terriers','conques','creux','grotte','lucioles','herisson','vase','optique'])ICONE['@'+id]=DESSIN[id];ICONE['@barque']=DESSIN.ilot;
-  U.vies.value.set(vies);
+  P.terriers[0].joue(0);U.vies.value.set(vies);
   ICONE.salee=`<span class="barre">${ICONE.seauplein}</span>`;R.dispose();blanc.dispose();camera.fov=46;taille()}
 
 // ---- l'arrivée ------------------------------------------------------------------------------
@@ -735,7 +738,7 @@ function rends(){if(fait.fin&&!fait.couleurs)delete fait.fin; // une partie fini
   for(const[o,id]of[['pelote','chat'],['cerfvolant','vent'],['rame','nenuphars'],['lentille','ilot'],['cristal','etoiles'],['prisme','prisme']])if(fait[id]&&!sac.includes(o)&&sert(o))sac.push(o);if(!sert('lampe'))sac=sac.filter(i=>i!=='lampe')}
 function charge(e){quitteArrivee();jeton++;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();anims.clear();f.arrive=null;f.route=[];Object.assign(f,{x:e.x??LIEUX.depart[0],z:e.z??LIEUX.depart[1],capV:.35,vite:0,monte:0,geste:0,joie:0});f.y=marcheY(f.x,f.z);occupe=false;echecs=0;repos=0;doutes={};
   if(e.mode)choisit(e.mode);sac=e.sac.filter(i=>NOM[i]);pris={...e.pris};fait={...e.fait};rends();F.peins(teintes());choisi=null;enMain(null);for(const k in O)O[k].visible=!pris[k];fait.tirage??=1+Math.floor(Math.random()*9973);jeuSuite=ronde=accord=null;U.lavis.value.w=0;P.faisceau(null,null,0);air=[];saut=-1;perche=false;cam.large=cam.loupe=0;cam.vers=null;for(const n of NOMS){const v=eveille(n)?1:0;vifs[n]=v;eveil(n,v?99:0)}if(fait.etoileMer&&!vifs.plage){vifs.plage=.4;eveil('plage',16)}
-  dresse();const s=fait.fin?1:0;W.soir(s);W.teinteNuages(s);W.feu(s||(fait.phare?.55:0));W.loin(s*.8);cam.fin=s;carte=false;carteK=0;$('encore').hidden=!s;debut=false;oeil();$('carte').hidden=false;$('carte').setAttribute('aria-pressed',false);$('choix').hidden=true;$('maison').hidden=false;$('accueil').className='parti';$('sac').hidden=!!s;$('sac').replaceChildren();montreSac();cadre(0,true)}
+  dresse();const s=fait.fin?1:0;W.soir(s);W.teinteNuages(s);W.feu(s||(fait.phare?.55:0));W.loin(s*.8);cam.fin=s;carte=false;carteK=0;$('encore').hidden=!s;debut=false;oeil();$('carte').hidden=false;$('carte').setAttribute('aria-pressed',false);$('choix').hidden=true;$('maison').hidden=$('son').hidden=false;$('son').classList.remove('accueil');$('accueil').className='parti';$('sac').hidden=!!s;$('sac').replaceChildren();montreSac();cadre(0,true)}
 
 function demarre(d){
   try{taille();fait={tirage:1};dresse();mesure();icones();

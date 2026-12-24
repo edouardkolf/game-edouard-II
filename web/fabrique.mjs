@@ -9,7 +9,7 @@ if(!but)throw new Error('Usage : node web/fabrique.mjs dossier/');
 mkdirSync(but,{recursive:true});cpSync(join(ici,'../jeu'),but,{recursive:true});cpSync(join(ici,'icones'),join(but,'icones'),{recursive:true});
 
 const papier='#fbf6ec',icone=(src,sizes,purpose)=>({src:`icones/${src}.png`,sizes,type:'image/png',purpose});
-writeFileSync(join(but,'manifest.webmanifest'),JSON.stringify({name:'Peins-moi une île',short_name:'Peins-moi',description:"Une petite peintre fait revenir les couleurs sur une île dessinée au crayon.",lang:'fr',id:'./',start_url:'./',scope:'./',
+writeFileSync(join(but,'manifest.webmanifest'),JSON.stringify({name:'Embellie',short_name:'Embellie',description:"Une petite peintre fait revenir les couleurs sur une île dessinée au crayon.",lang:'fr',id:'./',start_url:'./',scope:'./',
   display:'fullscreen',display_override:['fullscreen','standalone'],background_color:papier,theme_color:papier,categories:['games','kids'],icons:[icone('192','192x192','any'),icone('512','512x512','any'),icone('masque','512x512','maskable')]},null,1));
 
 const tete=`<link rel="icon" type="image/png" href="icones/192.png">
@@ -18,12 +18,13 @@ const tete=`<link rel="icon" type="image/png" href="icones/192.png">
 <meta name="theme-color" content="${papier}">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Peins-moi">
+<meta name="apple-mobile-web-app-title" content="Embellie">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">`;
-// une version plus récente attendait depuis la dernière fois : on passe dessus tout de suite, avant de jouer
+// une version plus récente : si elle attendait depuis la dernière fois, ou si elle arrive avant qu'on ait touché à l'accueil, on passe dessus tout de suite ; jamais en pleine partie
 const suite=`<script>
-if('serviceWorker'in navigator){const s=navigator.serviceWorker,deja=!!s.controller;let vu=false;s.addEventListener('controllerchange',()=>{if(deja&&!vu){vu=true;location.reload()}});
-  s.register('hors-ligne.js').then(r=>r.waiting?.postMessage('prends la suite')).catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}
+if('serviceWorker'in navigator){const s=navigator.serviceWorker,deja=!!s.controller;let vu=false,touche=false;addEventListener('pointerdown',()=>{touche=true},{once:true,capture:true});
+  s.addEventListener('controllerchange',()=>{if(deja&&!vu){vu=true;location.reload()}});const passe=w=>w?.postMessage('prends la suite');
+  s.register('hors-ligne.js').then(r=>{passe(r.waiting);if(deja)r.onupdatefound=()=>{const w=r.installing;w.onstatechange=()=>{if(w.state==='installed'&&!touche)passe(w)}};return r.update()}).catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}
 </script>`;
 const page=join(but,'index.html');let h=readFileSync(page,'utf8');const change=(a,b)=>{if(h.split(a).length!==2)throw new Error('introuvable dans index.html : '+a);h=h.replace(a,()=>b)};
 h=h.replace(/<meta name="claude:search"[^>]*>\n/,()=>'');change('<link rel="icon" href="data:,">',tete);change('<script type="module"',suite+'\n<script type="module"');writeFileSync(page,h);

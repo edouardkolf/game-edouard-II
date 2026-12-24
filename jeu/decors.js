@@ -18,6 +18,11 @@ export function etabli(scene,W,P){
 export function decors(scene,W,P){
   const{bouche,franc,fin,groupe,la,piece}=etabli(scene,W,P);
 
+  // ce qui chante fait s'étaler une tache de sa couleur au sol : une suite se voit autant qu'elle s'entend
+  {const n=44,g=new T.CircleGeometry(1,n),a=g.attributes.position,bord=t=>1+.13*sin(3*t+1)+.08*sin(5*t)+.05*sin(9*t+2),o=new T.Mesh(g,new T.MeshBasicMaterial({side:T.DoubleSide})),tons=COULEURS.map(c=>new T.Color(c).lerp(new T.Color('#fff'),.25));o.visible=o.frustumCulled=false;scene.add(o);
+   P.tache=(p,i,k,r=1.05)=>{o.visible=k>0&&k<1;if(!o.visible)return;o.material.color.copy(tons[i]);const R=r*Math.min(1,sin(k*PI)*1.5)**.7;
+     for(let j=0;j<a.count;j++){const t=j/n*PI*2,d=j?R*bord(t):0,x=p.x+d*cos(t),z=p.z+d*sin(t);a.setXYZ(j,x,sol(x,z)+.05,z)}a.needsUpdate=true}}
+
   // --- plage : cinq terriers de crabes, et la barque percée
   {const[x,z]=LIEUX.terriers;P.terriers=[[-3.0,.4],[-1.7,1.7],[0,2.3],[1.7,1.7],[3.0,.4]].map(([a,b],i)=>{const g=groupe('terriers',x+a,z+b);piece([[tore(.36,.13,18),'#e6bd78',[0,.05,0],H],[cyl(.32,.32,.03,18),'#5a3a30',[0,.05,0]]],g);
      const c=new T.Group();g.add(c);piece([[boule(.27,14,8),COULEURS[i],[0,.2,0],[0,0,0],[1.25,.7,.85]],[boule(.11,10,8),COULEURS[i],[.38,.36,.12]],[boule(.11,10,8),COULEURS[i],[-.38,.36,.12]],[boule(.06,8,6),'#fff',[.1,.43,.14]],[boule(.06,8,6),'#fff',[-.1,.43,.14]],[boule(.035,6,5),'#2e1a2a',[.1,.44,.19]],[boule(.035,6,5),'#2e1a2a',[-.1,.44,.19]]],c,franc());c.visible=false;

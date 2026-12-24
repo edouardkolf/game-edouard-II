@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="nom">Peins-moi une île</string>
-  <string name="sous_icone">Peins-moi</string> <!-- le nom entier serait coupé -->
+  <string name="nom">Embellie</string>
   <color name="papier">#fbf6ec</color>
   <style name="Papier" parent="@android:style/Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">@color/papier</item>
