@@ -159,7 +159,7 @@ const SOL=`
   c=mix(c,terreC,smoothstep(.49,.53,ch)*step(.4,vM.y));
   // falaise : de grands pans verticaux, fendus, plus chauds en haut, moussus au pied
   float frange=HAUTEUR-.55-.34*abs(sin(vM.x*3.3+vM.z*2.1))-.18*abs(sin(vM.x*7.1-vM.z*4.));
-  float falaise=max(step(plat,.74)*step(.62,vM.y),step(4.8,vM.y)*step(vM.y,frange)*step(plat,.9));
+  float falaise=max(step(plat,.45)*step(.62,vM.y),step(4.8,vM.y)*step(vM.y,frange)*step(plat,.9));
   if(falaise>0.){
     float su=(abs(Ng.z)>abs(Ng.x)?vM.x:vM.z)+.55*(vn(vec2(vM.y*.8,vM.x*.2))-.5),co=su*.82+.35*sin(su*1.3),ic=floor(co),fc=fract(co);
     float hy=vM.y*.42+hs(vec2(ic,3.)).x*4.+.35*(fc-.5),iy=floor(hy),fy=fract(hy);vec2 h=hs(vec2(ic,iy));
@@ -190,7 +190,8 @@ function mer(){
     float cel(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),o=.5+.42*sin(uT*.7+6.28*ha(i+g));float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}
     void main(){
       // la mer vit toujours ; le lac et les rivières attendent leur lieu
-      float vv=max(vivant(v.xz),smoothstep(.86,.92,length((v.xz/1.22+vec2(0.,2.))/vec2(67.,75.))));uT=uT0*step(.5,vv);
+      float bord=length((v.xz/1.22+vec2(0.,2.))/vec2(67.,75.)),large=smoothstep(.84,.90,bord);
+      float vv=max(vivant(v.xz),smoothstep(.86,.92,bord));uT=uT0*step(.5,vv);
       vec2 q=(v.xz-vec2(${G.x0.toFixed(1)},${G.z0.toFixed(1)}))/vec2(${((G.nx-1)*G.p).toFixed(2)},${((G.nz-1)*G.p).toFixed(2)});
       float dans=step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.);
       float prof=dans>0.?-texture2D(uH,q).r:3.;
@@ -200,11 +201,11 @@ function mer(){
       c=mix(cote*1.14,c,step(.42+.06*sin(v.x*3.+uT),prof));
       float loin=smoothstep(uLoin.x,uLoin.y*1.25,vD);
       float r=cel(v.xz*vec2(.62,1.25)+vec2(uT*.05,0.)+.35*sin(v.zx*1.7+uT*.4));
-      c+=(1.-loin)*smoothstep(.16,.02,r)*mix(.10,.05,uSoir)*smoothstep(.3,1.2,prof);
+      c+=(1.-loin)*smoothstep(.16,.02,r)*mix(.10,.05,uSoir)*smoothstep(.3,1.2,prof+.55*(1.-large));
       vec3 ec=mix(vec3(1.,1.,.95),vec3(1.,.83,.78),uSoir);
       float vague=fract(uT*.16+.08*sin(v.x*.8+v.z*.5));
       c=mix(c,ec,step(prof,.09+.04*sin(v.x*6.+v.z*5.+uT*1.3)));
-      float l=abs(prof-(.72-.62*vague));c=mix(c,ec,step(l,.055*(1.-vague)+.012)*.85*step(.05,vague));
+      float l=abs(prof-(.72-.62*vague));c=mix(c,ec,step(l,.055*(1.-vague)+.012)*.85*step(.05,vague)*large); // les vagues roulent sur la plage, pas dans le lac ni les rivières
       float s=step(.985,sin(v.x*1.4+uT*.6+sin(v.z*3.))*sin(v.z*5.2-uT*.9));c=mix(c,ec,s*(1.-loin)*.8*step(1.2,prof));
       c=mix(c,mix(basJ,basS,uSoir),loin);
       gl_FragColor=vec4(c,vv);
