@@ -78,7 +78,7 @@ function foulee(u,c){const K=CLES(c),n=K.length;u-=Math.floor(u);let i=n-1;while
 // ---- personnages -----------------------------------------------------------------
 export const HEROINES={peintre:'La peintre',atelier:"La peintre d'atelier",voyage:'La peintre au grand pinceau'};
 export function fille(type='voyage'){
-  let peint=null,pointe=null;const g=new T.Group(),corps=new T.Group(),tete=new T.Group(),souple=[];g.add(corps);
+  let peint=null,pointe=null,pinceau=null;const g=new T.Group(),entier=new T.Group(),corps=new T.Group(),tete=new T.Group(),souple=[];g.add(entier);entier.add(corps);entier.rotation.order='YXZ';
   const groupe=(l,p,parent=corps)=>{const o=new T.Mesh(fond(l),mat('#fff',V));o.position.set(...p);parent.add(o);return o};
   const mou=(l,p,parent,k=1)=>{const o=groupe(l,p,parent);souple.push([o,k]);return o};
   const D={
@@ -126,7 +126,7 @@ export function fille(type='voyage'){
     groupe([[boudin([[0,.625,.18],[-.17,.64,.09],[-.18,.66,-.08],[0,.675,-.16],[.18,.66,-.08],[.17,.64,.09],[0,.625,.18]],[.062,.068,.062],1,28,9),'#2f9fb0'],[boudin([[-.12,.665,.13],[.02,.60,.20],[.15,.64,.12]],[.02,.045,.02]),'#3fb5c2']],[0,.43,0]);
     mou([[boudin([[0,0,0],[-.05,-.16,-.06],[-.09,-.36,-.07],[-.10,-.48,-.03]],[.045,.07,.078,.07],.32),'#2f9fb0'],[boudin([[0,0,0],[.05,-.14,-.07],[.08,-.31,-.10]],[.045,.066,.07],.32),'#3fb5c2']],[-.13,1.07,-.16],corps,1);
     // le grand pinceau, porté en bandoulière
-    const gp=groupe([[cyl(.026,.036,1.12,10),'#e0a458',[0,-.12,0]],[boule(.036,10,8),'#e8453c',[0,-.68,0]],[cyl(.062,.040,.17,14),'#c9d3da',[0,.52,0]],[cyl(.066,.066,.022,14),'#8fa0ac',[0,.56,0]]],[.20,.97,-.31]);gp.rotation.z=-.52;
+    const gp=groupe([[cyl(.026,.036,1.12,10),'#e0a458',[0,-.12,0]],[boule(.036,10,8),'#e8453c',[0,-.68,0]],[cyl(.062,.040,.17,14),'#c9d3da',[0,.52,0]],[cyl(.066,.066,.022,14),'#8fa0ac',[0,.56,0]]],[.20,.97,-.31]);gp.rotation.z=-.52;pinceau={o:gp,p:gp.position.clone(),q:gp.quaternion.clone(),b:new T.Quaternion()};
     pointe=new T.Mesh(boudin([[0,.58,0],[0,.69,0],[.005,.80,0],[.03,.90,0]],[.062,.088,.062,.004],1,14,14),mat('#fff1dc'));gp.add(pointe);
     groupe([[boudin([[-.15,.60,-.1],[-.13,.62,.06],[-.02,.46,.20],[.13,.28,.27],[.27,.13,.08],[.20,.12,-.22]],[.02,.02],1,28,7),'#7a4a33']],[0,.43,0]);
   }
@@ -185,27 +185,78 @@ export function fille(type='voyage'){
   const corpsEntier=[];g.traverse(o=>{if(o.isMesh)corpsEntier.push(o)});
   for(const o of corpsEntier){o.renderOrder=2;if(o===face.m)continue;const q=new T.Mesh(o.geometry,om);q.renderOrder=1;o.add(q)}
 
-  // Mimiques : ce qu'elle cherche, joué avec tout le corps. g, d : où vont ses mains (au visage si gv, dv) ; c : vers où pointent les coudes ;
-  // tx ty tz : la tête ; bx bz : le buste ; saut ; ep : les épaules montent ; h : l'humeur. Elle est à l'échelle : épaules à 1, milieu du visage à 1.36.
+  // Mimiques : ce qu'elle cherche, joué avec tout le corps. Chacune a sa silhouette ; les choses longues se jouent avec son grand pinceau.
+  // g, d : où vont ses mains (par rapport à la tête si gv, dv) ; c : vers où pointent les coudes ; tx ty tz : la tête ; bx bz : le buste ; by : elle se tourne ;
+  // acc : accroupie ; y : en l'air ; pas : court sur place ; ec : jambes écartées ; px : se décale ; rz : bascule tout entière autour de la hauteur pv ; ep : les épaules montent ; h : l'humeur.
+  // Elle est à l'échelle : épaules à 1, milieu du visage à 1.36, bras de .42.
+  const PI=Math.PI,abs=Math.abs,max=Math.max,min=Math.min;
+  // tenir le pinceau : main gauche en p, main droite à e de là, le long de u ; m : l'endroit du manche qui est dans la main gauche (-.68 le bout, .90 la pointe)
+  const manche=(p,u,e=.22,m=-.45)=>{const l=Math.hypot(...u);u=u.map(v=>v/l);return{g:p,d:p.map((v,i)=>v+u[i]*e),pin:p,u,m}};
+  // passer d'une pose à une autre
+  const melange=(A,B,o)=>{if(o<=0)return A;if(o>=1)return B;const q={deux:[A,B,o],h:(o<.5?A:B).h,pv:A.pv??B.pv};for(const n of['tx','ty','tz','bx','by','bz','acc','y','pas','ec','px','rz','ep'])q[n]=(A[n]||0)*(1-o)+(B[n]||0)*o;q.c=[0,1,2].map(i=>(A.c||COUDE)[i]*(1-o)+(B.c||COUDE)[i]*o);return q};
+  const COUDE=[1,-.35,-.25];
   const MIMES={
+    doute(t){const q=lisse(.05,.30,t)*(1-lisse(1.5,1.8,t))+.8*lisse(2.0,2.2,t)*(1-lisse(2.9,3.2,t));return{g:[-.30-.14*q,.82+.22*q,.17+.08*q],d:[.30+.14*q,.82+.22*q,.17+.08*q],c:[.25,-1,-.3],ep:.075*q,tx:-.02,tz:.15*q,h:'doute'}}, // hausse les épaules : elle ne sait pas
+    // --- boire et manger
     eau(t){const k=lisse(-.55,.15,S(t*3-1));return{dv:1,g:[-.36,.80,.10],d:[.11-.06*k,-.42+.25*k,.36+.05*k],c:[1,-.1,-.1],tx:.08-.42*k+.03*k*S(t*15),tz:-.05*k,h:k>.6?'ferme':'joie'}},     // boit à longs traits, soupire d'aise
     beurk(t){const b=lisse(.05,.3,t)*(1-lisse(.8,1,t)),n=lisse(.8,1.05,t);return{dv:1,g:[-.36+.12*n,.80+.18*n,.10+.34*n],d:[.11-.06*b+.10*n,-.42+.25*b+.06*n,.36+.05*b+.10*n],c:[1,-.2,-.1],tx:-.30*b+.05*n,ty:.30*n*S(t*11),bz:.05*n*S(t*11),h:t>.85?'beurk':'ferme'}}, // goûte, grimace : de l'eau salée
-    faim(t){return{g:[-.36,.80,.10],d:[.02+.09*C(t*5.5),.77+.07*S(t*5.5),.36],tx:.10,bz:.08*S(t*2.7),h:S(t*1.9)>.1?'joie':'non'}},                                                   // se frotte le ventre
-    noir(t){const o=lisse(.55,.9,S(t*1.9-.6));return{gv:1,dv:1,g:[-.125-.13*o,.01,.375],d:[.125+.13*o,.01,.375],c:[1,-.7,0],tx:.20,bz:.03*S(t*34),h:o>.5?'surprise':'ferme'}},       // se cache les yeux, ose regarder
-    chatouille(t){return{g:[-.31+.04*S(t*17),.84+.03*C(t*15),.17],d:[.31+.04*S(t*17),.84-.03*C(t*15),.17],tx:-.08,bz:.16*S(t*13),saut:.4,h:'joie'}},                                    // se tortille de rire
-    vent(t){const a=1.0*S(t*3.4);return{g:[-.16-.48*C(a),1.02+.48*S(a),.12],d:[.16+.48*C(a),1.02-.48*S(a),.12],bz:-.16*S(t*3.4),tx:-.06,h:'surprise'}},                                // ses bras battent comme des ailes de moulin
-    lune(t){const a=.62+(1-C(t*2.2))*1.24,x=.02+.50*S(a),y=1.17+.50*C(a),z=.20+.14*lisse(.6,1.8,a);return{g:[-x,y,z],d:[x,y,z],tx:-.12,h:'surprise'}},                                      // dessine un grand rond autour d'elle
-    berce(t){const b=S(t*2.4);return{g:[.09+.07*b,.93,.33],d:[-.05+.07*b,.84,.37],tx:.26,tz:.10*b,bz:.10*b,h:'ferme'}},                                                              // berce quelque chose de petit
-    seme(t){const w=Math.max(0,S(t*4.2))**.7;return{g:[-.09,.84,.34],d:[.06+.46*w,.88+.16*w,.36-.10*w],tx:.12-.06*w,ty:.30*w,bz:-.08*w,h:'calme'}},                                  // sème à la volée
-    cherche(t){const a=S(t*2.2);return{dv:1,g:[-.36,.80,.06],d:[.25,.17,.27],tx:-.04,ty:.65*a,bz:.05*a,h:'surprise'}},                                                                // main en visière, regarde partout
-    attrape(t){const a=S(t*7);return{g:[-.19,1.10+.05*a,.56+.07*a],d:[.19,1.10-.05*a,.56-.07*a],c:[1,-.8,0],tx:-.28,bx:.20,saut:.15,h:'effort'}},                                         // tend les bras, trop court
-    haut(t){return{g:[-.47,1.50,.12],d:[.47,1.54+.05*S(t*8),.12],tx:-.34,saut:.9,h:'surprise'}},                                                                                     // saute vers le haut
-    tourne(t){const a=t*6;return{g:[-.12,.84,.34],d:[.20+.13*C(a),1.0+.15*S(a),.42],bx:.08,bz:.05*S(a),tx:.06,h:'effort'}},                                                              // tourne une manivelle
-    tape(t){const p=t*1.6%1,q=p<.62?lisse(0,.55,p):1-lisse(.62,.75,p);return{g:[-.06,.80,.37],d:[.08+.36*q,.84+.62*q,.46-.36*q],c:[1,-.2,-.5],tx:.16-.12*q,bz:-.07*q,bx:.11*(1-q),h:'effort'}}, // donne des coups de marteau
-    danse(t){const a=S(t*7);return{g:[-.43,1.12+.24*a,.16],d:[.43,1.12-.24*a,.16],tz:-.10*a,bz:.15*a,saut:.5,h:'joie'}},                                                              // danse en écoutant
-    doute(t){const q=lisse(.05,.30,t)*(1-lisse(1.5,1.8,t))+.8*lisse(2.0,2.2,t)*(1-lisse(2.9,3.2,t));return{g:[-.30-.14*q,.82+.22*q,.17+.08*q],d:[.30+.14*q,.82+.22*q,.17+.08*q],c:[.25,-1,-.3],ep:.075*q,tx:-.02,tz:.15*q,h:'doute'}}}; // hausse les épaules : elle ne sait pas
+    mange(t){const a=max(0,S(t*6.5));return melange({gv:1,dv:1,g:[-.12,-.20,.45+.06*a],d:[.12,-.20,.45+.06*a],c:[1,-.5,0],tx:.10-.14*a,h:a>.5?'joie':'ferme'},{g:[-.12,.80,.37],d:[.12,.80-.05*abs(S(t*9)),.37],tx:-.12,bx:-.10,h:'joie'},lisse(2.1,2.4,t))}, // croque à deux mains, puis se tapote le ventre
+    sent(t){const p=t/1.6%1,i=lisse(.1,.6,p)*(1-lisse(.75,1,p));return{gv:1,dv:1,g:[-.07,-.27,.46],d:[.07,-.27,.46],tx:.16-.42*i,ep:.05*i,bx:.06-.14*i,h:i>.15?'ferme':'joie'}},                    // respire une fleur
+    abeilles(t){return melange({g:[-.44+.15*S(t*19),1.40+.18*C(t*15),.30+.1*S(t*12)],d:[.44+.15*S(t*17+2),1.40+.18*C(t*21+1),.30+.1*S(t*13)],by:.55*S(t*6),tz:.2*S(t*11),tx:.1,acc:.3,pas:.9,h:'non'},{dv:1,d:[.05,-.17,.42],g:[-.34,.62,.08],tz:.16,h:'joie'},lisse(2.2,2.4,t))}, // chasse les abeilles, puis se lèche le doigt : du miel
+    petrit(t){const a=S(t*1.6%1*PI);return{g:[-.11,.84-.12*a,.32+.22*a],d:[.11,.84-.12*a,.32+.22*a],by:.60,bx:.06+.32*a,acc:.2+.5*a,tx:.14,h:'effort'}},                                             // pétrit de tout son poids
+    // --- le grand pinceau sert d'outil
+    peche(t){const a=lisse(.1,.5,t),b=lisse(.62,.80,t),c=lisse(2.1,2.28,t),w=.9+1.25*a-1.75*b+.85*c+.05*S(t*5)*b*(1-c);return{...manche([0,.84+.14*a-.10*b+.16*c,.36],[0,S(w),C(w)],.20,-.52),by:.95,px:-.38,bx:-.10*a+.22*b-.34*c,acc:.25*b+.35*c,tx:.1*b-.2*c,h:t<.8?'effort':t<2.1?'calme':'surprise'}}, // lance sa ligne, attend… ça mord
+    rame(t){const a=S(t*4.2),w=.62*a,u=[C(w),S(w),.18*C(t*4.2)];return{...manche([-u[0]*.24,.93-u[1]*.24,.44-u[2]*.24],u,.48,-.13),bz:-.10*a,ty:-.2*a,acc:.95,px:.08*a,h:'effort'}},                    // pagaie, assise dans sa barque
+    fend(t){const p=t/1.12%1,a=lisse(0,.45,p)*(1-lisse(.55,.67,p)),w=-.60+2.75*a;return{...manche([0,.78+.74*a,.45-.03*a],[0,S(w),C(w)],.20,-.50),by:.85,px:-.28,bx:.36-.50*a,acc:.65*(1-a),tx:.1-.2*a,h:'effort'}},      // fend du bois
+    fauche(t){const p=t/1.25%1,s=p<.42?1-2*lisse(0,.42,p):-1+2*lisse(.5,1,p),w=1.15*s;return{...manche([.06*s,.80,.36],[S(w),-.42,C(w)],.24,-.45),by:.35*s,bx:.20,ty:.25*s,acc:.35,h:'effort'}},              // fauche les blés
+    // --- outils
+    tourne(t){const a=-t*5,x=.10+.25*C(a),y=1.0+.25*S(a);return{g:[x-.08,y-.02,.43],d:[x+.06,y+.03,.45],by:-.30,bz:-.12*C(a),acc:.40-.40*S(a),tx:.06,h:'effort'}},                                          // tourne une grosse manivelle, et rien d'autre ne tourne ainsi
+    corde(t){const l=p=>{p%=1;return p<.6?1-lisse(0,.6,p):lisse(.6,1,p)},r=p=>{p%=1;return p>.6?S((p-.6)/.4*PI):0},p=t*1.5;return{g:[-.07,.98+.16*r(p),.22+.42*l(p)],d:[.07,.98+.16*r(p+.5),.22+.42*l(p+.5)],by:1.05,px:-.10,bx:-.34-.05*S(p*12.56),acc:.55,tx:.16,h:'effort'}}, // tire une corde, main après main
+    tape(t){const p=min(t,2.04)*1.55%1,q=p<.6?lisse(0,.5,p):1-lisse(.6,.74,p);return melange({g:[-.10,.78,.41],d:[.04+.40*q,.90+.66*q,.46-.34*q],c:[1,-.2,-.5],tx:.18-.16*q,bz:-.08*q,bx:.14*(1-q),acc:.35*(1-q),h:'effort'},{g:[-.46-.05*S(t*30),1.20,.24],d:[-.20,1.02,.36],bz:.12*S(t*14),y:.12*abs(S(t*9)),tz:.12,h:'beurk'},lisse(2.04,2.14,t))}, // tape, tape… aïe, le doigt
+    scie(t){const a=S(t*7.5);return{g:[-.13,.66,.32],d:[.07,.82-.06*a,.38+.22*a],by:.98,bx:.24+.09*a,acc:.45,tx:.12,h:'effort'}},                                                                   // scie, de profil
+    aiguille(t){const p=min(t,2.24)/1.12%1,a=lisse(.15,.65,p)*(1-lisse(.75,1,p));return melange({g:[-.13,1.0,.42],d:[-.04+.60*a,1.02+.40*a,.46-.18*a],tx:.18-.12*a,ty:.34*a,bz:-.07*a,h:'calme'},{dv:1,d:[.05,-.17,.42],g:[-.36,.62,.06],tz:.18*S(t*16),acc:.25,h:'beurk'},lisse(2.24,2.34,t))}, // coud, tire le fil, se pique
+    porte(t){const k=t<1.15?max(0,S(t*17)):0,s=S(t*22)*.02;return melange({d:[.12,1.24,.42+.14*k],g:[-.30,.64,.06],by:.85,bx:.05,tz:t>1.1?-.14:0,h:'calme'},{d:[.06,.98,.47+s],g:[-.05,.93,.47+s],by:.85,bx:-.38-.06*S(t*9),acc:.55,px:-.05,tx:.12,h:'effort'},lisse(1.35,1.6,t))}, // toc toc toc… la porte est fermée à clé
+    rouille(t){const n=Math.floor(t*4.2),u=min(1,(t*4.2%1)*6),v=i=>[[-.48,1.36,.10,.46,.72,.10,-.35,.14],[-.46,.72,.10,.48,1.36,.10,.35,-.16],[-.54,1.02,.10,.54,1.02,.10,0,.18],[-.48,1.36,.10,.48,1.36,.10,.20,-.12]][((i%4)+4)%4],a=v(n-1),b=v(n),w=a.map((x,i)=>x+(b[i]-x)*u);return{g:w.slice(0,3),d:w.slice(3,6),by:w[6],tz:w[7]+S(t*60)*.012*(1-u),ty:-.7*w[6],acc:n%2?.25:0,h:'non'}}, // toute rouillée, bouge par à-coups : il faut de l'huile
+    colle(t){const p=min(1,t/2.0),s=.035+.08*p+.012*p*S(t*38);return melange({g:[-s,1.0,.45],d:[s,1.0,.45],c:[1,-.1,-.1],by:.40*S(t*4),bx:.10,acc:.35,h:'effort'},{g:[-.58,1.20,.14],d:[.58,1.20,.14],bx:-.22,y:.10,h:'surprise'},lisse(2.0,2.12,t))}, // les mains collées… décollées
+    bougie(t){const p=t/1.5%1,i=lisse(.05,.45,p)*(1-lisse(.5,.6,p)),s=lisse(.52,.62,p)*(1-lisse(.85,1,p));return{g:[-.06,.98,.54],d:[-.02,.86,.50],by:.75,bx:-.20*i+.30*s,tx:-.12*i+.02*s,ep:.05*i,h:i>.4?'ferme':s>.2?'surprise':'calme'}},      // souffle une bougie
+    lourd(t){const a=S(t*5.5);return{d:[.42,.42,.10],g:[-.58,1.12,.04],bz:-.22+.05*a,tz:.18,px:.10*a,pas:.8,acc:.3,h:'effort'}},                                                              // porte un seau bien lourd
+    secoue(t){const p=t*1.25%1,a=p<.45?lisse(0,.45,p):1-lisse(.5,.70,p);return{g:[-.38,.76+.78*a,.44-.24*a],d:[.38,.76+.78*a,.44-.24*a],bx:.30-.42*a,tx:.10-.25*a,acc:.5*(1-a),y:.05*a,h:a>.6?'surprise':'effort'}}, // secoue un drap
+    cloche(t){const p=t/1.15%1,q=p<.4?lisse(0,.4,p):1-lisse(.5,1,p);return{g:[-.05,1.38-.64*q,.48-.04*q],d:[.06,1.54-.66*q,.46-.02*q],by:.95,bx:.12*q-.06,acc:1.0*q,y:.05*(1-q),tx:-.30+.42*q,h:q>.5?'effort':'surprise'}},               // sonne la cloche, pendue à la corde
+    recueille(t){const X=[0,.34,-.32,.20],n=min(3,Math.floor(t/.8)),p=t/.8%1,u=lisse(0,.4,p),b=S(min(1,max(0,(p-.45)*2.5))*PI);return{g:[-.10,.92-.10*b,.47],d:[.10,.92-.10*b,.47],px:X[n]*u+(X[n-1]||0)*(1-u),pas:u<1?.5:0,tx:-.36,acc:.35+.4*b,h:b>.3?'joie':'surprise'}}, // court recueillir des gouttes, les mains en coupe
+    // --- jeux de mots et devinettes
+    roue(t){const a=lisse(.2,1.2,t),b=lisse(1.8,2.8,t),r=(a<1?-a:b<1?b:0)*2*PI;return{g:[-.48,1.46,.08],d:[.48,1.46,.08],ec:.8,rz:r,pv:.80,y:.15*(1-C(r)),px:-.45+.9*a-.9*b,h:'joie'}},                    // fait la roue
+    planche(t){const c=t<.35?0:t<.9?((t-.35)/.55)**2.4:1-.08*max(0,S((t-.9)/.25*PI))*(t<1.15?1:0),k=c*(1-lisse(2.3,2.9,t));return{g:[-.30,.60,.05],d:[.30,.60,.05],c:[.3,-1,-.2],rz:1.42*k,pv:0,y:.26*k,px:.80*k,h:k>.9?'ferme':'surprise'}}, // raide, tombe comme une planche
+    poisson(t){const a=S(t*8);return{g:[-.04+.11*a,1.0,.50],d:[.04+.11*a,1.04,.52],by:.95+.12*S(t*8-1),bz:.05*a,px:-.45+.28*t,pas:.55,tx:-.06,h:'surprise'}},                                        // nage comme un poisson
+    poule(t){const a=S(t*15);return melange({g:[-.44,.88+.17*a,.00],d:[.44,.88+.17*a,.00],c:[1,.2,-.4],acc:.60,tx:.10+.24*max(0,S(t*9)),ty:.35*S(t*2.6),bz:.07*S(t*7.5),pas:.5,h:'surprise'},{g:[-.42,.70,.04],d:[.42,.70,.04],c:[1,.2,-.4],acc:1.1,tx:.34,h:'joie'},lisse(2.2,2.4,t))}, // cot cot, puis couve
+    boussole(t){return{d:[.06,1.06,.68],g:[-.36,.62,-.04],by:.70+5.6*Math.exp(-1.5*t)*C(4.6*t),bx:.04,h:t>2.2?'joie':'surprise'}},                                                                // tourne sur elle-même, le bras tendu : l'aiguille de la boussole
+    heure(t){const n=Math.floor(t*2.4),u=min(1,(t*2.4%1)*5),A=i=>.70+.42*((i%5+5)%5),w=A(n-1)+(A(n)-A(n-1))*u,s=n%2?1:-1;return{d:[.155+.52*S(w),1.0+.52*C(w),.14],g:[-.52,1.40,.10],tz:.22*s*(2*u-1),bz:.06*s*(2*u-1),h:'calme'}},      // tic, tac : ses bras sont les aiguilles
+    piquet(t){const a=-1+2*lisse(.3,2.7,t);return{g:[-.29,.62,.04],d:[.29,.62,.04],c:[.3,-1,-.2],y:.04,bz:-.22*a,ty:.80*a,tx:-.32,ep:.03,h:'calme'}},                                                   // droite comme un piquet, suit le soleil
+    germe(t){const a=lisse(.6,2.0,t),s=lisse(2.0,2.2,t)*S((t-2)*7);return{g:[-.14-.36*a,.86+.62*a,.36-.24*a],d:[.14+.36*a,.86+.62*a,.36-.24*a],acc:1.30*(1-a),tx:.50*(1-a)-.28*a,bz:.09*s,y:.04*a,h:a<.35?'ferme':a<.9?'surprise':'joie'}}, // une petite graine qui pousse
+    cache(t){const o=lisse(.9,1.15,t)*(1-lisse(1.75,1.9,t))+lisse(2.5,2.7,t);return{gv:1,dv:1,g:[-.32,.26,.18],d:[.32,.26,.18],c:[1,-.2,.1],acc:1.30-.80*o,tx:.34-.40*o,ty:.6*S((t-.9)*5)*o,h:o>.5?'surprise':'ferme'}},          // se fait toute petite dans une coquille, sort le bout du nez
+    salue(t){const b=t<.9?.05*abs(S(t*10)):0;return melange({dv:1,d:[.31,.29+b,.16],g:[-.30,.64,.06],c:[1,-.1,-.1],tz:.06,h:'calme'},{d:[.62,.98,.16],g:[-.16,.86,.36],bx:.62,tx:.02,acc:.2,h:'joie'},lisse(.9,1.4,t)*(1-lisse(2.3,2.8,t)))}, // ôte son chapeau et salue
+    jongle(t){const p=t/1.4%1,s=p<.5?1:-1,q=p*2%1,x=(2*q-1)*s,j=v=>max(0,1-abs(q-v)*8);return{g:[-.36,.94+.30*j(s>0?.05:.95),.32],d:[.36,.94+.30*j(s>0?.95:.05),.32],ty:.60*x,tx:-.10-.28*S(q*PI),bz:-.10*x,acc:.3*j(.95),h:'joie'}},       // jongle avec une pelote
+    etoile(t){const s=max(0,S(t*6.2)),a=max(0,-S(t*6.2));return{g:[-.30-.28*s,.68+.72*s,.08],d:[.30+.28*s,.68+.72*s,.08],ec:.9*s,y:.32*s,acc:.7*a,h:'joie'}},                                              // saute en étoile
+    etoiles(t){const n=min(4,Math.floor(t/.6)),p=t/.6%1,a=S(p*PI),[x,y]=[[-.58,1.14],[-.46,1.56],[-.24,1.04],[.46,1.58],[.58,1.12]][n],l=[x,y,.16+.22*a],r=s=>[s*.32,.64,.06];return{g:n<3?l:r(-1),d:n<3?r(1):l,ty:x*.9,tx:y>1.3?-.30:0,y:.06*a,bz:-.10*x,h:p<.5?'surprise':'joie'}}, // pose cinq étoiles dans le ciel
+    admire(t){return{d:[.38+.05*S(t*2.2),1.50+.05*C(t*2.9),.34],g:[.00,1.04,.44],ty:.45,tx:-.16,tz:-.14+.05*S(t*2.2),by:-.20,h:t>1.2?'joie':'surprise'}},                                                 // admire une merveille minuscule, à la lumière
+    coquette(t){return{gv:1,dv:1,g:[-.26,-.05,.56],d:[.40,.18+.05*S(t*12),.10],c:[1,-.3,0],ty:-.30+.24*S(t*2.4),tz:.18*S(t*2.4),h:S(t*2.4)>.2?'joie':'calme'}},                                           // se coiffe devant un miroir
+    carte(t){const a=lisse(.2,.75,t);return{g:[-.06-.52*a,1.02,.46-.16*a],d:[.06+.52*a,1.02,.46-.16*a],tx:.22,ty:.55*S(max(0,t-.9)*3.2),h:t<.9?'calme':'surprise'}},                                       // déplie une grande carte
+    mouches(t){const n=min(3,Math.floor(t/.8)),p=t/.8%1,[x,y,b]=[[-.42,1.44,-.5],[.44,1.12,.5],[-.36,1.02,-.4],[.46,1.52,.5]][n],o=.22*(1-lisse(.42,.52,p));return{g:[x-.03-o,y,.36],d:[x+.03+o,y,.36],by:b*.7,ty:b*.4,tx:y>1.3?-.25:.05,y:.16*S(min(1,p*1.6)*PI),h:p>.5?'joie':'surprise'}}, // attrape au vol de petites lumières
+    chouette(t){const A=[0,1.0,-1.0,.7,-.6,0,0],v=t*1.7,n=Math.floor(v),u=lisse(0,.16,v%1);return{g:[-.42,.70,-.02],d:[.42,.70,-.02],c:[1,.2,-.4],ty:(A[n]||0)+((A[n+1]||0)-(A[n]||0))*u,tz:.12*S(v*PI),acc:.75,ep:.06,h:'surprise'}},         // hou hou : tourne la tête par à-coups
+    noir(t){const o=lisse(.55,.9,S(t*1.9-.6));return{gv:1,dv:1,g:[-.125-.13*o,.01,.375],d:[.125+.13*o,.01,.375],c:[1,-.7,0],tx:.20,bz:.03*S(t*34),acc:.4,h:o>.5?'surprise':'ferme'}},                     // a peur du noir : se cache les yeux, ose regarder
+    chatouille(t){return{g:[-.48,1.44+.04*S(t*9),.10],d:[-.17+.03*S(t*21),.96+.03*C(t*17),.30],bz:.16+.09*S(t*11),tz:-.12,acc:.25+.25*abs(S(t*8)),pas:.6,h:'joie'}},                                        // se chatouille sous le bras
+    vent(t){const a=1.0*S(t*3.4);return{g:[-.16-.48*C(a),1.02+.48*S(a),.12],d:[.16+.48*C(a),1.02-.48*S(a),.12],bz:-.16*S(t*3.4),tx:-.06,h:'surprise'}},                                              // ses bras battent comme des ailes de moulin
+    berce(t){const b=S(t*2.4);return{g:[.09+.07*b,.93,.33],d:[-.05+.07*b,.84,.37],tx:.26,tz:.10*b,bz:.10*b,h:'ferme'}},                                                                              // berce quelque chose de petit
+    cherche(t){const a=S(t*2.2);return{dv:1,g:[-.36,.80,.06],d:[.25,.17,.27],tx:-.04,ty:.65*a,bz:.05*a,h:'surprise'}},                                                                                // main en visière, regarde partout
+    attrape(t){const a=S(t*7);return{g:[-.19,1.10+.05*a,.56+.07*a],d:[.19,1.10-.05*a,.56-.07*a],c:[1,-.8,0],by:.85,px:-.15,tx:-.10,bx:.30,y:.05*abs(S(t*7)),h:'effort'}},                                              // tend les bras, trop court
+    haut(t){return{g:[-.47,1.50,.12],d:[.47,1.54+.05*S(t*8),.12],tx:-.34,y:.27*abs(S(t*7)),h:'surprise'}},                                                                                            // saute vers le haut
+    danse(t){const a=S(t*7);return{g:[-.43,1.12+.24*a,.16],d:[.43,1.12-.24*a,.16],tz:-.10*a,bz:.15*a,y:.15*abs(S(t*7)),h:'joie'}},                                                                       // danse
+    ecoute(t){return melange({dv:1,d:[.42,.03,.06],g:[-.32,.64,.08],c:[1,.2,-.2],bz:-.22-.02*S(t*3),tz:-.18,ty:-.25,h:'calme'},MIMES.danse(t),lisse(1.5,1.8,t))},                                             // tend l'oreille, puis danse
+    longuevue(t){return{gv:1,dv:1,g:[-.10,.02,.44],d:[-.06,.02,.62],c:[1,-1,0],by:1.0+.30*S(t*2),px:-.15,bx:.08,h:'calme'}},                                                                                   // regarde au loin dans une longue-vue
+    cueille(t){return melange({d:[.44,1.56,.14],g:[-.42,.84,.08],tx:-.32,ty:.28,y:.26*abs(S(t*6.5)),h:'effort'},{dv:1,d:[.07,-.18,.44],g:[-.36,.62,.06],tx:.04-.10*abs(S(t*7)),h:'joie'},lisse(1.5,1.7,t))},   // saute, cueille et croque
+    vole(t){return{g:[.00,1.04,.50],d:[.08,1.30+.10*S(t*7),.48],by:.95,px:-.15,bx:-.24+.06*S(t*5),pas:1,tx:-.32,h:'joie'}},                                                                              // court, un fil à la main : ça vole
+    arc(t){return{g:[-.44,1.48,.16],d:[.44,1.48,.16],bz:.46*C(t*1.9),tz:-.16*C(t*1.9),h:'joie'}}};                                                                                                 // trace un arc-en-ciel, de tout son corps
   // La main va à son but, le coude se place tout seul, et rien ne traverse la tête : ce qui y entrerait glisse à sa surface.
-  const COUDE=[1,-.35,-.25],BAS=new T.Vector3(0,-1,0),[nez,vB,vE,vS,vV,vU,vW,vN]=Array.from({length:8},()=>new T.Vector3());
+  const BAS=new T.Vector3(0,-1,0),[nez,vB,vC,vE,vS,vV,vU,vW,vN]=Array.from({length:9},()=>new T.Vector3());
   const contourne=(p,r)=>{const l=vN.copy(p).sub(nez).length();if(l<r)p.addScaledVector(vN,(r-l)/Math.max(l,.01))};
   const troncon=(o,a,b,L)=>{const l=vN.copy(b).sub(a).length(),k=l/L,e=1/Math.sqrt(Math.max(.8,k));o.position.copy(a);o.quaternion.setFromUnitVectors(BAS,vN.multiplyScalar(1/l));o.scale.set(e,k,e)};
   function pose(b,ep,c,pres){const H=b.but;vS.set(b.s*.155,1+ep,0);contourne(H,.425-.05*pres);
@@ -226,16 +277,20 @@ export function fille(type='voyage'){
     //     assise (1 : assise dans le sable, 0 : debout), frotte (0-1 : elle se frotte un œil), humeur (visage imposé)
     anime(dt,e){
       const m=e.marche||0,v=e.vite||0,ge=e.geste||0,jo=e.joie||0,mo=e.monte?1:0,as=e.assise||0,bas=lisse(0,.72,as),pf=lisse(.30,1,as),fr=e.frotte||0,r=S((t+=dt)*2.1),TAU=Math.PI*2;
+      let humeur='',q=null,k=0;miK=mi&&miT>-.3?1:0;
+      if(mi){miT+=dt;if(miT>3.4||m>.25||ge||jo||mo)mi=null;else if(miT>0){q=mi(miT);k=Math.min(1,miT*5,(3.4-miT)*4);if(k>.5)humeur=q.h}}
+      const w0=n=>q?(q[n]||0)*k:0,ep=w0('ep');
       // cadence et longueur de foulée suivent la vitesse réelle : le pied posé ne glisse pas
-      const am=m*Math.min(1,.45+v/9),cad=mo?1.2:1.25+.165*v,av=ph;ph+=dt*cad*(mo||m>.01?1:0);const co=Math.max(.2,Math.min(.42,.69*am*cad/Math.max(1.5,v)));
+      const am=Math.max(m*Math.min(1,.45+v/9),.8*w0('pas')),cad=mo?1.2:q?2.3:1.25+.165*v,av=ph;ph+=dt*cad*(mo||am>.01?1:0);const co=Math.max(.2,Math.min(.42,.69*am*cad/Math.max(1.5,v)));
       if(m>.35&&!mo&&Math.floor(ph*2)!==Math.floor(av*2))e.pose?.();
       const w=TAU*(ph-.94),bal=C(w)*am,reb=-C(2*TAU*(ph-co*.5)); // bal : bras et épaules ; reb : -1 à l'appui, 1 en l'air
-      const lean=(.10+.014*v)*am+ge*.34-.10*pf+1.9*as*(1-as),sa=Math.abs(S(t*7))*jo,eY=1+.030*reb*am+sa*.04+r*.008*(1-m),bY=(-.028+.036*reb)*am+sa*.24-.335*bas;
+      const lean=(.10+.014*v)*am+ge*.34-.10*pf+1.9*as*(1-as)+w0('bx'),sa=Math.abs(S(t*7))*jo,eY=1+.030*reb*am+sa*.04+r*.008*(1-m),bY=(-.028+.036*reb)*am+sa*.24-.335*bas-.20*w0('acc');
       corps.position.y=bY;corps.scale.set(1-.020*reb*am,eY,1-.020*reb*am);corps.rotation.set(lean,.15*bal,.045*S(w)*am);
       // jambes : la cheville suit sa trajectoire, le genou se place tout seul
       for(const[J,d]of[[jg,0],[jd,.5]]){let[z,y,p]=foulee(ph+d,co);z*=am;y*=am;p*=am;if(mo){const k=S(TAU*(ph+d));z=.13;y=.10+.10*k;p=.35}else if(sa){y+=sa*.05;p+=sa*.5}if(as){z+=(d?.36:.33)*pf;y+=.02*pf;p-=(d?1.05:.85)*pf}
         const Y=(y+CHEVILLE-bY),cl=C(lean),sl=S(lean),zz=z*cl-Y*sl,yy=(z*sl+Y*cl)/eY-HANCHE,D=Math.min(CUISSE+TIBIA-.0005,Math.hypot(zz,yy)),al=Math.atan2(zz,-yy)+Math.acos(Math.max(-1,Math.min(1,(CUISSE*CUISSE+D*D-TIBIA*TIBIA)/(2*CUISSE*D)))),
-          kz=CUISSE*S(al),ky=-CUISSE*C(al),be=Math.atan2(zz-kz,ky-yy);J.cu.rotation.x=-al;J.ti.rotation.x=al-be;J.pi.rotation.x=p-lean+be;J.cu.rotation.z=(d?-1:1)*-.05*am}
+          kz=CUISSE*S(al),ky=-CUISSE*C(al),be=Math.atan2(zz-kz,ky-yy);J.cu.rotation.x=-al;J.ti.rotation.x=al-be;J.pi.rotation.x=p-lean+be;J.cu.rotation.z=(d?1:-1)*(.05*am+.55*w0('ec')+.16*w0('acc'))}
+      entier.rotation.set(0,w0('by'),w0('rz'));{const z=w0('rz'),pv=q?.pv||0;entier.position.set(w0('px')+pv*S(z),pv*(1-C(z))+w0('y'),0)}
       bg.rotation.set(.92*bal,0,-.10-.20*am-r*.02);bd.rotation.set(-.92*bal-ge*1.45,0,.10+.20*am+r*.02);
       if(as){bg.rotation.x+=.34*pf-2.6*as*(1-as);bg.rotation.z-=.38*bas;bd.rotation.x+=.34*pf-2.6*as*(1-as);bd.rotation.z+=.38*bas}
       non=Math.max(0,non-dt*.8);const reg=m>.05||mo||ge||mi?0:(e.regard||0);ty+=(reg-ty)*(1-Math.exp(-dt*5));
@@ -244,16 +299,15 @@ export function fille(type='voyage'){
       const cap=g.rotation.y,tour=capA===null?0:S(cap-capA)/Math.max(dt,.001);capA=cap;const but=.42*reb*am+sa*.6-.22*am;vx+=((but-px)*150-vx*15)*dt;px+=vx*dt;vy+=((Math.max(-6,Math.min(6,tour))-py)*90-vy*13)*dt;py+=vy*dt;
       souple.forEach(([o,k],i)=>{const e=k===1?am*(.62+.10*S(t*8.5)+.05*S(t*13.1)):0;o.rotation.x=rx0[i]+px*.5*k+e;o.rotation.z=(-py*.035-.10*bal+(k===1?.06*S(t*7.3)*am:0))*k});
       if(peint){peint.m.rotation.set(-lean*.35+px*.05,-.13*bal,-py*.012);const q=1+.018*C(2*TAU*(ph-.05))*am;peint.m.scale.set((1+.13*bas)/q,1-.05*bas,q*(1+.13*bas))}
-      let humeur='',q=null,k=0,ep=0;miK=mi&&miT>-.3?1:0;
-      if(mi){miT+=dt;if(miT>3.4||m>.25||ge||jo||mo)mi=null;else if(miT>0){q=mi(miT);k=Math.min(1,miT*5,(3.4-miT)*4);ep=(q.ep||0)*k;if(k>.5)humeur=q.h;
-        tete.rotation.x+=(q.tx||0)*k;tete.rotation.y+=(q.ty||0)*k;tete.rotation.z+=((q.tz||0)+.5*(q.bz||0))*k;corps.rotation.x+=(q.bx||0)*k;corps.rotation.z+=(q.bz||0)*k;corps.position.y+=(q.saut||0)*.3*k*Math.abs(S(miT*7))}}
+      if(q){tete.rotation.x+=w0('tx');tete.rotation.y+=w0('ty');tete.rotation.z+=w0('tz')+.5*w0('bz');corps.rotation.z+=w0('bz')}
       if(fr){tete.rotation.x+=.16*fr;tete.rotation.z-=.10*fr}
       tete.position.y=1.06-.45*ep;nez.set(0,.30,0).applyEuler(tete.rotation).add(tete.position);
       for(const b of[bg,bd]){const d=b.s>0,H=b.but.set(b.s*.143,-.385,.075).applyEuler(b.rotation);H.x+=b.s*.155;H.y+=1+ep;let pres=0;
         if(mo)H.set(b.s*.12,1.26+(d?-.17:.17)*S(TAU*ph),.40);if(jo)H.lerp(vB.set(b.s*.47,1.50,.12),jo);
-        if(q){vB.set(...(d?q.d:q.g));if(d?q.dv:q.gv){vB.applyEuler(tete.rotation).add(nez);pres=k}H.lerp(vB,k)}
+        if(q){const la=(o,A)=>{o.set(...(d?A.d:A.g));if(d?A.dv:A.gv){o.applyEuler(tete.rotation).add(nez);return 1}return 0};if(q.deux){const[A,B,u]=q.deux,a=la(vB,A),b=la(vC,B);vB.lerp(vC,u);pres=k*(a+(b-a)*u)}else pres=k*la(vB,q);H.lerp(vB,k)}
         if(fr&&d){H.lerp(vB.set(.13+.02*S(t*14),.02+.02*C(t*14),.36).applyEuler(tete.rotation).add(nez),fr);pres=fr}
         pose(b,ep,q&&q.c||COUDE,pres);b.paume.scale.setScalar(1+.16*k)}
+      if(pinceau){const o=pinceau.o;o.position.copy(pinceau.p);o.quaternion.copy(pinceau.q);if(q?.u){vB.set(...q.u);pinceau.b.setFromUnitVectors(vC.set(0,1,0),vB);vC.set(...q.pin).addScaledVector(vB,-q.m);const u=lisse(0,1,k);o.position.lerp(vC,u);o.quaternion.slerp(pinceau.b,u)}}
       main.quaternion.setFromEuler(bd.rotation);main.position.set(0,-.015,.015).applyEuler(bd.rotation).add(bd.but);
       cl-=dt;if(cl<0)cl=1.8+Math.random()*3;
       face.dessine(humeur||e.humeur||(jo>.2?'joie':non>.05?'non':ge>.35||mo?'effort':cl<.13?'ferme':'calme'),humeur==='doute'?-1:Math.max(-1,Math.min(1,(reg-ty)*2+ty*.8)),humeur==='doute'?-1.5:0);
