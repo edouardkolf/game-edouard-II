@@ -1,4 +1,4 @@
-// L'héroïne : trois versions de la peintre sur le même squelette.
+// L'héroïne et ses mimiques. Trois versions de la peintre sur le même squelette.
 // Vue de haut et de loin : grosse tête un peu levée, visage dégagé, une forme forte par version.
 import * as T from './lib/three.module.min.js';
 import {mat,fond,boule,cyl,tube,ombre,lisse} from './monde.js';
@@ -167,11 +167,28 @@ export function fille(type='voyage'){
   const corpsEntier=[];g.traverse(o=>{if(o.isMesh)corpsEntier.push(o)});
   for(const o of corpsEntier){o.renderOrder=2;if(o===face.m)continue;const q=new T.Mesh(o.geometry,om);q.renderOrder=1;o.add(q)}
 
+  // Mimiques : ce qu'elle cherche, joué avec les bras et le visage. [bras gauche x z, bras droit x z, tête x, buste z, saut, humeur]
+  const MIMES={
+    eau:t=>[-.5,-.75,-2.75,.15+.45*S(t*2.5),-.42,-.16+.10*S(t*2.5),0,S(t*2.5)>0?'ferme':'surprise'],                     // verse de l'eau au-dessus d'elle
+    faim:t=>[-.95+.22*S(t*6),.62,-2.0-.4*S(t*9),-.75,.05,.14*S(t*3),0,S(t*2)>.2?'joie':'non'],        // se frotte le ventre
+    noir:t=>[-2.2,.62,-2.2,-.62,.30,.06*S(t*34),0,'ferme'],                                         // se cache les yeux et tremble
+    chatouille:t=>[-1.0+.5*S(t*17),.35,-1.0-.5*S(t*17),-.35,-.1,.16*S(t*13),.4,'joie'],                 // se tortille de rire
+    vent:t=>[0,-1.57+1.3*S(t*5),0,1.57+1.3*S(t*5),-.1,.24*S(t*5),0,'surprise'],                               // tourne les bras comme des ailes
+    lune:t=>[-.25,-1.55-1.35*C(t*2.6),-.25,1.55+1.35*C(t*2.6),-.38,0,0,'surprise'],                                // dessine un grand rond en l'air
+    berce:t=>[-1.2,.55,-1.0,-.60,.34,.26*S(t*2.6),0,'ferme'],                                         // berce quelque chose de petit
+    seme:t=>[-1.0,.6,-.8,-.5+1.7*Math.max(0,S(t*4.2)),.30,.12*S(t*4.2),0,'calme'],                     // sème à la volée
+    cherche:t=>[-.2,-.7,-2.25,-.45,-.05,.16*S(t*2.2),0,'surprise'],                                  // main en visière, regarde partout
+    attrape:t=>[-1.75,-.05,-1.95-.25*S(t*8),.05,-.15,0,.15,'effort'],                                 // tend les bras, trop court
+    haut:t=>[-2.9,-.2,-2.9+.25*S(t*8),.2,-.55,0,.9,'surprise'],                                       // saute vers le haut
+    doute:t=>[-.5,-1.15-.15*S(t*6),-.5,1.15+.15*S(t*6),.05,.16*S(t*3),0,'non']};                                                   // hausse les épaules
+  let mi=null,miT=0,miK=0;
   let ph=0,cl=2,non=0,t=0,vx=0,px=0,capA=null,ty=0;const rx0=souple.map(([o])=>o.rotation.x);
   // couleurs trouvées en chemin : elles tachent l'étoffe et chargent le pinceau
   const peins=l=>{peint?.refaire(l);pointe?.material.color.set(l[l.length-1]||'#fff1dc')};
   return{g,main,face,peins,
     non(){non=1},
+    mime(n,retard=0){mi=MIMES[n]||MIMES.doute;miT=-retard},
+    get joue(){return miK}, // 0-1 : elle est en train de mimer
     // e : marche (0-1), monte, geste (0-1), joie (0-1), regard (angle vers l'objet qui compte)
     anime(dt,e){
       t+=dt;ph+=dt*(e.monte?7.6:6.2+1.35*(e.vite||3));const s=S(ph),m=e.marche||0,r=S(t*2.1),ge=e.geste||0,jo=e.joie||0,mo=e.monte?1:0;
@@ -179,13 +196,15 @@ export function fille(type='voyage'){
       bg.rotation.set(-s*.85*m-mo*(2.3+s*.5)-jo*2.6,0,-.10-.10*m-jo*.45-r*.02);bd.rotation.set(s*.85*m-mo*(2.3-s*.5)-ge*1.45-jo*2.6,0,.10+.10*m+jo*.45+r*.02);
       const b=Math.abs(C(ph))*m,sa=Math.abs(S(t*7))*jo;corps.position.y=b*.10+sa*.24;corps.scale.set(1-b*.045,1+b*.06+sa*.04+r*.008*(1-m),1-b*.045);
       corps.rotation.set(.12*m+ge*.34,0,s*.05*m);
-      non=Math.max(0,non-dt*.8);const reg=m||mo||ge?0:(e.regard||0);ty+=(reg-ty)*(1-Math.exp(-dt*5));
+      non=Math.max(0,non-dt*.8);const reg=m||mo||ge||mi?0:(e.regard||0);ty+=(reg-ty)*(1-Math.exp(-dt*5));
       tete.rotation.set(-.16-mo*.3-jo*.12-ge*.12+b*.04,ty+S(non*20)*.45*Math.min(1,non*3),r*.025-s*.04*m);
       // cheveux et bonnet suivent avec un temps de retard
       const cap=g.rotation.y,w=capA===null?0:S(cap-capA)/Math.max(dt,.001);capA=cap;const but=b*.5+sa*.6-.22*m;vx+=((but-px)*160-vx*13)*dt;px+=vx*dt;
       souple.forEach(([o,k],i)=>{o.rotation.x=rx0[i]+px*.55*k;o.rotation.z=(-Math.max(-6,Math.min(6,w))*.035+s*.07*m)*k});
+      let humeur='';miK=mi&&miT>-.3?1:0;if(mi){miT+=dt;if(miT>3.4||m>.25||ge||jo||mo)mi=null;else if(miT>0){const q=mi(miT),k=Math.min(1,miT*5,(3.4-miT)*4),v=(o,x,z)=>{o.rotation.x+=(x-o.rotation.x)*k;o.rotation.z+=(z-o.rotation.z)*k};
+        v(bg,q[0],q[1]);v(bd,q[2],q[3]);tete.rotation.x+=q[4]*k;tete.rotation.z+=q[5]*.8*k;corps.rotation.z+=q[5]*k;corps.position.y+=q[6]*.3*k*Math.abs(S(miT*7));if(mi===MIMES.cherche)tete.rotation.y+=.7*S(miT*2.2)*k;const al=1+.32*k;bg.scale.set(1+.1*k,al,1+.1*k);bd.scale.copy(bg.scale);if(k>.5)humeur=q[7]}}else{bg.scale.set(1,1,1);bd.scale.set(1,1,1)}
       cl-=dt;if(cl<0)cl=1.8+Math.random()*3;
-      face.dessine(jo>.2?'joie':non>.05?'non':ge>.35||mo?'effort':cl<.13?'ferme':'calme',Math.max(-1,Math.min(1,(reg-ty)*2+ty*.8)),0);
+      face.dessine(humeur?humeur:jo>.2?'joie':non>.05?'non':ge>.35||mo?'effort':cl<.13?'ferme':'calme',Math.max(-1,Math.min(1,(reg-ty)*2+ty*.8)),0);
     }};
 }
 // Les objets, en petit modèle 3D (dans le décor et dans la main)
@@ -195,6 +214,18 @@ export function objet(id){
     corde:[[new T.TorusGeometry(.24,.05,7,22),'#fff0cf',[0,0,0],[1.57,0,0]],[new T.TorusGeometry(.22,.05,7,22),'#e9cf9c',[.02,.08,.01],[1.5,.1,0]],[new T.TorusGeometry(.24,.05,7,22),'#fff0cf',[-.01,.16,0],[1.62,0,0]]],
     canne:[[tube([[0,-.2,0],[.02,.7,.1],[0,1.5,.4]],.045,12,7),'#8a5a3c'],[tube([[0,1.5,.4],[0,.9,.75],[0,.35,.8]],.018,8,5),'#fff0cf']],
     seau:[[cyl(.25,.19,.36,18),'#3f7fb5',[0,.18,0]],[cyl(.262,.262,.05,18),'#fff4e2',[0,.35,0]],[cyl(.215,.215,.02,18),'#23405c',[0,.372,0]],[new T.TorusGeometry(.24,.018,6,18,Math.PI),'#fff4e2',[0,.36,0],[.4,0,0]]]};
+  Object.assign(l,{
+    graine:[[boule(.17,14,10),'#a8623c',[0,.1,0],[0,0,.3],[.8,1.15,.7]],[boule(.06,8,6),'#fff0cf',[.03,.24,.05]]],
+    drap:[[new T.BoxGeometry(1.15,.85,.05,6,1,1),'#8fc9e8',[0,0,0]],[new T.BoxGeometry(1.15,.12,.06),'#fff4e2',[0,-.26,0]],[boule(.05,6,5),'#e8604c',[-.45,.42,0]],[boule(.05,6,5),'#e8604c',[.45,.42,0]]],
+    farine:[[boule(.27,16,10),'#f4e3c4',[0,.24,0],[0,0,0],[1,1.05,.85]],[boule(.13,10,8),'#f4e3c4',[0,.52,0],[0,0,0],[1.2,.6,1]],[new T.TorusGeometry(.10,.03,6,14),'#e8604c',[0,.46,0],[1.57,0,0]]],
+    pate:[[boule(.27,16,10),'#fbe6c0',[0,.15,0],[0,0,0],[1.2,.7,1]],[boule(.13,10,8),'#fff2d8',[.06,.3,.02]]],
+    pain:[[boule(.25,16,10),'#d98d3f',[0,.15,0],[0,0,0],[1.5,.75,.9]],...[-.18,0,.18].map(x=>[boule(.06,8,6),'#ffe0a8',[x,.32-.4*x*x,.02],[0,.5,0],[.5,.5,2]])],
+    plume:[[boule(.12,12,8),'#fff',[0,.36,0],[0,0,-.1],[.95,2.7,.22]],[tube([[0,-.05,0],[.01,.3,.02],[.05,.62,.02]],.014,8,5),'#e0a458'],[boule(.08,10,8),'#3f9a72',[.03,.6,0],[0,0,-.2],[.9,1.6,.3]]],
+    perle:[[boule(.17,18,14),'#f4e6ff',[0,.15,0]],[boule(.05,8,6),'#ffffff',[-.06,.24,.11]]],
+    etoile:[[boule(.13,12,10),'#ffd34d',[0,.2,0]],...[0,1,2,3,4].map(i=>[new T.ConeGeometry(.10,.24,8),'#ffd34d',[-.18*Math.sin(i*1.257),.2+.18*Math.cos(i*1.257),0],[0,0,i*1.257],[1,1,.6]])],
+    oeuf:[[boule(.17,16,12),'#8fd3e0',[0,.18,0],[0,0,0],[.85,1.18,.85]],[boule(.03,6,5),'#4b8dc0',[.06,.24,.12]],[boule(.03,6,5),'#4b8dc0',[-.05,.13,.13]]]});
+  const lampe=c=>[[cyl(.19,.21,.07,14),'#6d3a4c',[0,.04,0]],[cyl(.15,.15,.30,14),c,[0,.22,0]],...[0,1,2,3].map(i=>[cyl(.017,.017,.32,5),'#6d3a4c',[.16*Math.cos(i*1.57+.78),.22,.16*Math.sin(i*1.57+.78)]]),[cyl(.03,.2,.13,14),'#6d3a4c',[0,.44,0]],[new T.TorusGeometry(.09,.018,6,14),'#6d3a4c',[0,.56,0]]];
+  l.lanterne=lampe('#a9c3cc');l.lampe=lampe('#ffe27a');
   l.seauplein=[...l.seau.filter((_,i)=>i!==2),[cyl(.22,.22,.02,18),'#7fe3ea',[0,.375,0]]];
   return ombre(new T.Mesh(fond(l[id]),mat('#fff',V)));
 }

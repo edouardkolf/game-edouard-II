@@ -65,13 +65,21 @@ const loinChemin=(x,z)=>G.chemin[Math.round((z-G.z0)/G.p)*G.nx+Math.round((x-G.x
 // ---- lieux importants (x, z) ---------------------------------------------------
 const rive=x=>{let z=95;while(sol(x,z)<.02)z-=.1;return z};
 export const RIVE=rive(3);
-export const LIEUX={depart:[0,rive(0)-4.4],barque:[-2.6,rive(-2.6)-1.9],baton:[-55,6.2],corde:[28.1,16.7],seau:[3,RIVE+1.5],source:CASCADE,pousse:TIGE,phare:[5,-74],moulin:[58.5,17],moulin2:[69.5,24.4],moulin3:[50,9.8],puits:[27,16.5],cercle:[-46.4,-34.2]};
+export const LIEUX={depart:[0,rive(0)-4.4],barque:[-2.6,rive(-2.6)-1.9],baton:[-2.9,rive(-2.9)-5.4],etoileMer:[2.5,rive(2.5)-3.3],vagues:[.4,rive(.4)+.7],corde:[22.6,22.6],seau:[1.4,rive(1.4)+1.4],source:CASCADE,pousse:TIGE,phare:[5,-74],moulin:[58.5,17],moulin2:[69.5,24.4],moulin3:[50,9.8],puits:[27,16.5],cercle:[-46.4,-34.2],
+  fleur:[33,46.5],linge:[19.5,25.5],four:[35,25],canard:[-8,30.6],coquille:[-42,59.5],creux:[-59.5,1],clairiere:[-59.3,4.6],lanterne:[1.2,17],nid:[9.5,-19],pres:[10,-16.4],vase:[52,-35]};
 
 // ---- matières : deux tons à bord net, et la « vie » qui se répand ------------
-export const U={temps:{value:0},vie:{value:0},foyer:{value:new T.Vector2(...LIEUX.pousse)},soir:{value:0},loin:{value:new T.Vector2(45,110)},brume:{value:new T.Color('#d9f0e4')},carte:{value:CARTE}};
+export const U={temps:{value:0},zones:{value:Object.values(TABLEAUX).map(([x,z,r])=>new T.Vector3(x,z,1/(r*r)))},vies:{value:new Float32Array(11)},soir:{value:0},loin:{value:new T.Vector2(45,110)},brume:{value:new T.Color('#d9f0e4')},carte:{value:CARTE}};
 const rampe=(()=>{const n=64,a=new Uint8Array(n);for(let i=0;i<n;i++)a[i]=255*lisse(.53,.57,i/(n-1));const t=new T.DataTexture(a,n,1,T.RedFormat);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t})();
-const GLSL=`uniform float uT,uVie,uSoir;uniform vec2 uF,uLoin;uniform vec3 uBrume;uniform sampler2D uCarte;varying vec3 vM;varying float vL;
-float vivant(vec2 p){return 1.-smoothstep(uVie-1.1,uVie,distance(p,uF)+.5*sin(p.x*1.9)*sin(p.y*1.7)+.9*sin(p.x*.5)*sin(p.y*.43));}
+export const NOMS=Object.keys(TABLEAUX);
+export const eveil=(n,v)=>{U.vies.value[NOMS.indexOf(n)]=v}; // jusqu'où la couleur s'est répandue dans ce lieu
+// chaque point de l'île appartient au lieu le plus proche ; la couleur y part du centre
+const VIVANT=`uniform vec3 uZ[11];uniform float uV[11];
+float vivant(vec2 p){vec2 w=p+vec2(sin(p.y*.55)+.4*sin(p.y*1.9+p.x),sin(p.x*.5+2.)+.4*sin(p.x*1.7-p.y))*.9;float m=1e9,d=0.,v=0.;
+  for(int i=0;i<11;i++){vec2 e=w-uZ[i].xy;float q=dot(e,e),n=q*uZ[i].z;if(n<m){m=n;d=q;v=uV[i];}}
+  return 1.-smoothstep(v-1.1,v,sqrt(d)+.5*sin(p.x*1.9)*sin(p.y*1.7)+.9*sin(p.x*.5)*sin(p.y*.43)+1.5);}
+`;
+const GLSL=VIVANT+`uniform float uT,uSoir;uniform vec2 uLoin;uniform vec3 uBrume;uniform sampler2D uCarte;varying vec3 vM;varying float vL;
 float br(vec2 p){return sin(p.x*1.7+1.)*sin(p.y*1.9)+.5*sin(p.x*4.1+p.y*3.2)+.25*sin(p.x*9.-p.y*7.);}
 `;
 // o : vie (croquis au crayon tant que l'eau n'est pas passée ; la « vie » voyage dans l'alpha), vent, pousse (0 : ne change pas, sinon taille à sec),
@@ -80,7 +88,7 @@ export function mat(couleur,o={}){
   const m=new T.MeshToonMaterial({color:couleur,gradientMap:rampe,vertexColors:!!o.vc,side:o.double?T.DoubleSide:T.FrontSide,emissive:o.lueur||0});
   if(o.map){m.map=o.map;m.alphaTest=.5}
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uT:U.temps,uVie:U.vie,uF:U.foyer,uSoir:U.soir,uLoin:U.loin,uBrume:U.brume,uCarte:U.carte});
+    Object.assign(s.uniforms,{uT:U.temps,uZ:U.zones,uV:U.vies,uSoir:U.soir,uLoin:U.loin,uBrume:U.brume,uCarte:U.carte});
     s.vertexShader=GLSL+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       mat4 mm=modelMatrix;
       #ifdef USE_INSTANCING
@@ -88,8 +96,8 @@ export function mat(couleur,o={}){
       #endif
       vec2 pied=mm[3].xz; vL=vivant(pied);
       ${o.pousse!==undefined?`transformed*=mix(${o.pousse.toFixed(2)},1.,vL*(1.+.25*sin(vL*3.1416)));`:''}
-      ${o.vent?`{float hh=max(0.,position.y);float a=sin(uT*1.7+pied.x*.9+pied.y*.6)+.4*sin(uT*3.9+pied.x*2.);transformed.x+=a*hh*hh*${o.vent.toFixed(3)};}`:''}
-      ${o.flotte?`transformed.y+=.28*sin(uT*.6+pied.x);`:''}
+      ${o.vent?`{float hh=max(0.,position.y);float a=sin(uT*1.7+pied.x*.9+pied.y*.6)+.4*sin(uT*3.9+pied.x*2.);transformed.x+=vL*a*hh*hh*${o.vent.toFixed(3)};}`:''}
+      ${o.flotte?`transformed.y+=vL*(${o.flotte===2?'.45+':''}.28*sin(uT*.6+pied.x));`:''}
       vM=(mm*vec4(transformed,1.)).xyz;`);
     s.fragmentShader=GLSL+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       float lv=${o.pied?'vL':'vivant(vM.xz+vec2(.35,-.5)*max(0.,vM.y-.8)*sin(vM.y*2.1+vM.x*1.3+1.))'};
@@ -152,12 +160,14 @@ const uC={};for(const k in CIEL)uC[k]={value:new T.Color(CIEL[k])};
 function mer(){
   const hf=new Uint16Array(G.h.length).map((_,i)=>T.DataUtils.toHalfFloat(G.h[i]));
   const t=new T.DataTexture(hf,G.nx,G.nz,T.RedFormat,T.HalfFloatType);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;
-  const m=new T.ShaderMaterial({uniforms:{...uC,uT:U.temps,uSoir:U.soir,uH:{value:t},uLoin:U.loin},
+  const m=new T.ShaderMaterial({uniforms:{...uC,uT0:U.temps,uSoir:U.soir,uH:{value:t},uLoin:U.loin,uZ:U.zones,uV:U.vies},
     vertexShader:`varying vec3 v;varying float vD;void main(){vec4 w=modelMatrix*vec4(position,1.);v=w.xyz;vec4 c=viewMatrix*w;vD=-c.z;gl_Position=projectionMatrix*c;}`,
-    fragmentShader:`precision highp float;varying vec3 v;varying float vD;uniform float uT,uSoir;uniform sampler2D uH;uniform vec2 uLoin;uniform vec3 merJ,coteJ,merS,coteS,basJ,basS;
+    fragmentShader:`precision highp float;varying vec3 v;varying float vD;uniform float uT0,uSoir;float uT;${VIVANT}uniform sampler2D uH;uniform vec2 uLoin;uniform vec3 merJ,coteJ,merS,coteS,basJ,basS;
     vec2 ha(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}
     float cel(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),o=.5+.42*sin(uT*.7+6.28*ha(i+g));float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}
     void main(){
+      // la mer vit toujours ; le lac et les rivières attendent leur lieu
+      float vv=max(vivant(v.xz),smoothstep(.86,.92,length((v.xz/1.22+vec2(0.,2.))/vec2(67.,75.))));uT=uT0*step(.5,vv);
       vec2 q=(v.xz-vec2(${G.x0.toFixed(1)},${G.z0.toFixed(1)}))/vec2(${((G.nx-1)*G.p).toFixed(2)},${((G.nz-1)*G.p).toFixed(2)});
       float dans=step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.);
       float prof=dans>0.?-texture2D(uH,q).r:3.;
@@ -174,7 +184,7 @@ function mer(){
       float l=abs(prof-(.72-.62*vague));c=mix(c,ec,step(l,.055*(1.-vague)+.012)*.85*step(.05,vague));
       float s=step(.985,sin(v.x*1.4+uT*.6+sin(v.z*3.))*sin(v.z*5.2-uT*.9));c=mix(c,ec,s*(1.-loin)*.8*step(1.2,prof));
       c=mix(c,mix(basJ,basS,uSoir),loin);
-      gl_FragColor=vec4(c,1.);
+      gl_FragColor=vec4(c,vv);
       #include <colorspace_fragment>
     }`});
   const o=new T.Mesh(new T.PlaneGeometry(1800,1800).rotateX(-Math.PI/2),m);o.position.z=-60;return o;
@@ -291,15 +301,16 @@ export function monde(scene){
   {const[x,z]=LIEUX.puits;scene.add(pose(fond([[cyl(.55,.6,.6,18),'#c98a78',[0,.28,0]],[new T.TorusGeometry(.54,.08,8,22),'#e0b0a0',[0,.6,0],[1.57,0,0]],[cyl(.46,.46,.02,18),'#2f6f92',[0,.5,0]],[cyl(.05,.05,1.3,8),'#8a5a3c',[-.5,1.0,0]],[cyl(.05,.05,1.3,8),'#8a5a3c',[.5,1.0,0]],[cyl(.045,.045,1.1,8),'#8a5a3c',[0,1.35,0],[0,0,1.57]],[new T.CylinderGeometry(.06,.72,.5,4,1),'#e8604c',[0,1.85,0],[0,.785,0],[1.15,1,.85]]]),mat('#fff',{vc:1,vie:1}),[x,sol(x,z)-.04,z],[0,.25,0]));W.obstacles.push([x,z,.62])}
 
   // le moulin sur la colline
-  const ailes=[];W.moulin=a=>ailes.forEach((o,i)=>o.rotation.z=a*(1-.2*i)+i);
+  const ailes=[];W.moulin=a=>ailes.forEach((o,i)=>o.rotation.z=a*(1-.2*i)+i+.35);
   for(const[x,z]of moulins){const g=new T.Group();g.scale.setScalar(1.25);g.position.set(x,sol(x,z)-.1,z);const m=mat('#fff',{vc:1,vie:1});
    g.add(pose(fond([[cyl(.85,1.25,2.9,20),'#fff0d8',[0,1.4,0]],[cyl(1.28,1.34,.25,20),'#c98a78',[0,.1,0]],[cyl(.05,1.0,1.1,20),'#3f8fae',[0,3.35,0]],[cyl(.28,.28,.8,16),'#7a4a35',[0,.5,1.13],[-.13,0,0],[1,1,.25]],[boule(.28,14,8),'#7a4a35',[0,.9,1.09],[0,0,0],[1,.9,.25]],[boule(.18,12,8),'#5b7f9c',[0,2.0,.98],[0,0,0],[1,1.2,.3]],[cyl(.08,.08,.7,8),'#8a5a3c',[0,2.75,.95],[1.57,0,0]]]),m));
-   const L=[[boule(.15,10,8),'#e8604c']];for(let i=0;i<4;i++){const a=i*1.571,c=cos(a),s=sin(a),R=[0,0,a];L.push([new T.BoxGeometry(2.1,.08,.06),'#8a5a3c',[1.05*c,1.05*s,0],R],[new T.BoxGeometry(1.55,.44,.03),'#fff4e2',[1.3*c-.24*s,1.3*s+.24*c,.02],R]);for(let k=0;k<3;k++)L.push([new T.BoxGeometry(.05,.46,.05),'#c98d5c',[(.75+.5*k)*c-.24*s,(.75+.5*k)*s+.24*c,.03],R])}
-   const ai=pose(fond(L),mat('#fff',{vc:1,vie:1,pied:1}),[0,2.75,1.3]);ai.matrixAutoUpdate=true;g.add(ai);ailes.push(ai);scene.add(g);W.obstacles.push([x,z,1.75])}
+   const L=[[boule(.15,10,8),'#e8604c']];for(let i=0;i<4;i++){const a=i*1.571,c=cos(a),s=sin(a),R=[0,0,a];const toile=[new T.BoxGeometry(1.55,.44,.03),'#fff4e2',[1.3*c-.24*s,1.3*s+.24*c,.02],R];L.push([new T.BoxGeometry(2.1,.08,.06),'#8a5a3c',[1.05*c,1.05*s,0],R]);if(ailes.length||i!==3)L.push(toile);else W.toile=ombre(new T.Mesh(fond([toile]),mat('#8fc9e8',{pied:1}))); // au premier moulin, une aile a perdu sa toile
+    for(let k=0;k<3;k++)L.push([new T.BoxGeometry(.05,.46,.05),'#c98d5c',[(.75+.5*k)*c-.24*s,(.75+.5*k)*s+.24*c,.03],R])}
+   const ai=pose(fond(L),mat('#fff',{vc:1,vie:1,pied:1}),[0,2.75,1.3]);ai.matrixAutoUpdate=true;if(!ailes.length)ai.add(W.toile);g.add(ai);ailes.push(ai);scene.add(g);W.obstacles.push([x,z,1.75])}
 
   // le cercle de pierres
   {const[x,z]=LIEUX.cercle,l=[];for(let i=0;i<9;i++){const a=.5+i*.66;if(Math.abs(a-1.57)<.4)continue;l.push([x+4.9*cos(a),z+4.4*sin(a),.60+.12*r(),a,undefined,.07*sin(i*5),.09*sin(i*3),2.9+.7*sin(i*2.3)])}
-   semer(ca,mat('#a58fb0',{vie:1,pied:1}),l,1.0);bloque(l,1);
+   semer(ca,mat('#a58fb0',{vie:1,pied:1,flotte:2}),l,1.0);bloque(l,1);
    const q=sema(5.2,(X,Z,k)=>lande(X,Z)>.42&&Math.hypot(X-x,Z-z)>7.5&&loinChemin(X,Z)>1.5&&terre(X,Z)&&k<.55,.3,.6).map((o,i)=>[...o,undefined,.1*sin(i*5),.12*sin(i*3),2.2+1.3*sin(i*2.3)]);semer(ca,mat('#a58fb0',{vie:1,pied:1}),q,.5);bloque(q,1);
    scene.add(pose(fond([[cyl(1.0,1.1,.26,24),'#b9a0c4',[0,.1,0]],[new T.TorusGeometry(.62,.045,6,30),'#ffd95a',[0,.24,0],[1.57,0,0]],[new T.TorusGeometry(.30,.045,6,24),'#ffd95a',[0,.24,0],[1.57,0,0]],[boule(.1,10,6),'#ffd95a',[0,.24,0]]]),mat('#fff',{vc:1,vie:1}),[x,sol(x,z),z]));W.obstacles.push([x,z,1.15])}
 
