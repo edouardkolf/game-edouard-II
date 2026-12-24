@@ -105,6 +105,10 @@ float br(vec2 p){return sin(p.x*1.7+1.)*sin(p.y*1.9)+.5*sin(p.x*4.1+p.y*3.2)+.25
 `;
 // o : vie (croquis au crayon tant que l'eau n'est pas passée ; la « vie » voyage dans l'alpha), vent, pousse (0 : ne change pas, sinon taille à sec),
 //     sol (peint le relief), flotte (monte et descend)
+// ce qui ne prend pas la lumière (le vitrail du phare) pâlit quand même avec la distance, comme tout le reste
+export const palit=m=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uLoin:U.loin,uBrume:U.brume});
+  s.vertexShader='varying float vBr;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvBr=-mvPosition.z;');
+  s.fragmentShader='varying float vBr;uniform vec2 uLoin;uniform vec3 uBrume;\n'+s.fragmentShader.replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor.rgb=mix(gl_FragColor.rgb,uBrume,.8*smoothstep(uLoin.x,uLoin.y,vBr));')};return m};
 export function mat(couleur,o={}){
   const m=new T.MeshToonMaterial({color:couleur,gradientMap:rampe,vertexColors:!!o.vc,side:o.double?T.DoubleSide:T.FrontSide,emissive:o.lueur||0});
   if(o.map){m.map=o.map;m.alphaTest=.5}
@@ -230,7 +234,7 @@ function ciel(){
   return new T.Mesh(new T.SphereGeometry(400,24,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{...uC,uSoir:U.soir},
     vertexShader:`varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec3 v;uniform float uSoir;uniform vec3 hautJ,basJ,hautS,basS;void main(){float k=smoothstep(0.,.30,v.y);vec3 c=mix(mix(basJ,hautJ,k),mix(basS,hautS,smoothstep(0.,.24,v.y)),uSoir);
-      vec2 g=floor(v.xy*160.);float e=fract(sin(dot(g,vec2(12.9,78.2)))*43758.5);c+=step(.994,e)*uSoir*smoothstep(.09,.2,v.y);gl_FragColor=vec4(c,1.);
+      vec2 g=floor(v.xy*160.);float e=fract(sin(dot(g,vec2(12.9,78.2)))*43758.5);c+=step(.990,e)*smoothstep(.46,.20,length(fract(v.xy*160.)-.5)*(1.+60.*(1.-e)))*uSoir*smoothstep(.09,.2,v.y);gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`}));
 }

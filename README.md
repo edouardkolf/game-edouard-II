@@ -18,13 +18,14 @@ Puis ouvrir http://localhost:8000. Rien à compiler.
 
 - `jeu/` : le jeu, en JavaScript, sans étape de construction.
   - `jeu.js` : déplacements, sac, énigmes, arrivée sur l'île, joueurs et parties gardées.
+  - `accueil.js` : l'accueil, une dune face à l'île et un chevalet par joueur (`PLACES` : cinq). `papier.js` : boutons et feuilles en papier découpé.
   - `monde.js` : l'île (onze tableaux, liste `TABLEAUX`), son relief, ses chemins, ce qui y est posé.
   - `formes.js` : les formes dessinées (arbres, palmiers, rochers, fleurs, coquillages), de près et de loin. `bati.js` : maisons, moulins, ponts, toits.
   - `fille.js` : l'héroïne (la peintre au grand pinceau) et sa marche. `trajets.js` : par où elle passe.
   - `peinture.js` : la pâte (papier, crayon, aquarelle).
   - `ambiance.js` : la bande son (vagues, vent, oiseaux, ruisseaux), entièrement calculée.
   - `lieux.js`, `decors.js`, `epreuves.js`, `objets.js` : le décor des énigmes, les habitants et les objets du sac.
-  - `lib/` : Three.js 0.187.0, minifié.
+  - `lib/` : Three.js 0.187.0, minifié, et la police Pangolin (sa licence est à côté).
 - `android/` : l'application Android. Le jeu entier est dedans, servi à un WebView ; elle ne demande aucune autorisation. `fabrique.sh` la fabrique et la signe. La clé de signature est dans les fichiers du projet Claude (`android/`), jamais dans le dépôt.
 - `web/` : la version à installer depuis une adresse web, sur iPhone, Android ou ordinateur. `node web/fabrique.mjs dossier/` ajoute au jeu une icône, le plein écran et une copie gardée sur l'appareil : il s'ouvre ensuite sans réseau. `.github/workflows/page.yml` la refait et la met en ligne à chaque changement de `main` ; un jeu déjà installé prend la nouvelle version à l'ouverture suivante.
 - `outils/enigmes.mjs` : le plan des 46 énigmes. `node outils/enigmes.mjs` vérifie qu'il n'y a pas d'impasse et estime la durée.
@@ -35,7 +36,7 @@ Puis ouvrir http://localhost:8000. Rien à compiler.
 - L'alpha du rendu porte la « vie » : 0 au crayon, 1 à l'aquarelle.
 - Une cible doit répondre partout où elle se voit, pas seulement en son centre (`vise` et `eauA` dans `jeu.js`).
 - Le son accompagne, il ne résout rien : une suite musicale se lit d'abord à l'œil (`P.tache` pose une tache de la couleur de chaque note), et l'indice est toujours « regarde ». Le silence se retient sur l'appareil (clé `ile-au-crayon-silence`).
-- Dans un lieu endormi, on n'entend que le vent et les vagues. Les bêtes, les feuilles et l'eau douce attendent que toutes ses énigmes soient résolues (tables `CHANTS`, `LITS` et `NU` d'`ambiance.js`).
-- Chaque joueur a sa tête d'animal, sa partie et sa difficulté. Tout est gardé dans le navigateur (clé `ile-au-crayon-joueurs`) : une partie ne suit pas d'un appareil à l'autre.
+- Dans un lieu endormi, on n'entend que le vent et les vagues. Les bêtes, les feuilles et l'eau douce attendent que toutes ses énigmes soient résolues (tables `CHANTS`, `LITS` et `NU` d'`ambiance.js`). Les vagues restent lentes et discrètes : une toutes les douze secondes environ, sans claquer (`lame`).
+- Cinq joueurs au plus, chacun avec sa tête d'animal, sa partie et sa difficulté. Tout est gardé dans le navigateur (clé `ile-au-crayon-joueurs`) : une partie ne suit pas d'un appareil à l'autre.
 - L'arrivée est réglée par une table de moments, `REVEIL` dans `jeu.js`. Elle se joue pour chaque nouveau joueur ; `self.essai.arrive()` la relance.
 - Pour un essai automatique, mettre `self.essaiFige = true` avant le chargement : la boucle s'arrête et `self.essai` pilote le jeu.

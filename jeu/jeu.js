@@ -9,6 +9,8 @@ import {epreuves} from './epreuves.js';
 import {peintre} from './peinture.js';
 import {trajets} from './trajets.js';
 import {ambiance} from './ambiance.js';
+import {accueilDecor,PLACES} from './accueil.js';
+import {etiquette} from './papier.js';
 
 const $=i=>document.getElementById(i),cv=$('c');
 const v3=(x,z,y=0)=>new T.Vector3(x,sol(x,z)+y,z);
@@ -594,7 +596,7 @@ let tenu=null;cv.onpointermove=e=>{if(tenu){tenu.x=e.clientX;tenu.y=e.clientY}};
 function suisDoigt(dt){if(!tenu||occupe)return;tenu.t+=dt;repos=0;if(tenu.t>.35){tenu.t=.22;const p=terre(tenu.x,tenu.y);if(p)va(...p)}}
 // la carte : la caméra recule jusqu'à voir toute l'île, un repère montre l'héroïne
 let carte=false,carteK=0;function ouvreCarte(o){if(occupe&&o)return;carte=o;repos=0;if(bulleT>0)bulleT=.001;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();va0();propose(o);$('carte').setAttribute('aria-pressed',o)}
-const pips=Object.entries(DU).map(([n,l])=>{const e=document.createElement('div');e.className='pips';e.innerHTML='<i></i>'.repeat(l.length);document.body.append(e);return[n,l,e]});
+const pips=Object.entries(DU).map(([n,l])=>{const e=document.createElement('div');e.className='pips';e.hidden=true;e.innerHTML='<i></i>'.repeat(l.length);document.body.append(e);return[n,l,e]});
 const va0=()=>{jeton++;f.route=[];f.arrive=null;tenu=null};
 $('carte').onclick=()=>{reveilSon();ouvreCarte(!carte)};
 function suisCarte(dt){if(carteK!==+carte||carteK>0){carteK=Math.max(0,Math.min(1,carteK+(carte?dt:-dt)/1.5));if(!occupe)cam.large=lisse(0,1,carteK)}
@@ -607,37 +609,82 @@ $('son').onclick=()=>{muet=!muet;montreSon();try{muet?localStorage.setItem(SILEN
 let debut=false;const oeil=()=>$('aide').hidden=debut||mode!=='petits'||!!fait.fin;
 function choisit(m){mode=m;oeil();for(const b of $('choix').children)b.setAttribute('aria-pressed',b.dataset.mode===m)}
 function propose(o){$('choix').hidden=!o;$('sac').hidden=o||!!fait.fin}
-for(const b of $('choix').children)b.onclick=()=>{reveilSon();choisit(b.dataset.mode);note(G[5],0,.1,.6);if(debut)nouveau(b.dataset.mode);else{bulleT=.01;ouvreCarte(false);repos=mode==='petits'?4.5:0;sauve()}};
+for(const b of $('choix').children)b.onclick=()=>{reveilSon();note(G[5],0,.1,.6);if(debut){commence(b.dataset.mode);return}choisit(b.dataset.mode);bulleT=.01;ouvreCarte(false);repos=mode==='petits'?4.5:0;sauve()};
 
-// ---- les joueurs --------------------------------------------------------------------------
-// Sur le même appareil, chacun a sa tête d'animal, sa partie et sa difficulté. L'accueil montre l'île telle que chacun l'a repeinte.
-const TETE={},PLACES=6;let joueurs=[],moi=null,tete='chat';
-const peints=j=>NOMS.filter(n=>j.fait['@'+n]).length;
-function accueil(){if(!occupe)sauve();jeton++;anims.clear();occupe=false;if(arr)quitteArrivee();const q=moi;debut=true;moi=null;carte=false;propose(false);for(const i of['aide','carte','maison','encore'])$(i).hidden=true;$('bulle').style.opacity=$('repere').style.opacity=0;bulleT=0;
-  for(const j of joueurs)if(!j.vue||j===q)vignette(j);taille();$('accueil').className='pret';$('accueil').hidden=$('son').hidden=false;$('son').classList.add('accueil');
-  if(!joueurs.length){creer();return}
-  $('joueurs').replaceChildren(...[...joueurs].sort((a,b)=>(b.quand||0)-(a.quand||0)).map(vignetteDe),...(joueurs.length<PLACES?[plus()]:[]))}
-// la vignette d'un joueur : on y entre, ou on l'efface (la corbeille, puis il faut confirmer)
-function vignetteDe(j){const c=document.createElement('div'),nom=NOM_TETE[j.tete],q=s=>c.querySelector(s);c.className='joueur';
-  c.innerHTML=`<button class="jouer" aria-label="${nom}, ${j.mode}, ${peints(j)} lieux repeints sur ${NOMS.length}"><img class="vue" alt="" draggable="false" src="${j.vue}"><span class="tete">${TETE[j.tete]}</span><span class="bas"><b>${j.mode==='petits'?'Petits':'Grands'}</b><i style="--k:${Math.round(100*Object.keys(LIEU).filter(i=>j.fait[i]).length/Object.keys(LIEU).length)}%"></i></span></button>
-    <button class="jette" aria-label="Effacer la partie : ${nom}"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11h26M15 11V6h10v5M10 11l2 23h16l2-23M17 17v11M23 17v11"/></svg></button>
-    <div class="sur" hidden><p>Effacer cette partie ?</p><button class="garde">Garder</button><button class="oui">Effacer</button></div>`;
-  q('.jouer').onclick=()=>{reveilSon();note(G[5],0,.1,.6);moi=j;charge(j);if(!Object.keys(j.pris).length)arrive()};q('.garde').onclick=()=>q('.sur').hidden=true;q('.oui').onclick=()=>{joueurs=joueurs.filter(k=>k!==j);range();accueil()};
-  q('.jette').onclick=()=>{for(const e of document.querySelectorAll('.sur'))e.hidden=true;q('.sur').hidden=false;q('.garde').focus()};return c}
-const NOM_TETE={chat:'Chat',lapin:'Lapin',renard:'Renard',ours:'Ours',grenouille:'Grenouille',hibou:'Hibou',canard:'Canard',crabe:'Crabe'};
-function plus(){const b=document.createElement('button');b.className='joueur neuf';b.innerHTML='<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M20 7v26M7 20h26"/></svg>Nouveau joueur';b.onclick=()=>{reveilSon();creer()};return b}
-// un nouveau joueur : sa tête, puis sa difficulté, et l'histoire commence
-function creer(){const pris=joueurs.map(j=>j.tete),l=Object.keys(TETES);tete=l.find(n=>!pris.includes(n))||l[0];$('accueil').className='pret neuve';$('retour').hidden=!joueurs.length;choisit(null);$('choix').hidden=false;
-  $('tetes').replaceChildren(...l.map(n=>{const b=document.createElement('button');b.innerHTML=TETE[n];b.setAttribute('aria-label',NOM_TETE[n]);b.setAttribute('aria-pressed',n===tete);b.onclick=()=>{reveilSon();note(G[3+l.indexOf(n)%5],0,.08,.4);tete=n;for(const q of $('tetes').children)q.setAttribute('aria-pressed',q===b)};return b}))}
-function nouveau(m){const j={id:1+Math.max(0,...joueurs.map(j=>j.id)),tete,mode:m,sac:[],pris:{},fait:{}};joueurs.push(j);moi=j;charge(j);sauve();arrive()}
-$('retour').onclick=()=>{$('choix').hidden=true;accueil()};
-$('maison').onclick=$('encore').onclick=()=>{reveilSon();accueil()};
-// le bouton retour du téléphone : la carte se referme, puis l'accueil, puis on sort du jeu (faux : rien à fermer)
-self.arriere=()=>{if(debut){if(!$('accueil').classList.contains('neuve')||!joueurs.length)return false;$('retour').click()}else if(carte)ouvreCarte(false);else accueil();return true};
+// ---- l'accueil : un chevalet par joueur, face à l'île (le décor est dans accueil.js) -------------
+// Sur le même appareil, chacun a sa bête, sa partie et sa difficulté. On entre dans son tableau, on en ressort ;
+// une toile blanche commence une partie, la poubelle au pied d'un tableau l'efface.
+const TETE={},NOM_TETE={chat:'Chat',lapin:'Lapin',renard:'Renard',ours:'Ours',grenouille:'Grenouille',hibou:'Hibou',canard:'Canard',crabe:'Crabe'},VIDE={sac:[],pris:{},fait:{}};
+let joueurs=[],moi=null,tete='chat',ou='',place=0,grande=null,ile=null; // ou : ce que montre l'accueil ('' toute la dune, 'tete' et 'age' une nouvelle partie, 'efface', 'part' : ça bouge) ; place et grande : la toile tenue devant nous ; ile : à qui est l'île au fond
+const peints=j=>NOMS.filter(n=>j.fait['@'+n]).length,elan=k=>lisse(0,1,k),A=accueilDecor(scene);
+// chacun garde sa place, même quand un autre s'en va
+function installe(){const libre=j=>{let p=0;while(joueurs.some(k=>k!==j&&k.place===p))p++;return p};
+  for(const j of[...joueurs].sort((a,b)=>a.id-b.id))if(!(j.place>=0)||joueurs.some(k=>k!==j&&k.place===j.place)||(j.place>=PLACES&&libre(j)<PLACES))j.place=libre(j)}
+// l'île d'un joueur, vue de haut, telle qu'il l'a repeinte. Deux points de l'île servent à la recaler sur la vraie quand on entre dans le tableau
+const AXE=()=>[-70,70].map(x=>ecran(v3(x,0)));let surToile=null;
+function vignette(j){taille(680,590,1.5,1);art.taille(680,590,1.5,-60,1);peuple(j);cam.large=1;cadre(0,true);image();
+  const c=document.createElement('canvas'),x=c.getContext('2d'),[a,b,l,h]=[78,108,530,397.5],q=cv.width/680;c.width=640;c.height=480;x.imageSmoothingQuality='high';x.drawImage(cv,a*q,b*q,l*q,h*q,0,0,640,480);surToile??=AXE().map(([u,v])=>A.surToile((u-a)/l,(v-b)/h));return c}
+function accueil(){if(!occupe)sauve();jeton++;anims.clear();occupe=false;const q=moi;debut=true;moi=grande=null;ou='';carte=false;carteK=0;bulleT=0;$('bulle').style.opacity=$('repere').style.opacity=0;
+  installe();const dernier=[...joueurs].sort((a,b)=>(b.quand||0)-(a.quand||0))[0];
+  for(const j of joueurs)if(!j.vue||j===q)j.vue=vignette(j);if(!dernier||ile!==dernier)peuple(dernier||VIDE); // au fond, l'île telle que l'a laissée le dernier qui a joué
+  const n=joueurs.some(j=>j.place>=PLACES)?PLACES+1:PLACES;A.G.visible=true;A.garnis(Array.from({length:n},(_,i)=>joueurs.find(j=>j.place===i)||null));taille();cadreAccueil();
+  propose(false);for(const i of['aide','carte','maison','encore','sac'])$(i).hidden=true;for(const[,,e]of pips)e.hidden=true;$('son').hidden=false;$('son').classList.add('accueil');document.body.classList.remove('cine');montreAccueil();salut=.6}
+function vueAccueil(){A.cadre(camera,L,H);P.optique.g.visible=!!fait.optique;F.devinee(false);art.portee(260);art.glisse(0,0);U.loin.value.set(150,420);W.suit(9,88,.72);W.tri(1,40,1.6,1,104,6);W.ciel.position.copy(camera.position).setY(0)}
+function cadreAccueil(){vueAccueil();const b=getComputedStyle($('accueil')),px=n=>parseFloat(b['padding'+n])||0;A.range(A.toiles.filter((t,i)=>i<PLACES||t.joueur).length,{g:px('Left'),d:px('Right'),b:px('Bottom')});
+  const e=A.elle;F.g.visible=!!e;if(e){F.g.position.copy(e.p);F.g.scale.setScalar(e.s);F.g.rotation.y=e.cap}
+  if(grande){grande=dePres(grande.quoi);A.pose(place,A.places[place],grande,1);montreAccueil()}
+  zones()}
+// ce que l'on touche, posé juste sur les toiles et les poubelles
+function zones(){const l=[],z=(c,nom,[x,y,w,h],fn)=>{const b=document.createElement('button');b.className=c;b.setAttribute('aria-label',nom);b.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;b.onclick=()=>{if(debut&&!ou){reveilSon();fn()}};l.push(b);return b};
+  A.toiles.forEach((t,i)=>{if(!t.g.visible)return;const j=t.joueur,q=A.zone(i),nom=j&&NOM_TETE[j.tete];if(!j){z('neuf','Nouveau joueur',q.toile,()=>creer(i));return}
+    z('jouer',`${nom}, ${j.mode}, ${peints(j)} lieux repeints sur ${NOMS.length}`,q.toile,()=>entre(i));z('jette','Effacer la partie : '+nom,q.bac,()=>jette(i))});
+  if(A.elle){const{x,y,t}=A.elle,b=z('elle','La petite peintre',[x-t*.24,y-t,t*.48,t],()=>mime(SALUTS[Math.random()*SALUTS.length|0]));b.tabIndex=-1}
+  $('joueurs').replaceChildren(...l)}
+function montreAccueil(){const s=$('accueil').style,g=grande,pose=(e,o)=>{for(const[k,v]of Object.entries(o))e.style.setProperty(k,v+'px')};$('accueil').className='pret'+(ou?' pres':'');$('joueurs').inert=!!ou;
+  if(g)for(const e of[$('accueil'),$('choix')])pose(e,{'--x':g.x-g.l/2,'--y':g.y-.375*g.l,'--l':g.l,'--t':.75*g.l,'--u':g.l/380});
+  $('tetes').hidden=ou!=='tete';$('choix').hidden=ou!=='age';$('choix').classList.toggle('toile',ou==='age');$('efface').hidden=ou!=='efface';$('retour').hidden=!/tete|age|efface/.test(ou)}
+// la toile vient devant nous, le reste se fond dans l'eau
+const dePres=quoi=>{const debout=L<H*.95,o=quoi==='efface'?(debout?A.tenue(L/2,.44*H,Math.min(.74*L,.42*H),3.4):A.tenue(L/2,.43*H,Math.min(.62*H,.4*L),3.4)):debout?A.tenue(L/2,.53*H,Math.min(.92*L,.56*H),3.4):A.tenue(L/2,.57*H,Math.min(.93*H,.7*L),3.4);return Object.assign(o,{quoi})};
+const flou=(k,plus)=>art.regard(k>0?{ouvre:1,voile:.5*k,sans:0,marge:0,net:4.6,...plus}:null);
+const glisseToile=(k)=>{A.pose(place,A.places[place],grande,k);flou(k)};
+async function approche(i,quoi){ou='part';place=i;grande=dePres(quoi);montreAccueil();await tween(doux?.01:.7,k=>glisseToile(elan(k)))}
+async function recule(){ou='part';montreAccueil();await tween(doux?.01:.55,k=>glisseToile(1-elan(k)));grande=null;ou='';montreAccueil()}
+// une image s'efface sur la suivante, sans passer par le blanc
+function fondu(change,d=.5){const c=$('fondu');image();c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(cv,0,0);c.hidden=false;c.style.transition='none';c.style.opacity=1;change();image();c.getBoundingClientRect();c.style.transition=`opacity ${d}s`;c.style.opacity=0;setTimeout(()=>{c.hidden=true},d*1000+80)}
+// la toile grandit jusqu'à ce que l'île peinte tombe juste sur l'île vue de haut (g : ses deux points à l'écran)
+const plonge=g=>{const[a,b]=surToile,l=(g[1][0]-g[0][0])/(b[0]-a[0]);return A.tenue(g[0][0]-a[0]*l,g[0][1]-a[1]*l,l,3)};
+async function entre(i){const j=A.toiles[i].joueur;note(G[5],0,.1,.6);note(G[7],.12,.08,.8);A.toiles[i].saut=1;ou='part';place=i;montreAccueil();
+  if(!Object.keys(j.pris).length){grande=dePres('toile');await tween(doux?.01:.7,k=>glisseToile(elan(k)));await dors();charge(j);arrive();return} // rien de ramassé encore : l'histoire reprend du début
+  if(!doux){Object.assign(f,{x:j.x??LIEUX.depart[0],z:j.z??LIEUX.depart[1]});f.y=marcheY(f.x,f.z);cam.large=1;cam.fin=+!!j.fait.fin;cadre(0,true);const g=AXE();vueAccueil();grande=plonge(g);await tween(.85,k=>glisseToile(k*elan(k)))}
+  fondu(()=>{charge(j);if(!doux){cam.large=carteK=1;cadre(0,true)}})}
+// de la partie à l'accueil : on prend de la hauteur, et l'île redevient un tableau
+async function rentre(){if(debut||!moi)return;reveilSon();const i=moi.place,saute=doux||(arr&&arr.t<VUE);if(!occupe)sauve();jeton++;anims.clear();occupe=true;va0();carte=false;carteK=0;propose(false);$('sac').hidden=true;$('bulle').style.opacity=0;bulleT=0;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();document.body.classList.add('cine');
+  if(!saute){art.regard(null);const g=cam.large;await tween(.7-.6*g,k=>cam.large=g+(1-g)*elan(k))}
+  const g=AXE();fondu(()=>{accueil();if(!saute){ou='part';place=i;grande=plonge(g);montreAccueil();glisseToile(1)}});if(!saute)await recule()}
+// une nouvelle partie : sa bête, puis sa difficulté ; elle ferme les yeux, et les rouvre sur l'île
+async function creer(i){note(G[4],0,.08,.5);A.toiles[i].appel=false;A.blanche(i,false);await approche(i,'toile');choisitTete()}
+function choisitTete(){const l=Object.keys(TETES);ou='tete';montreAccueil();$('tetes').replaceChildren($('tetes').firstElementChild,...l.map((n,k)=>{const b=document.createElement('button');b.innerHTML=TETE[n];b.setAttribute('aria-label',NOM_TETE[n]);b.style.setProperty('--k',k);b.disabled=joueurs.some(j=>j.tete===n);
+  b.onclick=async()=>{if(ou!=='tete')return;reveilSon();note(G[3+k%5],0,.08,.4);note(G[5+k%5],.10,.08,.6);tete=n;ou='part';montreAccueil();const t=A.toiles[place];A.coiffe(place,n);t.haut=0;await tween(.4,k=>{t.haut=1-(1-k)**2*(1-2.4*k)});ou='age';choisit(null);montreAccueil()};return b}))}
+const dors=()=>tween(doux?.01:.55,k=>flou(1,{ouvre:1.05*(1-elan(k))}));
+async function commence(m){if(ou!=='age')return;ou='part';montreAccueil();A.toiles[place].saut=1;await dors();nouveau(m)}
+function nouveau(m){const j={id:1+Math.max(0,...joueurs.map(j=>j.id)),place,tete,mode:m,sac:[],pris:{},fait:{}};joueurs.push(j);charge(j);sauve();arrive()}
+// effacer une partie : on la regarde une dernière fois, puis l'eau l'emporte
+async function jette(i){note(G[2],0,.08,.5);A.toiles[i].ouvre=1;await approche(i,'efface');ou='efface';montreAccueil();$('garde').focus({preventScroll:true})}
+$('garde').onclick=async()=>{if(ou!=='efface')return;reveilSon();note(G[5],0,.1,.6);const t=A.toiles[place];t.saut=1;t.ouvre=0;await recule()};
+$('oui').onclick=async()=>{if(ou!=='efface')return;reveilSon();SON.eau();const t=A.toiles[place],j=t.joueur;joueurs=joueurs.filter(k=>k!==j);range();ou='part';montreAccueil();t.ouvre=0;
+  await tween(1.1,k=>{t.haut=1-lisse(0,.4,k);A.peinte(place,1-lisse(.1,1,k))});t.joueur=null;A.coiffe(place,null);A.blanche(place);await recule();if(ile===j||j.place>=PLACES||!joueurs.length)fondu(accueil,.8);else zones()};
+$('retour').onclick=async()=>{reveilSon();if(ou==='efface')$('garde').click();else if(ou==='age'){ou='part';montreAccueil();const t=A.toiles[place];await tween(.25,k=>{t.haut=1-k});A.coiffe(place,null);choisitTete()}else if(ou==='tete'){A.toiles[place].appel=!joueurs.length;A.blanche(place);await recule()}};
+$('maison').onclick=$('encore').onclick=()=>rentre();
+// le bouton retour du téléphone : ce qui est ouvert se referme, puis l'accueil, puis on sort du jeu (faux : rien à fermer)
+self.arriere=()=>{if(debut){if(!ou)return false;$('retour').click()}else if(carte)ouvreCarte(false);else rentre();return true};
+// l'accueil vit : le vent dans l'herbe, les bêtes qui regardent autour d'elles, la petite peintre qui s'occupe
+const SALUTS=['salue','danse','admire','etoile','soleil','cherche','jongle'];let salut=0;
+function veille(dt){if(!ou&&(salut-=dt)<0){F.mime(SALUTS[Math.random()*3|0]);salut=11+9*Math.random()}f.regard=.55*Math.sin(temps*.5)*lisse(.1,.6,Math.sin(temps*.23));F.anime(dt,f);A.anime(temps,dt);anime(dt);W.habite(temps,n=>vifs[n]||0,1,60,camera.position)}
 
 // ---- caméra -------------------------------------------------------------------------------
 let L=0,H=0,K=1,dpr=Math.min(2,devicePixelRatio||1);const cam={vx:0,vz:0,x:0,y:0,z:0,p:.4,v:0,fin:0,large:0,pres:0,vers:null,loupe:0,recul:0}; // recul : pour voir toute la baie ; vers : un autre endroit que l'héroïne ; loupe : de plus près
-function taille(l=innerWidth,h=innerHeight,q=dpr,k=Math.max(1,Math.min(1.7,Math.min(l,h)/420))){L=l;H=h;K=k;rendu.setPixelRatio(q);rendu.setSize(L,H,false);camera.aspect=L/H;art.taille(L,H,q,92,K)}
+let dprA=dpr; // l'accueil montre toute l'île : il a sa propre finesse
+function taille(l=innerWidth,h=innerHeight,q=debut?dprA:dpr,k=Math.max(1,Math.min(1.7,Math.min(l,h)/420))){L=l;H=h;K=k;rendu.setPixelRatio(q);rendu.setSize(L,H,false);camera.aspect=L/H;art.taille(L,H,q,debut?12:92,K)}
 const aVitrail=()=>!fait.optique&&!manque('optique').length&&pres('optique',3.6);
 const aMiroirs=()=>!fait.miroirs&&poseMiroir()&&pres('miroirs',6);
 const papier={x:0,y:0,a:0,b:0,c:0},plan=(n,dz=0)=>{const p=v3(LIEUX[n][0],LIEUX[n][1]+dz);return{x:p.x,y:p.y,z:p.z}},PLAN={champis:plan('champis',.6),lucioles:plan('lucioles',1.4),miroirs:plan('miroirs',1.5),rochers:plan('rochers',1.6),baie:{x:-50.9,y:0,z:70.6},optique:{x:LIEUX.optique[0],y:sol(...LIEUX.optique)+1.4,z:LIEUX.optique[1]+1.6}}; // un jeu étalé reste tout entier à l'écran, où qu'elle soit
@@ -669,6 +716,7 @@ let calme=0;function regarde(dt){
 function avance(dt){
   temps+=dt;U.temps.value=temps;repos+=dt;
   for(const a of[...anims]){a.t+=dt;const k=Math.min(1,a.t/a.d);a.fn(k);if(k>=1){anims.delete(a);a.ok(true)}}
+  if(debut){veille(dt);W.tourneFeux(-.12+.5*Math.sin(temps*.45));derive(dt);sonne(dt);return}
   if(f.route.length){
     // elle prend son élan, puis ralentit en arrivant ; le reste d'un pas continue sur le segment suivant
     const but=Math.min(6.6,1+Math.sqrt(18*Math.max(0,f.reste)));f.vite=but<f.vite?but:f.vite+(but-f.vite)*(1-Math.exp(-dt*5));let v=f.vite*dt;
@@ -683,25 +731,32 @@ function avance(dt){
   if(!occupe&&!carte&&!debut&&!ronde&&!fait.fin&&!f.route.length){ // petits : elle dit d'elle-même ce qu'elle cherche ; grands : une aide seulement pendant la plage
     if(mode==='grands'&&!tuto()&&repos>12){const h=LX.filter(h=>h.voeu&&h.si()&&loin(h)<7&&!h.direct).sort((a,b)=>loin(a)-loin(b))[0];if(h){repos=0;cible=h.id;pense(...h.voeu());cible=null}}
     if(tuto()?repos>3.4:mode==='petits'&&repos>6){const h=dispo()[0];repos=0;indique();if(h){const v=h.veut&&h.veut()&&!h.icone?[signeDe(h.veut())]:[signe(h)];cible=h.eau?'seau':h.id;montre(...v);cible=null}}}
-  suisDoigt(dt);suisCarte(dt);suisAccord(dt);anime(dt);W.habite(temps,n=>vifs[n]||0,f.x,f.z,camera.position);W.tourneFeux(-.12+.5*Math.sin(temps*.45));W.nuages.forEach((n,i)=>{n.position.x+=dt*(.25+.1*i);if(n.position.x>130)n.position.x=-130});
+  suisDoigt(dt);suisCarte(dt);suisAccord(dt);anime(dt);W.habite(temps,n=>vifs[n]||0,f.x,f.z,camera.position);W.tourneFeux(-.12+.5*Math.sin(temps*.45));derive(dt);
   cadre(dt);sonne(dt);
   if(bulleT>0){bulleT-=dt;if(bulleT<=0)$('bulle').style.opacity=0}
   if(bulleT>-.3){const[x,y]=ecran(V.set(f.x,f.y+2.6,f.z).clone()),w=$('bulle').offsetWidth;$('bulle').style.transform=`translate(${Math.max(8,Math.min(L-w-8,x-w/2))}px,${Math.max(82,y-$('bulle').offsetHeight-12)}px)`}
 }
+const derive=dt=>W.nuages.forEach((n,i)=>{n.position.x+=dt*(.25+.1*i);if(n.position.x>130)n.position.x=-130});
 const image=()=>art.peindre(scene);
 // les dessins du sac et des bulles : chaque objet, peint à l'aquarelle par la même pâte que le décor, puis détouré
+const POSE={};
 function icones(){const n=288,s=new T.Scene(),l=new T.DirectionalLight('#fff1d2',2.6),B=new T.Box3(),S=new T.Sphere(),blanc=new T.MeshBasicMaterial({color:'#fff',side:T.DoubleSide}),R=new T.WebGLRenderTarget(n,n),px=new Uint8Array(n*n*4);l.position.set(-2,4,4);s.add(l,new T.HemisphereLight('#dfe8ff','#d8b0b8',2));
   const toile=t=>{const c=document.createElement('canvas');c.width=c.height=t;return c.getContext('2d')},d=toile(n),forme=toile(n),im=d.createImageData(n,n);
   rendu.setPixelRatio(1);rendu.setSize(n,n,false);rendu.setClearColor(0xfbf6ec,1);art.taille(n,n,1,-60,1.7);art.portee(900);camera.clearViewOffset();camera.fov=28;camera.aspect=1;camera.updateProjectionMatrix();U.loin.value.set(900,1800);
-  const photo=(o,z=4.9,haut=.30)=>{const g=new T.Group();g.add(o);s.add(g);B.setFromObject(g).getBoundingSphere(S);const e=2.4/S.radius,r=2.4*(z+1.5);g.scale.setScalar(e);S.center.multiplyScalar(e);camera.position.set(S.center.x+r*.18,S.center.y+r*haut,S.center.z+r*Math.sqrt(Math.max(.05,.97-haut*haut)));camera.lookAt(S.center);camera.updateMatrixWorld();art.peindre(s);
+  const photo=(o,z=4.9,haut=.30,t=144)=>{const g=new T.Group();g.add(o);s.add(g);B.setFromObject(g).getBoundingSphere(S);const e=2.4/S.radius,r=2.4*(z+1.5);g.scale.setScalar(e);S.center.multiplyScalar(e);camera.position.set(S.center.x+r*.18,S.center.y+r*haut,S.center.z+r*Math.sqrt(Math.max(.05,.97-haut*haut)));camera.lookAt(S.center);camera.updateMatrixWorld();art.peindre(s);
     d.globalCompositeOperation='copy';d.drawImage(cv,0,0,n,n);
     // la silhouette exacte, pour découper la feuille un peu plus large que l'objet
     s.overrideMaterial=blanc;rendu.setClearColor(0,0);rendu.setRenderTarget(R);rendu.clear();rendu.render(s,camera);rendu.readRenderTargetPixels(R,0,0,n,n,px);rendu.setRenderTarget(null);rendu.setClearColor(0xfbf6ec,1);s.overrideMaterial=null;s.remove(g);
     let g0=n,g1=0,h0=n,h1=0;for(let i=0;i<n*n;i++){const a=i%n,b=n-1-(i/n|0),v=px[i*4+3];im.data[(b*n+a)*4+3]=v;if(v){g0=Math.min(g0,a);g1=Math.max(g1,a);h0=Math.min(h0,b);h1=Math.max(h1,b)}}
     forme.putImageData(im,0,0);const w=Math.max(g1-g0,h1-h0,20)*1.12,bord=w*.035,m=toile(n);for(let a=0;a<16;a++)m.drawImage(forme.canvas,Math.cos(a*Math.PI/8)*bord,Math.sin(a*Math.PI/8)*bord);m.drawImage(forme.canvas,0,0);
     d.globalCompositeOperation='destination-in';d.drawImage(m.canvas,0,0);
-    const c=toile(144);c.drawImage(d.canvas,(g0+g1-w)/2,(h0+h1-w)/2,w,w,0,0,144,144);return`<img alt="" draggable="false" src="${c.canvas.toDataURL()}">`};
-  for(const id in NOM)ICONE[id]=photo(objet(id));ICONE.palette=photo(objet('palette'));for(const n in TETES)TETE[n]=photo(objet('tete-'+n),4.9,.10);
+    const c=toile(t);c.drawImage(d.canvas,(g0+g1-w)/2,(h0+h1-w)/2,w,w,0,0,t,t);return`<img alt="" draggable="false" src="${c.canvas.toDataURL()}">`};
+  for(const id in NOM)ICONE[id]=photo(objet(id));ICONE.palette=photo(objet('palette'));for(const n in TETES)TETE[n]=photo(objet('tete-'+n),4.9,.10,220);
+  // les deux façons de jouer : elle pense à ce qu'elle cherche, ou elle hausse les épaules
+  for(const[m,n,t]of[['petits','cherche',.75],['grands','doute',1.1]]){F.mime(n);for(let i=0;i<t*30;i++)F.anime(1/30,f);F.g.position.set(0,0,0);F.g.rotation.y=m==='petits'?.35:.12;POSE[m]=photo(F.g,5.2,.10,288);scene.add(F.g)}F.mime(null);
+  // les boutons : du papier cerné au crayon, et des lavis peints par la même pâte
+  {const plat=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshBasicMaterial()),lavis=(c,bord)=>{plat.material.color.set(c);s.add(plat);camera.position.set(0,0,9);camera.lookAt(0,0,0);camera.updateMatrixWorld();art.peindre(s);s.remove(plat);const t=toile(n);t.drawImage(cv,0,0,n,n);return Object.assign(t.canvas,{bord})},eau=lavis('#7fc6d6','#2f8aa6'),rouge=lavis('#d8453a','#8f1f1f'),pose=(n,...a)=>document.documentElement.style.setProperty('--'+n,etiquette(...a));
+    pose('p-bouton',52,52,{graine:1});pose('p-bouton2',52,52,{graine:4});pose('p-appuye',52,52,{graine:4,lavis:eau});pose('p-garde',190,60,{graine:2,lavis:eau});pose('p-oui',190,60,{graine:7,lavis:rouge});pose('p-feuille',420,160,{graine:5,coins:.20,trait:2.2});pose('p-carton',196,190,{graine:3,coins:.15});pose('p-choisi',196,190,{graine:3,coins:.15,lavis:eau});plat.geometry.dispose();plat.material.dispose()}
   // les cibles, prises dans le décor lui-même
   const M={...P.modeles,puits:W.puits,moulin:W.moulins[0],seau:O.seau,lanterne:O.lanterne,pousse:germe,poisson:objet('poisson'),phare:W.phare,cercle:W.autel};
   P.terriers[0].joue(.5);P.creux(1);P.rochers.pose([1,0,0,0,0]);{const q=P.bouquet[3];q.ouvre(1);q.co.visible=q.g.visible=true;q.g.scale.setScalar(1);M.lucioles=q.g}
@@ -710,6 +765,7 @@ function icones(){const n=288,s=new T.Scene(),l=new T.DirectionalLight('#fff1d2'
   for(const id in M){const o=M[id].clone(true);o.position.set(0,0,0);const caches=[];o.traverse(q=>{q.frustumCulled=false;if(!q.visible)caches.push(q)});for(const q of caches)q.removeFromParent();DESSIN[id]=photo(o,id==='phare'?3.6:4.4,/etoileMer|terriers|nenuphars|cadran|barque|ilot|recif/.test(id)?.80:.30);}
   for(const id of['terriers','conques','creux','grotte','lucioles','herisson','vase','optique'])ICONE['@'+id]=DESSIN[id];ICONE['@barque']=DESSIN.ilot;
   P.terriers[0].joue(0);U.vies.value.set(vies);
+  for(const b of $('choix').children)b.firstElementChild.innerHTML=POSE[b.dataset.mode]+`<i>${b.dataset.mode==='petits'?DESSIN.etoileMer:ICONE.question}</i>`;
   ICONE.salee=`<span class="barre">${ICONE.seauplein}</span>`;R.dispose();blanc.dispose();camera.fov=46;taille()}
 
 // ---- l'arrivée ------------------------------------------------------------------------------
@@ -737,7 +793,7 @@ function seReveille(dt){const a=arr.t,t=arr.t+=dt,r=n=>cle(t,REVEIL[n]);
   art.regard({ouvre:r('ouvre'),voile:0,sans:0,marge:0});f.assise=r('assise');f.frotte=r('frotte');f.regard=r('regard');f.cap=f.capV=r('tour');f.humeur=t<9.15?'ferme':t<13?'surprise':'';
   if(a<10.75&&t>=10.75){bulle('quoi',ICONE.palette+ICONE.question,4.6);note(G[4],0,.10,.5);note(G[7],.16,.10,.9)}
   if(t>=11.6)finArrivee()}
-function arrive(){arr={t:doux?VUE-.001:0};occupe=true;f.regard=0;document.body.classList.add('cine')}
+function arrive(){arr={t:doux?VUE-.001:0};occupe=true;f.regard=0;document.body.classList.add('cine');if(!doux)sesYeux(0)}
 function passe(){if(!dejaVu)return;if(arr.t<VUE)arr.t=VUE-.001;else arr.t=Math.max(arr.t,10.2)}
 function quitteArrivee(){arr=null;f.assise=f.frotte=0;f.humeur='';F.g.visible=true;bottes.visible=false;art.regard(null);camera.near=4;camera.fov=46;camera.updateProjectionMatrix();document.body.classList.remove('cine')}
 function finArrivee(){quitteArrivee();dejaVu=true;occupe=false;repos=0;sauve()}
@@ -750,22 +806,25 @@ function sauve(){if(debut||!moi)return;Object.assign(moi,{mode,sac:[...sac],pris
 // d : ce que la page tenait quand elle a été mise à jour en cours de jeu ; sinon, ce que garde l'appareil
 function retrouve(d){const seul=(g,m)=>({joueurs:[{...g,id:1,tete:'chat'}],moi:m}),a=lis(AVANT),c=d?.v===4?d:d?.v===3?seul(d,1):lis(CLE)||(a?.v===3?seul(a):{joueurs:[]});
   joueurs=c.joueurs.filter(j=>TETES[j.tete]&&j.fait&&j.sac);dejaVu=!!c.vu;return d&&joueurs.find(j=>j.id===c.moi)}
-// l'île d'un joueur, vue de haut, avec ce qu'il a déjà repeint
-function vignette(j){taille(680,590,1,1);charge(j);cam.large=1;cadre(0,true);image();const c=document.createElement('canvas');c.width=344;c.height=258;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(cv,96,96,496,372,0,0,344,258);j.vue=c.toDataURL('image/jpeg',.86);debut=true}
 // une partie commencée avant que ces énigmes existent : elle retrouve ce qu'elle avait déjà donné
 function rends(){if(fait.fin&&!fait.couleurs)delete fait.fin; // une partie finie avant les couleurs du phare : il reste à les accorder
   if(!fait.couleurs)delete fait['couleurs:prisme']; // quittées en chemin, les couleurs se reprennent du début
   for(const[o,id]of[['pelote','chat'],['cerfvolant','vent'],['rame','nenuphars'],['lentille','ilot'],['cristal','etoiles'],['prisme','prisme']])if(fait[id]&&!sac.includes(o)&&sert(o))sac.push(o);if(!sert('lampe'))sac=sac.filter(i=>i!=='lampe')}
-function charge(e){quitteArrivee();jeton++;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();anims.clear();f.arrive=null;f.route=[];Object.assign(f,{x:e.x??LIEUX.depart[0],z:e.z??LIEUX.depart[1],capV:.35,vite:0,monte:0,geste:0,joie:0});f.y=marcheY(f.x,f.z);occupe=false;echecs=0;repos=0;doutes={};
-  if(e.mode)choisit(e.mode);sac=e.sac.filter(i=>NOM[i]);pris={...e.pris};fait={...e.fait};rends();F.peins(teintes());choisi=null;enMain(null);for(const k in O)O[k].visible=!pris[k];fait.tirage??=1+Math.floor(Math.random()*9973);jeuSuite=ronde=accord=null;U.lavis.value.w=0;P.faisceau(null,null,0);air=[];saut=-1;perche=false;cam.large=cam.loupe=0;cam.vers=null;for(const n of NOMS){const v=eveille(n)?1:0;vifs[n]=v;eveil(n,v?99:0)}if(fait.etoileMer&&!vifs.plage){vifs.plage=.4;eveil('plage',16)}
-  dresse();const s=fait.fin?1:0;W.soir(s);W.teinteNuages(s);W.feu(s||(fait.phare?.55:0));W.loin(s*.8);cam.fin=s;carte=false;carteK=0;$('encore').hidden=!s;debut=false;oeil();$('carte').hidden=false;$('carte').setAttribute('aria-pressed',false);$('choix').hidden=true;$('maison').hidden=$('son').hidden=false;$('son').classList.remove('accueil');$('accueil').className='parti';$('sac').hidden=!!s;$('sac').replaceChildren();montreSac();cadre(0,true)}
+// peuple : l'île et l'héroïne dans l'état de la partie ; charge : et on se met à jouer
+function peuple(e){ile=e;A.G.visible=false;P.optique.g.visible=true;F.mime(null);F.devinee(true);F.g.scale.setScalar(F.TAILLE);quitteArrivee();jeton++;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();anims.clear();f.arrive=null;f.route=[];Object.assign(f,{x:e.x??LIEUX.depart[0],z:e.z??LIEUX.depart[1],capV:.35,vite:0,monte:0,geste:0,joie:0});f.y=marcheY(f.x,f.z);occupe=false;echecs=0;repos=0;doutes={};
+  sac=e.sac.filter(i=>NOM[i]);pris={...e.pris};fait={...e.fait};rends();F.peins(teintes());choisi=null;enMain(null);for(const k in O)O[k].visible=!pris[k];fait.tirage??=1+Math.floor(Math.random()*9973);jeuSuite=ronde=accord=null;U.lavis.value.w=0;P.faisceau(null,null,0);air=[];saut=-1;perche=false;cam.large=cam.loupe=0;cam.vers=null;for(const n of NOMS){const v=eveille(n)?1:0;vifs[n]=v;eveil(n,v?99:0)}if(fait.etoileMer&&!vifs.plage){vifs.plage=.4;eveil('plage',16)}
+  dresse();const s=fait.fin?1:0;W.soir(s);W.teinteNuages(s);W.feu(s||(fait.phare?.55:0));W.loin(s*.8);cam.fin=s;carte=false;carteK=0}
+function charge(e){moi=joueurs.includes(e)?e:moi;if(debut){debut=false;ou='';grande=null;taille()}peuple(e);if(e.mode)choisit(e.mode);const s=!!fait.fin;$('encore').hidden=!s;oeil();$('carte').hidden=false;$('carte').setAttribute('aria-pressed',false);$('choix').hidden=true;$('choix').classList.remove('toile');$('maison').hidden=$('son').hidden=false;$('son').classList.remove('accueil');$('accueil').className=$('accueil').classList.contains('pret')?'pret pres parti':'parti';$('sac').hidden=s;$('sac').replaceChildren();montreSac();cadre(0,true)}
 
 function demarre(d){
   try{taille();fait={tirage:1};dresse();mesure();icones();
     arr={t:5.6};cadre(0,true);image();quitteArrivee(); // toute l'île passe une fois par la carte graphique : pas d'accroc quand elle tourne la tête
-    moi=retrouve(d);if(moi)charge(moi);else accueil();addEventListener('resize',()=>{taille();cadre(0,true)});avance(.001);image();
-    self.essai={MIME,ICONE,DESSIN,avance,image,art,arrive,passe,arr:()=>arr,REVEIL,vise,scene,camera,W,va,f,agir,LX,combine,choisir:i=>{choisi=i;montreSac()},ecran,U,cam,TABLEAUX,chemin,rendu,terre,sol,eveil,vifs,NOMS,dispo,charge,F,choisit,pense,RECETTES,P,signe,voie,suite:()=>jeuSuite,manque,DU,etat:()=>({sac,pris,fait,occupe,mode,moi,joueurs}),accueil,nouveau,LIEUX,bat,vogue,baie,mer:()=>enMer,accord:()=>accord,verre,amb:()=>amb,ac:()=>ac,sonne};
-    let a=performance.now(),lent=0,n=0;const b=T0=>{if(self.essaiFige)return;const dt=T0-a;a=T0;if(debut){sonne(dt/1000);requestAnimationFrame(b);return} // la feuille de l'accueil couvre l'île : on n'entend que la mer
-      if(dt<200){lent+=dt;if(++n===50){if(lent/n>18.5&&dpr>1){dpr=Math.max(1,dpr-(lent/n>26?.5:.25));taille()}n=lent=0}}avance(Math.min(.05,dt/1000));image();requestAnimationFrame(b)};requestAnimationFrame(b);
+    moi=retrouve(d);if(moi)charge(moi);else accueil();addEventListener('resize',()=>{taille();debut?cadreAccueil():cadre(0,true)});avance(.001);image();
+    self.essai={A,fondu,entre,rentre,creer,jette,commence,ou:()=>ou,taille,MIME,ICONE,DESSIN,avance,image,art,arrive,passe,arr:()=>arr,REVEIL,vise,scene,camera,W,va,f,agir,LX,combine,choisir:i=>{choisi=i;montreSac()},ecran,U,cam,TABLEAUX,chemin,rendu,terre,sol,eveil,vifs,NOMS,dispo,charge,F,choisit,pense,RECETTES,P,signe,voie,suite:()=>jeuSuite,manque,DU,etat:()=>({sac,pris,fait,occupe,mode,moi,joueurs}),accueil,nouveau,LIEUX,bat,vogue,baie,mer:()=>enMer,accord:()=>accord,verre,amb:()=>amb,ac:()=>ac,sonne};
+    let a=performance.now(),lent=0,n=0,la=debut;const b=T0=>{if(self.essaiFige)return;requestAnimationFrame(b);const dt=T0-a,calme=debut&&!anims.size;if(calme&&dt<29)return; // à l'accueil, trente images par seconde suffisent tant que rien ne se déplace
+      a=T0;if(la!==debut){la=debut;n=lent=0}
+      // l'appareil ne suit pas : on peint un peu moins fin
+      if(dt<200){lent+=dt;if(++n===(debut?25:50)){const m=lent/n,q=debut?dprA:dpr;if(m>(calme?44:18.5)&&q>1){const v=Math.max(1,q-(m>(calme?60:26)?.5:.25));if(debut)dprA=v;else dpr=v;taille();if(debut)cadreAccueil()}n=lent=0}}
+      avance(Math.min(.05,dt/1000));image()};requestAnimationFrame(b);
   }catch(e){$('accueil').className='';$('etat').textContent="L'île n'a pas pu s'afficher : ce navigateur ne gère peut-être pas la 3D (WebGL 2).";console.error(e)}}
 const hot=self.claude?.hot;if(hot?.ready)hot.ready(demarre);else demarre(hot?.data);

@@ -177,7 +177,7 @@ export function fille(type='voyage'){
   }
   const main=new T.Group();corps.add(main);
   ombre(g);tete.traverse(o=>o.receiveShadow=false); // les cheveux n'assombrissent pas le visage
-  g.scale.setScalar(1.22);
+  const TAILLE=1.22;g.scale.setScalar(TAILLE);
   // Cachée par le décor, elle reste devinée : une ombre transparente (hachurée tant que rien n'est peint).
   // Le décor est dessiné d'abord, puis l'ombre là où il passe devant, puis l'héroïne.
   const om=new T.MeshBasicMaterial({color:'#2b1c4a',depthFunc:T.GreaterDepth,depthWrite:false,blending:T.CustomBlending,blendSrc:T.ConstantAlphaFactor,blendDst:T.OneMinusConstantAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,blendAlpha:.62,
@@ -274,9 +274,10 @@ export function fille(type='voyage'){
   let ph=0,cl=2,non=0,t=0,vx=0,px=0,vy=0,py=0,capA=null,ty=0;const rx0=souple.map(([o])=>o.rotation.x);
   // couleurs trouvées en chemin : elles tachent l'étoffe et chargent le pinceau
   const peins=l=>{peint?.refaire(l);pointe?.material.color.set(l[l.length-1]||'#fff1dc')};
-  return{g,main,face,peins,bottes,MIMES,essai:{bras:[bg,bd],crane},
+  return{g,main,face,peins,bottes,MIMES,TAILLE,devinee(o){om.visible=o}, // devinee : la montrer en ombre derrière le décor
+    essai:{bras:[bg,bd],crane},
     non(){non=1},
-    mime(n,retard=0){mi=MIMES[n]||MIMES.doute;miT=-retard},
+    mime(n,retard=0){mi=n&&(MIMES[n]||MIMES.doute);miT=-retard},
     get joue(){return miK}, // 0-1 : elle est en train de mimer
     // e : marche (0-1), monte, geste (0-1), joie (0-1), regard (angle vers l'objet qui compte),
     //     assise (1 : assise dans le sable, 0 : debout), frotte (0-1 : elle se frotte un œil), humeur (visage imposé)

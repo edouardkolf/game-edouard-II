@@ -20,8 +20,8 @@ export function peintre(rendu,camera){
   A.depthTexture=new T.DepthTexture(4,4,T.UnsignedInt248Type);A.depthTexture.format=T.DepthStencilFormat;
   const cam=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2)),sc=new T.Scene();quad.frustumCulled=false;sc.add(quad);
   const flou=new T.ShaderMaterial({depthTest:false,uniforms:{t:{value:null},d:{value:new T.Vector2()}},vertexShader:PLEIN,fragmentShader:`varying vec2 u;uniform sampler2D t;uniform vec2 d;void main(){vec4 c=texture2D(t,u)*.227;c+=(texture2D(t,u+d*1.38)+texture2D(t,u-d*1.38))*.316;c+=(texture2D(t,u+d*3.23)+texture2D(t,u-d*3.23))*.0703;gl_FragColor=c;}`});
-  const pate=new T.ShaderMaterial({depthTest:false,uniforms:{tC:{value:A.texture},tB:{value:B.texture},tD:{value:A.depthTexture},tN:{value:bruits()},R:{value:new T.Vector2()},pp:{value:new T.Vector2()},bas:{value:96},k:{value:1},zl:{value:38},glisse:{value:new T.Vector2()},ouvre:{value:1},voile:{value:0},sans:{value:0},oeil:{value:new T.Matrix3()},marge:{value:0}},vertexShader:PLEIN,fragmentShader:`
-    precision highp float;varying vec2 u;uniform sampler2D tC,tB,tD,tN;uniform vec2 R,pp,glisse;uniform float bas,k,zl,ouvre,voile,sans,marge;uniform mat3 oeil;
+  const pate=new T.ShaderMaterial({depthTest:false,uniforms:{tC:{value:A.texture},tB:{value:B.texture},tD:{value:A.depthTexture},tN:{value:bruits()},R:{value:new T.Vector2()},pp:{value:new T.Vector2()},bas:{value:96},k:{value:1},zl:{value:38},glisse:{value:new T.Vector2()},ouvre:{value:1},voile:{value:0},sans:{value:0},oeil:{value:new T.Matrix3()},marge:{value:0},net:{value:0}},vertexShader:PLEIN,fragmentShader:`
+    precision highp float;varying vec2 u;uniform sampler2D tC,tB,tD,tN;uniform vec2 R,pp,glisse;uniform float bas,k,zl,ouvre,voile,sans,marge,net;uniform mat3 oeil;
     vec3 enS(vec3 c){c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
     float prof(vec2 q){float z=texture2D(tD,q).r*2.-1.;return 2.*pp.x*pp.y/(pp.y+pp.x-z*(pp.y-pp.x));}
     vec3 lit(vec2 q){return enS(texture2D(tC,q).rgb);}
@@ -35,6 +35,7 @@ export function peintre(rendu,camera){
       vec2 q=u+((n1.ba-.5)*3.4+(n2.ab-.5)*1.8)*px;     // la main tremble un peu
       vec4 c0=texture2D(tC,q);vec3 c=enS(c0.rgb);
       float vo=smoothstep(0.,.5,voile);vec2 dbl=vec2(.05,.008)*voile;
+      if(net>0.){vo*=smoothstep(net,net*1.3,prof(u));dbl=vec2(0.);} // à l'accueil, la toile tenue devant nous reste nette, tout le reste fond
       vec4 b0=voile>0.?(texture2D(tB,q+dbl)+texture2D(tB,q-dbl))*.5:texture2D(tB,q);vec3 b=enS(b0.rgb); // mal réveillé, on voit double
       float vie=clamp(mix(c0.a,b0.a,max(.5,vo)),0.,1.);
       vie=max(vie,.86*smoothstep(.93,1.,c0.a)*(1.-vo)); // ce qui a toujours ses couleurs les garde même tout petit, au milieu du crayon
@@ -89,8 +90,8 @@ export function peintre(rendu,camera){
     taille(w,h,dpr,bas,k){A.setSize(w*dpr,h*dpr);const a=Math.max(2,w/3/k|0),b=Math.max(2,h/3/k|0);B.setSize(a,b);C.setSize(a,b);pate.uniforms.R.value.set(w,h);pate.uniforms.bas.value=bas/k;pate.uniforms.k.value=k},
     portee(z){pate.uniforms.zl.value=z},
     glisse(x,y){pate.uniforms.glisse.value.set(x,y)},
-    // le regard de l'héroïne : ouverture des yeux, flou du réveil, couleurs perdues côté île (null : la vue normale)
-    regard(e){const U=pate.uniforms;U.ouvre.value=e?e.ouvre:1;U.voile.value=e?e.voile:0;U.sans.value=e?e.sans:0;U.marge.value=e?e.marge??200:0;
+    // le regard de l'héroïne : ouverture des yeux, flou du réveil (à partir de net mètres), couleurs perdues côté île (null : la vue normale)
+    regard(e){const U=pate.uniforms;U.ouvre.value=e?e.ouvre:1;U.voile.value=e?e.voile:0;U.sans.value=e?e.sans:0;U.net.value=e?.net||0;U.marge.value=e?e.marge??200:0;
       if(e?.sans){const m=camera.matrixWorld.elements,h=Math.tan(camera.fov*Math.PI/360),l=h*camera.aspect;U.oeil.value.set(m[0]*l,m[4]*h,-m[8],m[1]*l,m[5]*h,-m[9],m[2]*l,m[6]*h,-m[10])}},
     peindre(scene){
       rendu.setRenderTarget(A);rendu.clear();rendu.render(scene,camera);
