@@ -1,6 +1,7 @@
 // L'héroïne et ses mimiques. Trois versions de la peintre sur le même squelette.
 // Vue de haut et de loin : grosse tête un peu levée, visage dégagé, une forme forte par version.
 import * as T from './lib/three.module.min.js';
+import {FORMES} from './objets.js';
 import {mat,fond,boule,cyl,tube,ombre,lisse} from './monde.js';
 const V={vc:1},S=Math.sin,C=Math.cos;
 
@@ -180,6 +181,9 @@ export function fille(type='voyage'){
     cherche:t=>[-.2,-.7,-2.25,-.45,-.05,.16*S(t*2.2),0,'surprise'],                                  // main en visière, regarde partout
     attrape:t=>[-1.75,-.05,-1.95-.25*S(t*8),.05,-.15,0,.15,'effort'],                                 // tend les bras, trop court
     haut:t=>[-2.9,-.2,-2.9+.25*S(t*8),.2,-.55,0,.9,'surprise'],                                       // saute vers le haut
+    tourne:t=>[-.3,-.3,-1.3+.75*C(t*6),.15+.5*S(t*6),.05,.08*S(t*6),0,'effort'],                       // tourne une manivelle
+    tape:t=>[-1.1,.35,-1.6-1.0*Math.abs(S(t*5)),-.1,.22,-.06,0,'effort'],                             // donne des coups de marteau
+    danse:t=>[-1.6,-.9-.4*S(t*8),-1.6,.9-.4*S(t*8),-.05,.24*S(t*8),.5,'joie'],                       // danse en écoutant
     doute:t=>[-.5,-1.15-.15*S(t*6),-.5,1.15+.15*S(t*6),.05,.16*S(t*3),0,'non']};                                                   // hausse les épaules
   let mi=null,miT=0,miK=0;
   let ph=0,cl=2,non=0,t=0,vx=0,px=0,capA=null,ty=0;const rx0=souple.map(([o])=>o.rotation.x);
@@ -214,7 +218,7 @@ export function objet(id){
     corde:[[new T.TorusGeometry(.24,.05,7,22),'#fff0cf',[0,0,0],[1.57,0,0]],[new T.TorusGeometry(.22,.05,7,22),'#e9cf9c',[.02,.08,.01],[1.5,.1,0]],[new T.TorusGeometry(.24,.05,7,22),'#fff0cf',[-.01,.16,0],[1.62,0,0]]],
     canne:[[tube([[0,-.2,0],[.02,.7,.1],[0,1.5,.4]],.045,12,7),'#8a5a3c'],[tube([[0,1.5,.4],[0,.9,.75],[0,.35,.8]],.018,8,5),'#fff0cf']],
     seau:[[cyl(.25,.19,.36,18),'#3f7fb5',[0,.18,0]],[cyl(.262,.262,.05,18),'#fff4e2',[0,.35,0]],[cyl(.215,.215,.02,18),'#23405c',[0,.372,0]],[new T.TorusGeometry(.24,.018,6,18,Math.PI),'#fff4e2',[0,.36,0],[.4,0,0]]]};
-  Object.assign(l,{
+  Object.assign(l,FORMES,{
     graine:[[boule(.17,14,10),'#a8623c',[0,.1,0],[0,0,.3],[.8,1.15,.7]],[boule(.06,8,6),'#fff0cf',[.03,.24,.05]]],
     drap:[[new T.BoxGeometry(1.15,.85,.05,6,1,1),'#8fc9e8',[0,0,0]],[new T.BoxGeometry(1.15,.12,.06),'#fff4e2',[0,-.26,0]],[boule(.05,6,5),'#e8604c',[-.45,.42,0]],[boule(.05,6,5),'#e8604c',[.45,.42,0]]],
     farine:[[boule(.27,16,10),'#f4e3c4',[0,.24,0],[0,0,0],[1,1.05,.85]],[boule(.13,10,8),'#f4e3c4',[0,.52,0],[0,0,0],[1.2,.6,1]],[new T.TorusGeometry(.10,.03,6,14),'#e8604c',[0,.46,0],[1.57,0,0]]],

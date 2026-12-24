@@ -66,12 +66,17 @@ const loinChemin=(x,z)=>G.chemin[Math.round((z-G.z0)/G.p)*G.nx+Math.round((x-G.x
 const rive=x=>{let z=95;while(sol(x,z)<.02)z-=.1;return z};
 export const RIVE=rive(3);
 export const LIEUX={depart:[0,rive(0)-4.4],barque:[-2.6,rive(-2.6)-1.9],baton:[-2.9,rive(-2.9)-5.4],etoileMer:[2.5,rive(2.5)-3.3],vagues:[.4,rive(.4)+.7],corde:[22.6,22.6],seau:[1.4,rive(1.4)+1.4],source:CASCADE,pousse:TIGE,phare:[5,-74],moulin:[58.5,17],moulin2:[69.5,24.4],moulin3:[50,9.8],puits:[27,16.5],cercle:[-46.4,-34.2],
-  fleur:[33,46.5],linge:[19.5,25.5],four:[35,25],canard:[-8,30.6],coquille:[-42,59.5],creux:[-59.5,1],clairiere:[-59.3,4.6],lanterne:[1.2,17],nid:[9.5,-19],pres:[10,-16.4],vase:[52,-35]};
+  fleur:[33,46.5],linge:[19.5,25.5],four:[35,25],canard:[-8,30.6],coquille:[-42,59.5],creux:[-59.5,1],clairiere:[-59.3,4.6],lanterne:[1.2,17],
+  terriers:[-14,rive(-14)-6],ligne:[12,rive(12)-4.5],horloge:[13,23.5],atelier:[33,31.5],pot:[16.5,28.5],bocal:[36.4,33.2],
+  ble1:[44,57],ble2:[29,58],ble3:[41.5,45],foin:[46.5,50.5],ruche:[37,62.5],epouvantail:[25.5,51.5],
+  engrenages:[52,21.5],presse:[63.5,12],manivelle:[56,28],nenuphars:[-17,(()=>{let z=22;while(sol(-17,z)<.14)z+=.1;return z})()],ecluse:[-26,27.5],roseau:[1.5,28.5],
+  bois:[-37,63],bernard:[-49.5,54],cadran:[-36.5,-32],echo:[-55.5,-27],resine:[-46.5,8],roue:[-6.5,-32.5],nid:[9.5,-19],pres:[10,-16.4],vase:[52,-35]};
 
 // ---- matières : deux tons à bord net, et la « vie » qui se répand ------------
 export const U={temps:{value:0},zones:{value:Object.values(TABLEAUX).map(([x,z,r])=>new T.Vector3(x,z,1/(r*r)))},vies:{value:new Float32Array(11)},soir:{value:0},loin:{value:new T.Vector2(45,110)},brume:{value:new T.Color('#d9f0e4')},carte:{value:CARTE}};
 const rampe=(()=>{const n=64,a=new Uint8Array(n);for(let i=0;i<n;i++)a[i]=255*lisse(.53,.57,i/(n-1));const t=new T.DataTexture(a,n,1,T.RedFormat);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t})();
 export const NOMS=Object.keys(TABLEAUX);
+const PEINT={value:1};export const marque=()=>PEINT; // tout ce qui sert aux énigmes reste en couleur, même quand le lieu dort
 export const eveil=(n,v)=>{U.vies.value[NOMS.indexOf(n)]=v}; // jusqu'où la couleur s'est répandue dans ce lieu
 // chaque point de l'île appartient au lieu le plus proche ; la couleur y part du centre
 const VIVANT=`uniform vec3 uZ[11];uniform float uV[11];
@@ -88,7 +93,7 @@ export function mat(couleur,o={}){
   const m=new T.MeshToonMaterial({color:couleur,gradientMap:rampe,vertexColors:!!o.vc,side:o.double?T.DoubleSide:T.FrontSide,emissive:o.lueur||0});
   if(o.map){m.map=o.map;m.alphaTest=.5}
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uT:U.temps,uZ:U.zones,uV:U.vies,uSoir:U.soir,uLoin:U.loin,uBrume:U.brume,uCarte:U.carte});
+    Object.assign(s.uniforms,{uT:U.temps,uZ:U.zones,uV:U.vies,uSoir:U.soir,uLoin:U.loin,uBrume:U.brume,uCarte:U.carte,uP:o.marque||{value:0}});
     s.vertexShader=GLSL+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       mat4 mm=modelMatrix;
       #ifdef USE_INSTANCING
@@ -99,8 +104,8 @@ export function mat(couleur,o={}){
       ${o.vent?`{float hh=max(0.,position.y);float a=sin(uT*1.7+pied.x*.9+pied.y*.6)+.4*sin(uT*3.9+pied.x*2.);transformed.x+=vL*a*hh*hh*${o.vent.toFixed(3)};}`:''}
       ${o.flotte?`transformed.y+=vL*(${o.flotte===2?'.45+':''}.28*sin(uT*.6+pied.x));`:''}
       vM=(mm*vec4(transformed,1.)).xyz;`);
-    s.fragmentShader=GLSL+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-      float lv=${o.pied?'vL':'vivant(vM.xz+vec2(.35,-.5)*max(0.,vM.y-.8)*sin(vM.y*2.1+vM.x*1.3+1.))'};
+    s.fragmentShader='uniform float uP;'+GLSL+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float lv=${o.pied?'vL':'vivant(vM.xz+vec2(.35,-.5)*max(0.,vM.y-.8)*sin(vM.y*2.1+vM.x*1.3+1.))'};${o.marque?'lv=max(lv,uP);':''}
       ${o.sol?SOL:''}
 `)
       .replace('#include <normal_fragment_begin>',o.brin?'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;':'#include <normal_fragment_begin>')
@@ -109,7 +114,7 @@ export function mat(couleur,o={}){
       gl_FragColor.rgb=mix(gl_FragColor.rgb,uBrume,min(.86,bru*.80+(1.-lv)*smoothstep(uLoin.x*.8,uLoin.x*1.15,vViewPosition.z)*.62)); // au loin : un lavis pâle tant que rien n'est peint
       gl_FragColor.a=${o.vie||o.sol?'lv':'1.'};`);
   };
-  m.customProgramCacheKey=()=>JSON.stringify([o.vie,o.vent,o.pousse,o.pied,o.sol,!!o.map,o.flotte,o.brin]);
+  m.customProgramCacheKey=()=>JSON.stringify([o.vie,o.vent,o.pousse,o.pied,o.sol,!!o.map,o.flotte,o.brin,!!o.marque]);
   return m;
 }
 const SOL=`
@@ -228,7 +233,8 @@ export function monde(scene){
   const semer=(g,m,l,y=0,portee=true,vue=92)=>{const c={};for(const o of l)(c[Math.floor(o[0]/16)+','+Math.floor(o[1]/16)]??=[]).push(o);
     for(const k in c){const q=c[k],o=new T.InstancedMesh(g,m,q.length);let x=0,z=0;q.forEach((e,i)=>{x+=e[0]/q.length;z+=e[1]/q.length;o.setMatrixAt(i,M4([e[0],(e[4]??sol(e[0],e[1]))+y,e[1]],[e[5]||0,e[3],e[6]||0],e[7]?[e[2],e[2]*e[7],e[2]]:e[2]))});o.computeBoundingSphere();o.boundingSphere.radius+=1;o.castShadow=portee;o.receiveShadow=true;scene.add(o);blocs.push([o,x,z,vue])}};
   W.tri=(x,z,k)=>{for(const[o,a,b,v]of blocs)o.visible=v<50?k<1.5&&Math.hypot(a-x,b-z)<v:Math.hypot(a-x,b-z)<v*k};
-  const libre=(x,z,m=1)=>Object.values(LIEUX).every(([a,b])=>Math.hypot(a-x,b-z)>m);
+  const LARGE={terriers:2.6,ruche:2.6,echo:2.4,engrenages:1.8,horloge:1,atelier:1,ecluse:1.8,foin:.6,resine:.8,roue:.8}; // place à laisser autour des grandes énigmes
+  const libre=(x,z,m=1)=>Object.entries(LIEUX).every(([n,[a,b]])=>Math.hypot(a-x,b-z)>m+(LARGE[n]||0));
   const terre=(x,z,p=.55)=>sol(x,z)>.55&&pente(x,z)<p&&!surPont(x,z)&&PONTS.every(q=>Math.hypot(q[0]-x,q[1]-z)>4.2);
   const cap=(x,z)=>sol(x,z)>5;
   const maisons=[[18.2,14.8,.5,1.15,'#fff0d8','#e8604c'],[26.2,15.6,-.6,1.05,'#ffe1c4','#3f8fae'],[17.6,8.8,.75,1.0,'#f7e6f0','#8a6fc0'],[26.4,8.6,-.55,1.25,'#fff0d8','#e09a3a'],[21.6,6.2,.05,.95,'#e6f0e4','#d9566b'],[13.4,12.0,.6,.95,'#ffe9cf','#4f9a6a'],[31.2,11.4,-.7,1.1,'#fbeee0','#e8604c'],[15.4,2.8,.3,1.05,'#ffe1c4','#3f8fae'],[29.0,3.0,-.35,.9,'#f7e6f0','#e09a3a']].map(([x,z,...q])=>[x*E,z*E,...q]);
@@ -282,7 +288,7 @@ export function monde(scene){
   const fs=sema(1.2,(x,z,q)=>pre(x,z)&&foret(x,z)<.6&&q<.24+.3*lisse(-.1,.4,bruit(x*.4+3,z*.4)),1,1.8);
   [['#ff6f61','#ffd95a'],['#fff6e6','#ffb92e'],['#b978ff','#ffe27a']].forEach(([c,k],n)=>semer(FL(c,k),mat('#fff',{vc:1,pousse:0,vent:.4,pied:1}),fs.filter((_,i)=>i%3===n),0,false,38));
   // nénuphars sur le lac
-  {const l=[];for(let i=0;i<320&&l.length<64;i++){const x=-28+31*r(),z=4+24*r();if(sol(x,z)<-.55&&l.every(o=>Math.hypot(o[0]-x,o[1]-z)>1.05))l.push([x,z,.6+.6*r(),r()*6.3,.05])}
+  {const l=[];for(let i=0;i<320&&l.length<64;i++){const x=-28+31*r(),z=4+24*r();if(sol(x,z)<-.55&&!(Math.abs(x-LIEUX.nenuphars[0])<3.6&&z>LIEUX.nenuphars[1]-13)&&l.every(o=>Math.hypot(o[0]-x,o[1]-z)>1.05))l.push([x,z,.6+.6*r(),r()*6.3,.05])}
    semer(new T.CircleGeometry(.5,20,.3,5.7).rotateX(-Math.PI/2),mat('#4fa85a',{pied:1,vie:1}),l,0,false);semer(fond([...[0,1,2,3,4,5].map(i=>[boule(.13,8,6),i%2?'#ffb6cc':'#fff0f4',[.13*cos(i*1.05),.12,.13*sin(i*1.05)],[0,-i*1.05,.7],[1.2,.45,.7]]),[boule(.07,8,6),'#ffd95a',[0,.14,0]]]),mat('#fff',{vc:1,pied:1,vie:1}),l.filter((_,i)=>i%2),0,false)}
 
   // ponts de bois
@@ -298,21 +304,21 @@ export function monde(scene){
       [new T.BoxGeometry(.36,.4,.06),'#5b7f9c',[.42,.95,.90]],[new T.BoxGeometry(.44,.07,.12),'#fff4e2',[.42,.72,.92]],[new T.BoxGeometry(.04,.4,.08),'#fff4e2',[.42,.95,.91]],[boule(.17,12,8),'#5b7f9c',[0,2.02,.73],[-.6,0,0],[1,1,.3]],
       [boule(.10,8,6),'#ff7d6b',[.30,.82,.99]],[boule(.10,8,6),'#ffd95a',[.44,.83,1.0]],[boule(.09,8,6),'#ff7d6b',[.57,.82,.99]]]),mat('#fff',{vc:1,vie:1}),[x,sol(x,z)-.08,z],[0,a,0],k*1.12));W.obstacles.push([x,z,1.28*k])}
   // le puits, au milieu
-  {const[x,z]=LIEUX.puits;scene.add(pose(fond([[cyl(.55,.6,.6,18),'#c98a78',[0,.28,0]],[new T.TorusGeometry(.54,.08,8,22),'#e0b0a0',[0,.6,0],[1.57,0,0]],[cyl(.46,.46,.02,18),'#2f6f92',[0,.5,0]],[cyl(.05,.05,1.3,8),'#8a5a3c',[-.5,1.0,0]],[cyl(.05,.05,1.3,8),'#8a5a3c',[.5,1.0,0]],[cyl(.045,.045,1.1,8),'#8a5a3c',[0,1.35,0],[0,0,1.57]],[new T.CylinderGeometry(.06,.72,.5,4,1),'#e8604c',[0,1.85,0],[0,.785,0],[1.15,1,.85]]]),mat('#fff',{vc:1,vie:1}),[x,sol(x,z)-.04,z],[0,.25,0]));W.obstacles.push([x,z,.62])}
+  {const[x,z]=LIEUX.puits;scene.add(W.puits=pose(fond([[cyl(.55,.6,.6,18),'#c98a78',[0,.28,0]],[new T.TorusGeometry(.54,.08,8,22),'#e0b0a0',[0,.6,0],[1.57,0,0]],[cyl(.46,.46,.02,18),'#2f6f92',[0,.5,0]],[cyl(.05,.05,1.3,8),'#8a5a3c',[-.5,1.0,0]],[cyl(.05,.05,1.3,8),'#8a5a3c',[.5,1.0,0]],[cyl(.045,.045,1.1,8),'#8a5a3c',[0,1.35,0],[0,0,1.57]],[new T.CylinderGeometry(.06,.72,.5,4,1),'#e8604c',[0,1.85,0],[0,.785,0],[1.15,1,.85]]]),mat('#fff',{vc:1,vie:1,marque:marque()}),[x,sol(x,z)-.04,z],[0,.25,0]));W.obstacles.push([x,z,.62])}
 
   // le moulin sur la colline
-  const ailes=[];W.moulin=a=>ailes.forEach((o,i)=>o.rotation.z=a*(1-.2*i)+i+.35);
-  for(const[x,z]of moulins){const g=new T.Group();g.scale.setScalar(1.25);g.position.set(x,sol(x,z)-.1,z);const m=mat('#fff',{vc:1,vie:1});
+  const ailes=[];W.moulins=[];W.moulin=a=>ailes.forEach((o,i)=>o.rotation.z=a*(1-.2*i)+i+.35);
+  for(const[x,z]of moulins){const g=new T.Group();g.scale.setScalar(1.25);g.position.set(x,sol(x,z)-.1,z);const m=mat('#fff',{vc:1,vie:1,marque:marque()});
    g.add(pose(fond([[cyl(.85,1.25,2.9,20),'#fff0d8',[0,1.4,0]],[cyl(1.28,1.34,.25,20),'#c98a78',[0,.1,0]],[cyl(.05,1.0,1.1,20),'#3f8fae',[0,3.35,0]],[cyl(.28,.28,.8,16),'#7a4a35',[0,.5,1.13],[-.13,0,0],[1,1,.25]],[boule(.28,14,8),'#7a4a35',[0,.9,1.09],[0,0,0],[1,.9,.25]],[boule(.18,12,8),'#5b7f9c',[0,2.0,.98],[0,0,0],[1,1.2,.3]],[cyl(.08,.08,.7,8),'#8a5a3c',[0,2.75,.95],[1.57,0,0]]]),m));
    const L=[[boule(.15,10,8),'#e8604c']];for(let i=0;i<4;i++){const a=i*1.571,c=cos(a),s=sin(a),R=[0,0,a];const toile=[new T.BoxGeometry(1.55,.44,.03),'#fff4e2',[1.3*c-.24*s,1.3*s+.24*c,.02],R];L.push([new T.BoxGeometry(2.1,.08,.06),'#8a5a3c',[1.05*c,1.05*s,0],R]);if(ailes.length||i!==3)L.push(toile);else W.toile=ombre(new T.Mesh(fond([toile]),mat('#8fc9e8',{pied:1}))); // au premier moulin, une aile a perdu sa toile
     for(let k=0;k<3;k++)L.push([new T.BoxGeometry(.05,.46,.05),'#c98d5c',[(.75+.5*k)*c-.24*s,(.75+.5*k)*s+.24*c,.03],R])}
-   const ai=pose(fond(L),mat('#fff',{vc:1,vie:1,pied:1}),[0,2.75,1.3]);ai.matrixAutoUpdate=true;if(!ailes.length)ai.add(W.toile);g.add(ai);ailes.push(ai);scene.add(g);W.obstacles.push([x,z,1.75])}
+   const ai=pose(fond(L),mat('#fff',{vc:1,vie:1,pied:1,marque:marque()}),[0,2.75,1.3]);ai.matrixAutoUpdate=true;if(!ailes.length)ai.add(W.toile);g.add(ai);ailes.push(ai);W.moulins.push(g);scene.add(g);W.obstacles.push([x,z,1.75])}
 
   // le cercle de pierres
   {const[x,z]=LIEUX.cercle,l=[];for(let i=0;i<9;i++){const a=.5+i*.66;if(Math.abs(a-1.57)<.4)continue;l.push([x+4.9*cos(a),z+4.4*sin(a),.60+.12*r(),a,undefined,.07*sin(i*5),.09*sin(i*3),2.9+.7*sin(i*2.3)])}
    semer(ca,mat('#a58fb0',{vie:1,pied:1,flotte:2}),l,1.0);bloque(l,1);
    const q=sema(5.2,(X,Z,k)=>lande(X,Z)>.42&&Math.hypot(X-x,Z-z)>7.5&&loinChemin(X,Z)>1.5&&terre(X,Z)&&k<.55,.3,.6).map((o,i)=>[...o,undefined,.1*sin(i*5),.12*sin(i*3),2.2+1.3*sin(i*2.3)]);semer(ca,mat('#a58fb0',{vie:1,pied:1}),q,.5);bloque(q,1);
-   scene.add(pose(fond([[cyl(1.0,1.1,.26,24),'#b9a0c4',[0,.1,0]],[new T.TorusGeometry(.62,.045,6,30),'#ffd95a',[0,.24,0],[1.57,0,0]],[new T.TorusGeometry(.30,.045,6,24),'#ffd95a',[0,.24,0],[1.57,0,0]],[boule(.1,10,6),'#ffd95a',[0,.24,0]]]),mat('#fff',{vc:1,vie:1}),[x,sol(x,z),z]));W.obstacles.push([x,z,1.15])}
+   scene.add(W.autel=pose(fond([[cyl(1.0,1.1,.26,24),'#b9a0c4',[0,.1,0]],[new T.TorusGeometry(.62,.045,6,30),'#ffd95a',[0,.24,0],[1.57,0,0]],[new T.TorusGeometry(.30,.045,6,24),'#ffd95a',[0,.24,0],[1.57,0,0]],[boule(.1,10,6),'#ffd95a',[0,.24,0]]]),mat('#fff',{vc:1,vie:1,marque:marque()}),[x,sol(x,z),z]));W.obstacles.push([x,z,1.15])}
 
   // rochers flottants, avec leur arbre et leurs racines
   {const f=[[36,-32,1.9,.4,7.4],[46,-34,2.3,2,9.4],[51,-24,1.6,1,6.6],[34,-20,1.3,4,6.2],[43,-17,1.0,3,5.4],[56,-32,1.2,5,8.2],[29,-30,1.0,2,8.6],[40,-41,1.5,.8,10.6],[-13,10,1.5,1.2,6.6],[-27,-40,1.4,2,8.4],[-52,-28,1.2,3,7.4],[-3,-8,1.1,.3,6.6]].map(([x,z,...q])=>[x*E,z*E,...q]);
@@ -344,7 +350,7 @@ export function monde(scene){
    const fm=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{k:{value:0}},vertexShader:`varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec2 u;uniform float k;void main(){gl_FragColor=vec4(1.,.78,.42,k*.34*pow(u.y,1.6));}`});
    const feux=new T.Group();feux.position.y=5.25;for(const s of[1,-1]){const c=new T.Mesh(new T.ConeGeometry(2.3,20,24,1,true).translate(0,-10,0).rotateZ(s*Math.PI/2),fm);c.renderOrder=5;feux.add(c)}ph.add(feux);
    const halo=new T.Mesh(new T.PlaneGeometry(7,7),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:fm.uniforms,vertexShader:`varying vec2 u;void main(){u=uv-.5;vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.);c.xy+=position.xy;c.z+=1.2;gl_Position=projectionMatrix*c;}`,fragmentShader:`varying vec2 u;uniform float k;void main(){float d=max(0.,1.-length(u)*2.);gl_FragColor=vec4(1.,.75,.4,k*.75*d*d*d);}`}));halo.position.y=5.25;ph.add(halo);
-   const a0=new T.Color('#6f97a8'),a1=new T.Color('#fff2b8');W.feu=k=>{fm.uniforms.k.value=k;vm.color.lerpColors(a0,a1,k);feux.visible=halo.visible=k>0};W.feu(0);W.tourneFeux=a=>feux.rotation.y=a;scene.add(ph)}
+   const a0=new T.Color('#6f97a8'),a1=new T.Color('#fff2b8');W.feu=k=>{fm.uniforms.k.value=k;vm.color.lerpColors(a0,a1,k);feux.visible=halo.visible=k>0};W.feu(0);W.tourneFeux=a=>feux.rotation.y=a;scene.add(ph);W.phare=ph}
 
 
   // l'île suivante, au loin, qui sort de la brume à la fin
@@ -357,7 +363,7 @@ export function monde(scene){
    const a=new T.Color('#ffffff'),b=new T.Color('#ff9fa0');W.teinteNuages=k=>m.color.lerpColors(a,b,k)}
 
   // une petite barque échouée, pour raconter l'arrivée
-  {const P=[];for(let i=0;i<=10;i++){const t=i/10*2-1;P.push(t)}const g=new T.SphereGeometry(1,20,10,0,Math.PI*2,Math.PI/2,Math.PI/2);const b=new T.Group();b.add(pose(g,mat('#3b8f9e',{double:1}),[0,.5,0],[0,0,0],[1.15,.52,.5]),pose(new T.TorusGeometry(1,.05,6,32),mat('#fff4e2'),[0,.5,0],[Math.PI/2,0,0],[1.15,.5,1]),pose(new T.BoxGeometry(.28,.05,.9),mat('#b57a4c'),[.1,.42,0]));{const[x,z]=LIEUX.barque;b.position.set(x,sol(x,z)+.10,z)};b.rotation.set(.16,.75,.06);scene.add(b)}
+  {const P=[];for(let i=0;i<=10;i++){const t=i/10*2-1;P.push(t)}const g=new T.SphereGeometry(1,20,10,0,Math.PI*2,Math.PI/2,Math.PI/2);const b=new T.Group();b.add(pose(g,mat('#3b8f9e',{double:1}),[0,.5,0],[0,0,0],[1.15,.52,.5]),pose(new T.TorusGeometry(1,.05,6,32),mat('#fff4e2'),[0,.5,0],[Math.PI/2,0,0],[1.15,.5,1]),pose(new T.BoxGeometry(.28,.05,.9),mat('#b57a4c'),[.1,.42,0]));{const[x,z]=LIEUX.barque;b.position.set(x,sol(x,z)+.10,z)};b.rotation.set(.16,.75,.06);scene.add(b);W.barque=b}
 
   for(const k of['pousse'])W.obstacles.push([...LIEUX[k],.35]);W.obstacles.push([...LIEUX.phare,2.1],[...LIEUX.barque,1.05]);
   return W;

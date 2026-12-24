@@ -1,13 +1,13 @@
 // Ce que chaque lieu attend (les objets des énigmes) et ce qui se met à y vivre une fois réveillé.
 import * as T from './lib/three.module.min.js';
-import {sol,LIEUX,TABLEAUX,mat,fond,boule,cyl,tube,ombre,pose,lisse,alea,U} from './monde.js';
+import {sol,LIEUX,TABLEAUX,mat,fond,boule,cyl,tube,ombre,pose,lisse,alea,marque,U} from './monde.js';
 
-const sin=Math.sin,cos=Math.cos,PI=Math.PI,peint=()=>mat('#fff',{vc:1,vie:1,pied:1});
+const sin=Math.sin,cos=Math.cos,PI=Math.PI,peint=()=>mat('#fff',{vc:1,vie:1,pied:1,marque:marque(cur)});let cur='';
 const elan=k=>k<=0?0:k>=1?1:1+2.2*(k-1)**3+1.2*(k-1)**2; // dépasse un peu, puis se pose
 
 export function lieux(scene,W){
-  const P={},bloc=(n,r)=>W.obstacles.push([...LIEUX[n],r]);
-  const groupe=(n,dy=0)=>{const[x,z]=LIEUX[n],g=new T.Group();g.position.set(x,sol(x,z)+dy,z);scene.add(g);return g};
+  const P={modeles:{}},bloc=(n,r)=>W.obstacles.push([...LIEUX[n],r]);
+  const groupe=(n,dy=0)=>{cur=n;const[x,z]=LIEUX[n],g=new T.Group();g.position.set(x,sol(x,z)+dy,z);scene.add(g);P.modeles[n]=g;return g};
   const piece=(l,g,m=peint())=>{const o=ombre(new T.Mesh(fond(l),m));g.add(o);return o};
 
   // plage : une étoile de mer desséchée, qui se remet à danser
@@ -33,12 +33,12 @@ export function lieux(scene,W){
 
   // lac : un canard endormi, qui repart nager
   {const g=groupe('canard',.02),corps=new T.Group(),tete=new T.Group();g.add(corps);corps.add(tete);tete.position.set(0,.55,.42);g.scale.setScalar(1.25);
-   piece([[boule(.5,18,12),'#fff4e2',[0,.38,0],[0,0,0],[.82,.72,1.15]],[boule(.3,12,8),'#e8dcd0',[.34,.42,-.06],[0,0,0],[.35,.75,1.2]],[boule(.3,12,8),'#e8dcd0',[-.34,.42,-.06],[0,0,0],[.35,.75,1.2]],[boule(.18,10,8),'#fff4e2',[0,.58,-.56],[-.7,0,0],[.8,.5,1.3]]],corps,mat('#fff',{vc:1,vie:1}));
-   piece([[boule(.28,16,12),'#3f9a72',[0,.3,.02]],[cyl(.17,.22,.34,12),'#3f9a72',[0,.06,0]],[cyl(.185,.2,.07,12),'#fff',[0,-.06,0]],[boule(.14,10,8),'#f2a33a',[0,.24,.3],[0,0,0],[.9,.42,1.2]]],tete,mat('#fff',{vc:1,vie:1}));
+   piece([[boule(.5,18,12),'#fff4e2',[0,.38,0],[0,0,0],[.82,.72,1.15]],[boule(.3,12,8),'#e8dcd0',[.34,.42,-.06],[0,0,0],[.35,.75,1.2]],[boule(.3,12,8),'#e8dcd0',[-.34,.42,-.06],[0,0,0],[.35,.75,1.2]],[boule(.18,10,8),'#fff4e2',[0,.58,-.56],[-.7,0,0],[.8,.5,1.3]]],corps,mat('#fff',{vc:1,vie:1,marque:marque(cur)}));
+   piece([[boule(.28,16,12),'#3f9a72',[0,.3,.02]],[cyl(.17,.22,.34,12),'#3f9a72',[0,.06,0]],[cyl(.185,.2,.07,12),'#fff',[0,-.06,0]],[boule(.14,10,8),'#f2a33a',[0,.24,.3],[0,0,0],[.9,.42,1.2]]],tete,mat('#fff',{vc:1,vie:1,marque:marque(cur)}));
    const oe=new T.Mesh(fond([[boule(.04,8,6),'#2e1a2a',[.2,.36,.18]],[boule(.04,8,6),'#2e1a2a',[-.2,.36,.18]]]),new T.MeshBasicMaterial({color:'#2e1a2a'}));tete.add(oe);
    const[x0,z0]=LIEUX.canard,y0=g.position.y;let part=0;
    P.canard=(k,dt=0)=>{const e=elan(k);tete.rotation.set(.75*(1-e),2.5*(1-e),0);tete.position.y=.42+.13*e;oe.scale.y=k>.3?1:.15;
-     if(k<1)part=0;else part+=dt;const s=Math.max(0,part-2),a=1.35-s*.09,l=lisse(0,7,s),x=x0+(-12.2+8.5*cos(a)-x0)*l,z=z0+(15.9+5.5*sin(a)-z0)*l,h=sol(x,z);
+     if(k<1)part=0;else part+=dt;const s=Math.max(0,part-2),a=1.35-s*.09,l=lisse(0,7,s),x=x0+(-5.5+6.5*cos(a)-x0)*l,z=z0+(15+5.5*sin(a)-z0)*l,h=sol(x,z);
      if(s>0&&dt>0){const c=Math.atan2(x-g.position.x,z-g.position.z);let d=c-g.rotation.y;d=Math.atan2(sin(d),cos(d));g.rotation.y+=d*Math.min(1,dt*2)}else if(!s)g.rotation.y=.5;
      g.position.set(x,s>0?Math.max(h,-.18)+.03*sin(U.temps.value*2):y0,z);corps.rotation.z=.05*sin(U.temps.value*2.2)*(s>0?1:0)}}
 
@@ -56,7 +56,7 @@ export function lieux(scene,W){
   {const g=groupe('creux',-.1);g.scale.setScalar(1.2);bloc('creux',1.0);
    piece([[tube([[0,0,0],[.06,1.2,0],[-.05,2.4,0],[.1,3.4,0]],.62,16,14),'#8a5236'],...[0,1.3,2.5,3.8,5].map(a=>[tube([[.35*cos(a),.5,.35*sin(a)],[.8*cos(a),.12,.8*sin(a)],[1.15*cos(a),-.05,1.15*sin(a)]],.17,8,7),'#7a4630']),[tube([[.2,2.6,0],[.9,3.1,.1],[1.3,3.7,.1]],.16,8,7),'#8a5236'],[boule(.44,16,12),'#38222c',[.02,1.55,.44],[0,0,0],[1,1.2,.5]],
      [boule(1.15,16,12),'#439334',[0,3.9,0]],[boule(.85,14,10),'#57ab3f',[1.2,3.9,.2]],[boule(.8,14,10),'#4fa33a',[-1.0,3.7,.2]],[boule(.75,14,10),'#6cc24d',[.3,4.7,.1]]],g);
-   const c=new T.Group();c.position.set(.02,1.38,.62);g.add(c);piece([[boule(.27,16,12),'#c98d5c',[0,.05,0],[0,0,0],[1,1.15,.7]],[boule(.13,12,8),'#fff0dc',[-.1,.17,.13],[0,0,0],[1,1,.4]],[boule(.13,12,8),'#fff0dc',[.1,.17,.13],[0,0,0],[1,1,.4]],[cyl(.0,.05,.09,6),'#f2a33a',[0,.09,.21],[2.6,0,0]],[cyl(0,.07,.16,6),'#a86f45',[-.17,.36,0],[0,0,.35]],[cyl(0,.07,.16,6),'#a86f45',[.17,.36,0],[0,0,-.35]]],c,mat('#fff',{vc:1,vie:1}));
+   const c=new T.Group();c.position.set(.02,1.38,.62);g.add(c);piece([[boule(.27,16,12),'#c98d5c',[0,.05,0],[0,0,0],[1,1.15,.7]],[boule(.13,12,8),'#fff0dc',[-.1,.17,.13],[0,0,0],[1,1,.4]],[boule(.13,12,8),'#fff0dc',[.1,.17,.13],[0,0,0],[1,1,.4]],[cyl(.0,.05,.09,6),'#f2a33a',[0,.09,.21],[2.6,0,0]],[cyl(0,.07,.16,6),'#a86f45',[-.17,.36,0],[0,0,.35]],[cyl(0,.07,.16,6),'#a86f45',[.17,.36,0],[0,0,-.35]]],c,mat('#fff',{vc:1,vie:1,marque:marque(cur)}));
    const y=new T.Mesh(fond([[boule(.06,10,8),'#fff',[-.1,.17,.18],[0,0,0],[1,1,.4]],[boule(.06,10,8),'#fff',[.1,.17,.18],[0,0,0],[1,1,.4]]]),new T.MeshBasicMaterial({color:'#2e1a2a'}));c.add(y);
    P.creux=k=>{const t=U.temps.value,cl=k>=1&&t%4.3<.14;y.scale.y=k>.4&&!cl?1:.12;y.position.y=k>.4&&!cl?0:.15;c.position.z=.50+.2*elan(k);c.rotation.z=k>=1?.22*sin(t*.7):0}}
 
