@@ -2,7 +2,11 @@
 
 « Peins-moi une île » : un point and click à l'aquarelle, prévu pour le téléphone, au doigt, sans texte à lire. Une petite peintre échoue sur une île dessinée au crayon ; chaque lieu dont elle résout les énigmes prend sa couleur et s'anime.
 
-## Essayer
+## Jouer
+
+https://edouardkolf.github.io/game-edouard-II/ : à ouvrir sur le téléphone, puis à installer (Android : « Installer l'application » ; iPhone, dans Safari : Partager, puis « Sur l'écran d'accueil »). Le jeu s'ouvre ensuite sans réseau.
+
+## Essayer ses changements
 
 ```sh
 cd jeu && python3 -m http.server
@@ -21,7 +25,7 @@ Puis ouvrir http://localhost:8000. Rien à compiler.
   - `lieux.js`, `decors.js`, `epreuves.js`, `objets.js` : le décor des énigmes, les habitants et les objets du sac.
   - `lib/` : Three.js 0.187.0, minifié.
 - `android/` : l'application Android. Le jeu entier est dedans, servi à un WebView ; elle ne demande aucune autorisation. `fabrique.sh` la fabrique et la signe. La clé de signature est dans les fichiers du projet Claude (`android/`), jamais dans le dépôt.
-- `web/` : la version à installer depuis une adresse web, sur iPhone, Android ou ordinateur. `node web/fabrique.mjs dossier/` ajoute au jeu une icône, le plein écran et une copie gardée sur l'appareil : il s'ouvre ensuite sans réseau. Elle n'est en ligne nulle part.
+- `web/` : la version à installer depuis une adresse web, sur iPhone, Android ou ordinateur. `node web/fabrique.mjs dossier/` ajoute au jeu une icône, le plein écran et une copie gardée sur l'appareil : il s'ouvre ensuite sans réseau. `.github/workflows/page.yml` la refait et la met en ligne à chaque changement de `main` ; un jeu déjà installé prend la nouvelle version à l'ouverture suivante.
 - `outils/enigmes.mjs` : le plan des 46 énigmes. `node outils/enigmes.mjs` vérifie qu'il n'y a pas d'impasse et estime la durée.
 
 ## Repères
