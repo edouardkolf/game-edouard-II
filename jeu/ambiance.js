@@ -129,7 +129,7 @@ export function ambiance(ac,sortie,{lieux,salee,douce,cascade,moulin}){
     for(let k=0;k<N;k++){s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=h;s.connect(g);s.start(t+k*tous)}
     s.onended=()=>{actifs.splice(actifs.indexOf(a),1);c.disconnect();e.disconnect()};libre[v]=t+(N-1)*tous+b.duration+entre(1.2,2.5);return true}
 
-  let attente=0,avant=0,prochaine=0,grosse=0,bourrasque=.4,cible=.4,tourne=0,chez=null,elan=0,mesure=0,seuil=.5;const agenda=[],vus={};
+  let attente=0,avant=0,prochaine=0,grosse=0,bourrasque=.4,cible=.4,tourne=0,chez=null,elan=0,mesure=0,seuil=.5,autour=0;const agenda=[],vus={};
   function suit(dt,o){
     travaille(o.ms??1.6);if((attente-=dt)>0)return;attente=.12;
     const t=ac.currentTime,pas=min(.5,t-avant);avant=t;if(!prets.rivage||!prets.souffle||!prets.ecume||pas<=0)return;
@@ -140,7 +140,7 @@ export function ambiance(ac,sortie,{lieux,salee,douce,cascade,moulin}){
     const ici=eclos?lisse(.5,.92,eclos)/eclos*(1-large):0;let vivant=0,la=null;for(const n of noms){vivant+=w[n]=v[n]*(p[n]*ici+.3*large);if(w[n]>.45)la=n;
       // la couleur vient d'arriver : un souffle dans les feuilles, un premier oiseau tout seul, puis un autre qui répond, puis les autres
       if(n in vus&&vus[n]<.25&&v[n]>=.25&&(p[n]>.3||large>.3)){elan=1;cible=1.5;tourne=t+2.6;chez=n;CHANTS[n].forEach((c,i)=>agenda.push([t+1.1+2.1*i+(large>.3?3*R():0),n,c]))}if(!(n in vus)||v[n]<.1||v[n]>=.25)vus[n]=v[n]}
-    vivant=min(1,vivant);elan*=Math.exp(-pas/9);
+    autour=vivant=min(1,vivant);elan*=Math.exp(-pas/9);
     if(la!==chez){chez=la;if(la&&t-(libre.salut||0)>4){agenda.push([t+entre(.3,1),la,CHANTS[la][0]]);libre.salut=t}}
     for(const n of noms)if(w[n]>.05){for(const c of CHANTS[n])chant(c[0]);if(soir>.3&&NUIT[n])chant(NUIT[n][0][0])}
     for(let i=agenda.length;i--;)if(t>=agenda[i][0]){const[k,n,c]=agenda[i];if(chante(n,c,o,true)||t>k+4)agenda.splice(i,1)}
@@ -163,5 +163,5 @@ export function ambiance(ac,sortie,{lieux,salee,douce,cascade,moulin}){
     regle('grillons',.10*min(1,part(LITS.grillons)*(1-.3*soir)+.8*soir*vivant),t,1.5);
     regle('ailes',o.ailes==null?0:.22*(w.moulins||0)*(1-lisse(4,17,Math.hypot(x-moulin[0],z-moulin[1])))*(.12+.88*max(0,cos(4*o.ailes))**6),t,.10);
     vers(tout.gain,1.5*fort*(1-.25*large),.5);vers(oreille.frequency,18000*(420/18000)**voile,.35)}
-  return{suit,air,etat:()=>({vivant:chez,file:file.length,chantent:actifs.map(a=>a.n),lits:Object.keys(lits).filter(n=>lits[n].src),elan,bourrasque}),travaille}
+  return{suit,air,vie:()=>autour,etat:()=>({vivant:chez,file:file.length,chantent:actifs.map(a=>a.n),lits:Object.keys(lits).filter(n=>lits[n].src),elan,bourrasque}),travaille}
 }

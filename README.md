@@ -24,6 +24,7 @@ Puis ouvrir http://localhost:8000. Rien à compiler.
   - `fille.js` : l'héroïne (la peintre au grand pinceau) et sa marche. `trajets.js` : par où elle passe.
   - `peinture.js` : la pâte (papier, crayon, aquarelle).
   - `ambiance.js` : la bande son (vagues, vent, oiseaux, ruisseaux), entièrement calculée.
+  - `musique.js` : la musique de fond, un seul morceau (`musique-1.mp3`, « Sun Through the Window », créé avec l'IA générative de Google), très bas, avec une minute de silence entre deux passages.
   - `lieux.js`, `decors.js`, `epreuves.js`, `objets.js` : le décor des énigmes, les habitants et les objets du sac.
   - `lib/` : Three.js 0.187.0, minifié, et la police Pangolin (sa licence est à côté).
 - `android/` : l'application Android. Le jeu entier est dedans, servi à un WebView ; elle ne demande aucune autorisation. `fabrique.sh` la fabrique et la signe. La clé de signature est dans les fichiers du projet Claude (`android/`), jamais dans le dépôt.
@@ -35,8 +36,9 @@ Puis ouvrir http://localhost:8000. Rien à compiler.
 - Aucune image à charger : tout est dessiné par le code. Un objet s'ajoute dans `objets.js`, une forme du décor dans `formes.js`.
 - L'alpha du rendu porte la « vie » : 0 au crayon, 1 à l'aquarelle.
 - Une cible doit répondre partout où elle se voit, pas seulement en son centre (`vise` et `eauA` dans `jeu.js`).
-- Le son accompagne, il ne résout rien : une suite musicale se lit d'abord à l'œil (`P.tache` pose une tache de la couleur de chaque note), et l'indice est toujours « regarde ». Le silence se retient sur l'appareil (clé `ile-au-crayon-silence`).
-- Dans un lieu endormi, on n'entend que le vent et les vagues. Les bêtes, les feuilles et l'eau douce attendent que toutes ses énigmes soient résolues (tables `CHANTS`, `LITS` et `NU` d'`ambiance.js`). Les vagues restent lentes et discrètes : une toutes les douze secondes environ, sans claquer (`lame`).
+- Le son accompagne, il ne résout rien : une suite musicale se lit d'abord à l'œil (`P.tache` pose une tache de la couleur de chaque note), et l'indice est toujours « regarde ». Le bouton du haut-parleur règle à part la musique et les sons du jeu (clé `ile-au-crayon-volumes`) et coupe tout (clé `ile-au-crayon-silence`).
+- Dans un lieu endormi, on n'entend que le vent et les vagues. Les bêtes, les feuilles et l'eau douce attendent que toutes ses énigmes soient résolues (tables `CHANTS`, `LITS` et `NU` d'`ambiance.js`). Les vagues restent lentes et discrètes : une toutes les douze secondes environ, sans claquer (`lame`). La musique, elle, y joue étouffée, comme derrière une fenêtre, et s'ouvre quand la couleur revient ; elle s'efface dès que le jeu joue des notes.
 - Cinq joueurs au plus, chacun avec sa tête d'animal, sa partie et sa difficulté. Tout est gardé dans le navigateur (clé `ile-au-crayon-joueurs`) : une partie ne suit pas d'un appareil à l'autre.
 - L'arrivée est réglée par une table de moments, `REVEIL` dans `jeu.js`. Elle se joue pour chaque nouveau joueur ; `self.essai.arrive()` la relance.
 - Pour un essai automatique, mettre `self.essaiFige = true` avant le chargement : la boucle s'arrête et `self.essai` pilote le jeu.
+- Changer de musique : donner un nouveau nom au fichier (`musique-2.mp3`), car un appareil garde l'ancien tant que le nom ne change pas.
