@@ -476,17 +476,19 @@ const ecran=p=>{V.copy(p).project(camera);return[(V.x+1)/2*L,(1-V.y)/2*H]};
 // viser du doigt : un petit objet se touche à 44 px près ; un grand, sur toute sa hauteur et sa largeur ; un jeu étalé au sol, sur toute sa surface
 const BOITES={},ETENDUE={terriers:3.7,air:3.7,ruche:3.7,echo:3.7,ecluse:2.4,engrenages:2.6,champis:3.9,lucioles:3.9,rochers:3.0,miroirs:3.9};
 function mesure(){const B=new T.Box3(),l={...P.modeles,puits:W.puits,moulin:W.moulins[0],phare:W.phare,barque:W.barque,cercle:W.autel};W.moulins.forEach((g,i)=>l['vent'+i]=g);P.etoiles.forEach((q,i)=>l['etoiles'+i]=q.g);l.cordon=null;l.chouette=l.creux;l.voute=l.grotte;
-  const boite=g=>{g.updateWorldMatrix(true,true);B.setFromObject(g);const r=(B.max.x-B.min.x+B.max.z-B.min.z)/4*.85,x=(B.min.x+B.max.x)/2,z=(B.min.z+B.max.z)/2;return r>0&&r<6?[{r,coins:[0,1,2,3,4,5,6,7].map(i=>new T.Vector3(B[i&1?'max':'min'].x,B[i&2?'max':'min'].y,B[i&4?'max':'min'].z)),bas:new T.Vector3(x,Math.min(B.min.y+r,B.max.y),z),haut:new T.Vector3(x,Math.max(B.max.y-r,B.min.y),z)}]:[]};
+  const boite=(g,b)=>{if(b)B.copy(b);else{g.updateWorldMatrix(true,true);B.setFromObject(g)}const r=(B.max.x-B.min.x+B.max.z-B.min.z)/4*.85,x=(B.min.x+B.max.x)/2,z=(B.min.z+B.max.z)/2;return r>0&&r<6?[{r,coins:[0,1,2,3,4,5,6,7].map(i=>new T.Vector3(B[i&1?'max':'min'].x,B[i&2?'max':'min'].y,B[i&4?'max':'min'].z)),bas:new T.Vector3(x,Math.min(B.min.y+r,B.max.y),z),haut:new T.Vector3(x,Math.max(B.max.y-r,B.min.y),z)}]:[]};
   for(const id in l)if(l[id]&&!/chat|coton/.test(id))BOITES[id]=boite(l[id]);
+  {const[x,z]=LIEUX.phare,y=sol(x,z);BOITES.phare=boite(null,new T.Box3(new T.Vector3(x-1.7,y,z-1.7),new T.Vector3(x+1.7,y+10,z+1.7)))}
   BOITES.champis=P.champis.flatMap((q,i)=>BOITES['champis'+i]=boite(q.g))}
 const versSegment=(x,y,[a,b],[c,d])=>{const u=c-a,v=d-b,t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v||1)));return Math.hypot(a+u*t-x,b+v*t-y)};
 const enFace=p=>V.copy(p).applyMatrix4(camera.matrixWorldInverse).z<-2; // un point derrière la caméra se projette n'importe où
 function vise(x,y){let b=null,m=1;const t=terre(x,y),F=(H-70)/2/Math.tan(camera.fov*Math.PI/360);
-  for(const h of LX){if(!h.si()||h.guide)continue;const p=h.p();if(!enFace(p))continue;let d=Math.hypot(...ecran(p).map((v,i)=>v-(i?y:x)))/((h.id==='chat'?28:44)*K); // le chat dort sur le toit de l'atelier : les deux doivent répondre
-    for(const q of BOITES[h.id]||[]){const px=q.r*F/camera.position.distanceTo(q.bas);if(!ETENDUE[h.id]||h.id==='champis')d=Math.min(d,versSegment(x,y,ecran(q.bas),ecran(q.haut))/Math.max(44*K,px));
+  for(const h of LX){if(!h.si()||h.guide)continue;const p=h.p();if(!enFace(p))continue;const loin=Math.max(.4,Math.min(1,32/camera.position.distanceTo(p)));let d=Math.hypot(...ecran(p).map((v,i)=>v-(i?y:x)))/((h.id==='chat'?28:44)*K*loin); // le chat dort sur le toit de l'atelier : les deux doivent répondre
+    for(const q of BOITES[h.id]||[]){const px=q.r*F/camera.position.distanceTo(q.bas);if(!ETENDUE[h.id]||h.id==='champis')d=Math.min(d,versSegment(x,y,ecran(q.bas),ecran(q.haut))/Math.max(44*K*loin,px));
       // les coins d'un objet carré, le haut d'une pierre : à défaut de mieux, tout le cadre de l'objet répond
       if(!q.coins.every(enFace))continue;const c=q.coins.map(ecran),X=c.map(e=>e[0]),Y=c.map(e=>e[1]),a=Math.min(...X),A=Math.max(...X),b=Math.min(...Y),B=Math.max(...Y),e=Math.max(Math.abs(2*x-a-A)/(A-a),Math.abs(2*y-b-B)/(B-b));if(e<1)d=Math.min(d,.99+.009*e)}
     if(ETENDUE[h.id]&&t&&Math.hypot(t[0]-h.p().x,t[1]-h.p().z)<ETENDUE[h.id])d=Math.min(d,.95);
+    if(d<1&&choisi&&(manque(h.id).includes(choisi)||h.veut?.()===choisi))d*=.55; // l'objet qu'on tient va d'abord à ce qui l'attend
     if(d<m){m=d;b=h}}return b}
 const ray=new T.Raycaster();
 function terre(x,y){ray.setFromCamera(new T.Vector2(x/L*2-1,1-y/H*2),camera);const{origin:o,direction:d}=ray.ray;const sous=t=>{const X=o.x+d.x*t,Z=o.z+d.z*t;return o.y+d.y*t<Math.max(0,marcheY(X,Z))};
