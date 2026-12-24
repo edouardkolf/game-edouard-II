@@ -1,10 +1,11 @@
 // Les règles : se déplacer, ramasser, combiner, utiliser.
 import * as T from './lib/three.module.min.js';
-import {monde,eveil,NOMS,sol,pente,marcheY,surPont,HAUT,TABLEAUX,RIVE,U,LIEUX,lisse,mat,fond,boule,cyl,tube,ombre} from './monde.js';
+import {monde,eveil,NOMS,sol,marcheY,HAUT,TABLEAUX,RIVE,U,LIEUX,lisse,mat,fond,boule,cyl,tube,ombre} from './monde.js';
 import {fille,objet} from './fille.js';
 import {lieux} from './lieux.js';
 import {decors} from './decors.js';
 import {peintre} from './peinture.js';
+import {trajets} from './trajets.js';
 
 const $=i=>document.getElementById(i),cv=$('c');
 const v3=(x,z,y=0)=>new T.Vector3(x,sol(x,z)+y,z);
@@ -82,26 +83,13 @@ const fleur=ombre(new T.Mesh(fond([...Array.from({length:7},(_,i)=>[boule(.26,12
 const germeA=()=>germe.scale.setScalar(1+.14*(10-reste()));
 function tigeA(k){tige.visible=k>0;germe.visible=k<=.02;tigeM.geometry.setDrawRange(0,Math.floor(nT*k/6)*6);const el=(t)=>{const q=Math.min(1,Math.max(0,(k-t)/.13));return q<=0?.0001:1+1.9*(q-1)**3+.9*(q-1)**2};for(const[o,t,s]of feuilles)o.scale.setScalar(s*el(t));fleur.scale.setScalar(1.1*el(.86))}
 
-// ---- déplacements : chemin le plus court sur une grille ---------------------------
-const PAS=.4,NX=440,NZ=490,X0=-88,Z0=-99,ouvert=new Uint8Array(NX*NZ);
-const cx=i=>X0+(i%NX+.5)*PAS,cz=i=>Z0+((i/NX|0)+.5)*PAS;
-for(let i=0;i<NX*NZ;i++){const x=cx(i),z=cz(i);ouvert[i]=surPont(x,z)||(sol(x,z)>.10&&pente(x,z)<.8)?1:0}
-for(const[a,b,r]of W.obstacles){const q=r+.22,n=Math.ceil(q/PAS),i0=Math.floor((a-X0)/PAS),j0=Math.floor((b-Z0)/PAS);for(let v=-n;v<=n;v++)for(let u=-n;u<=n;u++){const i=i0+u,y=j0+v;if(i<0||y<0||i>=NX||y>=NZ)continue;const k=y*NX+i;if(Math.hypot(cx(k)-a,cz(k)-b)<q)ouvert[k]=0}}
-const praticable=(x,z)=>{const i=Math.floor((x-X0)/PAS),y=Math.floor((z-Z0)/PAS);return i>=0&&y>=0&&i<NX&&y<NZ&&!!ouvert[y*NX+i]};
-const droit=(a,b)=>{const n=Math.ceil(a.distanceTo(b)/.12);for(let i=1;i<n;i++)if(!praticable(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false;return true};
-function chemin(x,z,tx,tz){
-  let s=0,m=99;for(let i=0;i<NX*NZ;i++)if(ouvert[i]){const d=Math.hypot(cx(i)-x,cz(i)-z);if(d<m){m=d;s=i}}
-  const D=new Float32Array(NX*NZ).fill(1e9),de=new Int32Array(NX*NZ).fill(-1),file=[s];D[s]=0;
-  for(let q=0;q<file.length;q++){const i=file[q],a=i%NX;for(let dz=-1;dz<2;dz++)for(let dx=-1;dx<2;dx++){const j=i+dx+dz*NX;if((!dx&&!dz)||a+dx<0||a+dx>=NX||j<0||j>=NX*NZ||!ouvert[j])continue;if(dx&&dz&&(!ouvert[i+dx]||!ouvert[i+dz*NX]))continue;const d=D[i]+(dx&&dz?1.414:1);if(d<D[j]-1e-4){D[j]=d;de[j]=i;file.push(j)}}}
-  let b=s;m=1e9;for(let i=0;i<NX*NZ;i++)if(D[i]<1e8){const d=Math.hypot(cx(i)-tx,cz(i)-tz)+D[i]*.0005;if(d<m){m=d;b=i}}
-  const l=[];for(let i=b;i>=0;i=de[i])l.unshift(new T.Vector2(cx(i),cz(i)));
-  const t=new T.Vector2(tx,tz);if(praticable(tx,tz)&&m<.4)l.push(t);
-  const r=[];let a=new T.Vector2(x,z);while(l.length){let k=Math.min(l.length-1,45);while(k>0&&!droit(a,l[k]))k--;a=l[k];r.push(a);l.splice(0,k+1)}return r;
-}
+const{chemin}=trajets(W.obstacles);
 
 // ---- état ------------------------------------------------------------------------
 let sac=[],choisi=null,fait={},pris={},occupe=false,jeton=0,temps=0,repos=0,echecs=0;
-const f={x:LIEUX.depart[0],z:LIEUX.depart[1],y:0,cap:.35,capV:.35,route:[],arrive:null,monte:0,marche:0,vite:3,geste:0,joie:0,dy:0,pas:0};
+const f={x:LIEUX.depart[0],z:LIEUX.depart[1],y:0,cap:.35,capV:.35,route:[],reste:0,arrive:null,monte:0,marche:0,vite:0,geste:0,joie:0,pose:()=>SON.pas()};
+// sa hauteur, moyennée le long du pas : ni marche ni ressaut
+const hauteur=()=>{const a=.42*Math.sin(f.cap),b=.42*Math.cos(f.cap);return(marcheY(f.x-a,f.z-b)+2*marcheY(f.x,f.z)+marcheY(f.x+a,f.z+b))/4};
 f.y=marcheY(f.x,f.z);
 const haut=()=>f.y>5.5;
 const anims=new Set();
@@ -110,7 +98,9 @@ const pause=d=>tween(d,()=>{});
 const versCap=(x,z)=>{f.capV=Math.atan2(x-f.x,z-f.z)};
 addEventListener('visibilitychange',()=>{if(document.hidden&&!occupe&&etat)sauve()});
 const PIED=()=>new T.Vector2(P0.x-.15,P0.z+.65);
-function marche(x,z){f.arrive?.(false);f.route=chemin(f.x,f.z,x,z);return new Promise(ok=>{f.arrive=ok;if(!f.route.length){f.arrive=null;ok(true)}})}
+function marche(x,z){f.arrive?.(false);const l=f.route=chemin(f.x,f.z,x,z,f.vite>1.6?f.cap:null);f.reste=l.reduce((s,p,i)=>s+Math.hypot(p.x-(i?l[i-1].x:f.x),p.y-(i?l[i-1].y:f.z)),0);
+  if(l[0]&&Math.cos(Math.atan2(l[0].x-f.x,l[0].y-f.z)-f.cap)<-.35)f.vite*=.3; // demi-tour : elle freine avant de repartir
+  return new Promise(ok=>{f.arrive=ok;if(!l.length){f.arrive=null;ok(true)}})}
 async function grimpe(monter){
   occupe=true;const A=v3(PIED().x,PIED().y),n=60,B=v3(P0.x-.3,zb-1.2);
   const c=t=>{if(t<.08)return A.clone().lerp(courbe.getPoint(.06).add(new T.Vector3(0,-.25,.34)),t/.08);if(t>.86)return courbe.getPoint(.80).add(new T.Vector3(0,-.25,.34)).lerp(B,(t-.86)/.14);return courbe.getPoint(.06+.74*(t-.08)/.78).add(new T.Vector3(0,-.25,.34))};
@@ -323,7 +313,8 @@ const V=new T.Vector3();
 const ecran=p=>{V.copy(p).project(camera);return[(V.x+1)/2*L,(1-V.y)/2*H]};
 function vise(x,y){let b=null,m=44*K;for(const h of LX){if(!h.si())continue;const[a,c]=ecran(h.p()),d=Math.hypot(a-x,c-y);if(d<m){m=d;b=h}}return b}
 const ray=new T.Raycaster();
-function terre(x,y){ray.setFromCamera(new T.Vector2(x/L*2-1,1-y/H*2),camera);const{origin:o,direction:d}=ray.ray;for(let t=5;t<200;t+=.09){const X=o.x+d.x*t,Y=o.y+d.y*t,Z=o.z+d.z*t;if(Y<Math.max(0,marcheY(X,Z)))return[X,Z]}return null}
+function terre(x,y){ray.setFromCamera(new T.Vector2(x/L*2-1,1-y/H*2),camera);const{origin:o,direction:d}=ray.ray;const sous=t=>{const X=o.x+d.x*t,Z=o.z+d.z*t;return o.y+d.y*t<Math.max(0,marcheY(X,Z))};
+  for(let t=5;t<200;t+=.4)if(sous(t)){let a=t-.4,b=t;for(let i=0;i<6;i++){const m=(a+b)/2;if(sous(m))b=m;else a=m}return[o.x+d.x*b,o.z+d.z*b]}return null}
 // un cercle à l'écran ; hors de l'écran, une étiquette au bord avec le dessin de ce qui attend là-bas (seulement si on donne ce dessin)
 function rond(x,y,c,dessin){const X=Math.max(44,Math.min(L-44,x)),Y=Math.max(130,Math.min(H-150,y)),e=document.createElement('div');
   if(dessin&&(x<20||x>L-20||y<30||y>H-110)){e.className='piste';e.innerHTML=`<i style="rotate:${Math.atan2(y-Y,x-X)}rad"></i><span>${ICONE[dessin]}</span>`;e.style.left=X+'px';e.style.top=Y+'px';document.body.append(e);setTimeout(()=>e.remove(),3400);return}
@@ -332,7 +323,7 @@ cv.onpointerdown=e=>{reveilSon();if(debut)return;if(carte){ouvreCarte(false);ret
   const p=terre(e.clientX,e.clientY);if(p){repos=0;choisi=null;montreSac();rond(e.clientX,e.clientY,'#4a4250');va(...p);tenu={x:e.clientX,y:e.clientY,t:0}}};
 // garder le doigt posé : elle continue vers lui
 let tenu=null;cv.onpointermove=e=>{if(tenu){tenu.x=e.clientX;tenu.y=e.clientY}};cv.onpointerup=cv.onpointercancel=()=>tenu=null;
-function suisDoigt(dt){if(!tenu||occupe)return;tenu.t+=dt;repos=0;if(tenu.t>.4){tenu.t=.15;const p=terre(tenu.x,tenu.y);if(p)va(...p)}}
+function suisDoigt(dt){if(!tenu||occupe)return;tenu.t+=dt;repos=0;if(tenu.t>.35){tenu.t=.22;const p=terre(tenu.x,tenu.y);if(p)va(...p)}}
 // la carte : la caméra recule jusqu'à voir toute l'île, un repère montre l'héroïne
 let carte=false,carteK=0;function ouvreCarte(o){if(occupe&&o)return;carte=o;repos=0;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();va0();propose(o);$('carte').setAttribute('aria-pressed',o)}
 const pips=Object.entries(DU).map(([n,l])=>{const e=document.createElement('div');e.className='pips';e.innerHTML='<i></i>'.repeat(l.length);document.body.append(e);return[n,l,e]});
@@ -365,7 +356,7 @@ function cadre(dt,sec){
   const p=cam.p-.12*cam.pres-.13*cam.fin+(.72-cam.p)*g,x=cam.x*(1-g),y=cam.y-.35*cam.pres+(cam.fin*2+cam.v*3.4-cam.y*g*.6),z=cam.z+(-4-cam.z)*g;
   camera.position.set(x-1.1*(1-g),y+d*Math.sin(p),z+d*Math.cos(p));camera.lookAt(x,y,z);
   camera.setViewOffset(L,H-70,0,0,L,H);camera.updateMatrixWorld();
-  art.portee(d*1.55);U.loin.value.set(d*1.55,d*3.5);W.suit(f.x*(1-g)+0*g,(f.z-4)*(1-g)-2*g,1+4.3*g);W.tri(cam.x*(1-g),z,1+4*g);W.ciel.position.copy(camera.position).setY(0);}
+  art.portee(d*1.55);U.loin.value.set(d*1.55,d*3.5);W.suit(f.x*(1-g)+0*g,(f.z-4)*(1-g)-2*g,1+4.3*g);W.tri(cam.x*(1-g),z,1+4*g,camera.position.x,camera.position.z);W.ciel.position.copy(camera.position).setY(0);}
 
 
 // au repos, elle regarde l'objet utile le plus proche, puis se tourne vers nous
@@ -379,11 +370,14 @@ let calme=0;function regarde(dt){
 function avance(dt){
   temps+=dt;U.temps.value=temps;repos+=dt;
   for(const a of[...anims]){a.t+=dt;const k=Math.min(1,a.t/a.d);a.fn(k);if(k>=1){anims.delete(a);a.ok(true)}}
-  if(f.route.length){const c=f.route[0],dx=c.x-f.x,dz=c.y-f.z,d=Math.hypot(dx,dz),reste=f.route.length>1||d>7,v=(f.vite+=((reste?6.8:3.4)-f.vite)*Math.min(1,dt*3))*dt;
-    if(d<=v){f.x=c.x;f.z=c.y;f.route.shift();if(!f.route.length){const a=f.arrive;f.arrive=null;a?.(true)}}else{f.x+=dx/d*v;f.z+=dz/d*v}
-    if(d>.01)f.capV=Math.atan2(dx,dz);f.y=marcheY(f.x,f.z);f.marche=Math.min(1,f.marche+dt*7);f.pas+=dt;if(f.pas>.33){f.pas=0;SON.pas()}}
-  else f.marche=Math.max(0,f.marche-dt*7);
-  let e=((f.capV-f.cap+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;f.cap+=e*(1-Math.exp(-dt*12));
+  if(f.route.length){
+    // elle prend son élan, puis ralentit en arrivant ; le reste d'un pas continue sur le segment suivant
+    const but=Math.min(6.6,1+Math.sqrt(18*f.reste));f.vite=but<f.vite?but:f.vite+(but-f.vite)*(1-Math.exp(-dt*5));let v=f.vite*dt;
+    while(v>0&&f.route.length){const c=f.route[0],dx=c.x-f.x,dz=c.y-f.z,d=Math.hypot(dx,dz),p=Math.min(v,d);if(d>.004){f.capV=Math.atan2(dx,dz);f.x+=dx/d*p;f.z+=dz/d*p}v-=p;f.reste-=p;if(d-p<1e-4)f.route.shift()}
+    f.y=hauteur();if(!f.route.length){const a=f.arrive;f.arrive=null;a?.(true)}}
+  else f.vite*=Math.exp(-dt*14);
+  f.marche+=(lisse(0,2.6,f.vite)-f.marche)*(1-Math.exp(-dt*14));
+  let e=((f.capV-f.cap+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;f.cap+=e*(1-Math.exp(-dt*11));
   regarde(dt);F.g.position.set(f.x,f.y,f.z);F.g.rotation.y=f.cap;F.anime(dt,f);
   if(!pris.seau&&!occupe){const[x,z]=LIEUX.seau;O.seau.position.set(x+.12*Math.sin(temps*.5),-.13+.05*Math.sin(temps*1.6),z);O.seau.rotation.set(.16*Math.sin(temps*1.2),temps*.15,.14*Math.sin(temps*1.5+1))}
   if(!fait.lanterne&&!occupe){const[x,z]=LIEUX.lanterne;O.lanterne.position.set(x+.1*Math.sin(temps*.4),-.12+.04*Math.sin(temps*1.4),z);O.lanterne.rotation.set(.2*Math.sin(temps),temps*.1,.22)}
@@ -419,13 +413,13 @@ function icones(){const n=288,s=new T.Scene(),l=new T.DirectionalLight('#fff1d2'
 const CLE='ile-au-crayon';let etat=null;
 function sauve(){if(debut)return;etat={v:3,mode,sac:[...sac],pris:{...pris},fait:JSON.parse(JSON.stringify(fait)),x:saut<0?f.x:LIEUX.nenuphars[0],z:saut<0?f.z:LIEUX.nenuphars[1]+.9};try{localStorage.setItem(CLE,JSON.stringify(etat))}catch{}self.claude?.hot?.snapshot?.(()=>etat)}
 function garde(){try{return JSON.parse(localStorage.getItem(CLE))}catch{return null}}
-function charge(e){jeton++;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();anims.clear();f.arrive=null;f.route=[];Object.assign(f,{x:e.x??LIEUX.depart[0],z:e.z??LIEUX.depart[1],capV:.35,monte:0,geste:0,joie:0});f.y=marcheY(f.x,f.z);occupe=false;echecs=0;repos=0;
+function charge(e){jeton++;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();anims.clear();f.arrive=null;f.route=[];Object.assign(f,{x:e.x??LIEUX.depart[0],z:e.z??LIEUX.depart[1],capV:.35,vite:0,monte:0,geste:0,joie:0});f.y=marcheY(f.x,f.z);occupe=false;echecs=0;repos=0;
   if(e.mode)choisit(e.mode);sac=e.sac.filter(i=>NOM[i]);pris={...e.pris};fait={...e.fait};F.peins(teintes());choisi=null;enMain(null);for(const k in O)O[k].visible=!pris[k];fait.tirage??=1+Math.floor(Math.random()*9973);jeuSuite=null;saut=-1;cam.large=0;for(const n of NOMS){const v=eveille(n)?1:0;vifs[n]=v;eveil(n,v?99:0)}if(fait.etoileMer&&!vifs.plage){vifs.plage=.4;eveil('plage',16)}
   dresse();const s=fait.fin?1:0;W.soir(s);W.teinteNuages(s);W.feu(s);W.loin(s*.8);cam.fin=s;carte=false;carteK=0;$('encore').hidden=!s;debut=false;oeil();$('carte').hidden=false;$('choix').hidden=true;$('sac').hidden=false;montreSac();cadre(0,true)}
 
 function demarre(d){
   try{taille();fait={tirage:1};dresse();icones();{const g=garde();if(d?.v!==3&&g?.v===3)d=g}charge(d?.v===3?d:{sac:[],pris:{},fait:{}});if(d?.v!==3)accueil();addEventListener('resize',()=>{taille();cadre(0,true)});avance(.001);image();$('attente').style.opacity=0;setTimeout(()=>$('attente').hidden=true,1000);
-    self.essai={avance,image,f,agir,LX,combine,choisir:i=>{choisi=i;montreSac()},ecran,U,cam,TABLEAUX,chemin,rendu,terre,sol,eveil,vifs,NOMS,dispo,charge,F,choisit,pense,RECETTES,P,signe,voie,suite:()=>jeuSuite,manque,DU,etat:()=>({sac,pris,fait,occupe})};
+    self.essai={avance,image,scene,camera,W,va,f,agir,LX,combine,choisir:i=>{choisi=i;montreSac()},ecran,U,cam,TABLEAUX,chemin,rendu,terre,sol,eveil,vifs,NOMS,dispo,charge,F,choisit,pense,RECETTES,P,signe,voie,suite:()=>jeuSuite,manque,DU,etat:()=>({sac,pris,fait,occupe})};
     let a=performance.now(),lent=0,n=0;const b=T0=>{if(self.essaiFige)return;const dt=T0-a;a=T0;if(dt<200){lent+=dt;if(++n===70){if(lent/n>27&&dpr>1){dpr=Math.max(1,dpr-.35);taille()}n=lent=0}}avance(Math.min(.05,dt/1000));image();requestAnimationFrame(b)};requestAnimationFrame(b);
   }catch(e){$('attente').style.opacity=1;$('etat').textContent="L'île n'a pas pu s'afficher : ce navigateur ne gère peut-être pas la 3D (WebGL 2).";console.error(e)}}
 const hot=self.claude?.hot;if(hot?.ready)hot.ready(demarre);else demarre(hot?.data);
