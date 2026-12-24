@@ -14,8 +14,8 @@ function bruits(n=512){
 const PLEIN=`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 export function peintre(rendu,camera){
   const opt={type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter};
-  const A=new T.WebGLRenderTarget(4,4,{...opt,samples:4}),B=new T.WebGLRenderTarget(4,4,{...opt,depthBuffer:false}),C=B.clone();
-  A.depthTexture=new T.DepthTexture(4,4,T.UnsignedIntType);
+  const A=new T.WebGLRenderTarget(4,4,{...opt,samples:4,stencilBuffer:true}),B=new T.WebGLRenderTarget(4,4,{...opt,depthBuffer:false}),C=B.clone();
+  A.depthTexture=new T.DepthTexture(4,4,T.UnsignedInt248Type);A.depthTexture.format=T.DepthStencilFormat;
   const cam=new T.OrthographicCamera(-1,1,1,-1,0,1),quad=new T.Mesh(new T.PlaneGeometry(2,2)),sc=new T.Scene();quad.frustumCulled=false;sc.add(quad);
   const flou=new T.ShaderMaterial({depthTest:false,uniforms:{t:{value:null},d:{value:new T.Vector2()}},vertexShader:PLEIN,fragmentShader:`varying vec2 u;uniform sampler2D t;uniform vec2 d;void main(){vec4 c=texture2D(t,u)*.227;c+=(texture2D(t,u+d*1.38)+texture2D(t,u-d*1.38))*.316;c+=(texture2D(t,u+d*3.23)+texture2D(t,u-d*3.23))*.0703;gl_FragColor=c;}`});
   const pate=new T.ShaderMaterial({depthTest:false,uniforms:{tC:{value:A.texture},tB:{value:B.texture},tD:{value:A.depthTexture},tN:{value:bruits()},R:{value:new T.Vector2()},pp:{value:new T.Vector2()},bas:{value:96},k:{value:1},zl:{value:38}},vertexShader:PLEIN,fragmentShader:`
@@ -61,6 +61,7 @@ export function peintre(rendu,camera){
       float f=vie+(n2.b-.5)*.55*step(.02,vie)*step(vie,.98)+grain*.12*step(vie,.98);
       float m=smoothstep(.44,.52,f),liseré=0.;
       float front=exp(-pow((f-.56)/.07,2.))*step(vie,.97);
+      croquis=mix(croquis,a,smoothstep(zl*.95,zl*1.4,z)*step(z,900.)); // au loin, le crayon se fond dans un lavis pâle
       vec3 o=mix(croquis,dose(a,1.+1.1*front),m);
       // marge de papier : la peinture s'arrête avant le bord de la feuille
       vec2 s=u*R/k;vec2 S=R/k;

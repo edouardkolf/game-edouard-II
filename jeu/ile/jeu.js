@@ -40,7 +40,7 @@ const F=fille();scene.add(F.g);
 const O={};for(const id of['baton','corde','seau']){O[id]=objet(id);scene.add(O[id])}
 O.baton.position.copy(v3(...LIEUX.baton,.09));O.baton.rotation.y=.5;
 {const[x,z]=LIEUX.corde,p=new T.Mesh(fond([[cyl(.11,.13,1.05,10),'#a8714a',[0,.45,0]],[cyl(.13,.13,.07,10),'#fff4e2',[0,.95,0]]]),mat('#fff',{vc:1,vie:1}));p.position.copy(v3(x,z));ombre(p);scene.add(p);W.obstacles.push([x,z,.2]);O.corde.position.copy(v3(x,z,.42))}
-const main={};for(const id of['canne','seau','seauplein']){const m=main[id]=objet(id);m.visible=false;if(id!=='canne')m.position.y=-.36;F.main.add(m)}
+const main={};for(const id of['canne','seau','seauplein']){const m=main[id]=objet(id);m.visible=false;m.renderOrder=2;if(id!=='canne')m.position.y=-.36;F.main.add(m)}
 const teintes=()=>[fait.tige&&'#5fb544',fait.fin&&'#ff9a4d'].filter(Boolean);
 const enMain=id=>{for(const k in main)main[k].visible=k===id};
 
@@ -170,18 +170,20 @@ $('son').onclick=()=>{muet=!muet;$('son').setAttribute('aria-pressed',!muet);if(
 $('encore').onclick=()=>{etat=null;self.claude?.hot?.snapshot?.(()=>null);charge({sac:[],pris:{},fait:{}})};
 
 // ---- caméra -------------------------------------------------------------------------------
-let L=0,H=0,K=1,dpr=Math.min(2,devicePixelRatio||1);const cam={x:0,y:0,z:0,p:.4,v:0,fin:0,large:0};
+let L=0,H=0,K=1,dpr=Math.min(2,devicePixelRatio||1);const cam={vx:0,vz:0,x:0,y:0,z:0,p:.4,v:0,fin:0,large:0};
 function taille(){L=innerWidth;H=innerHeight;K=Math.max(1,Math.min(1.7,Math.min(L,H)/420));rendu.setPixelRatio(dpr);rendu.setSize(L,H,false);camera.aspect=L/H;art.taille(L,H,dpr,92,K)}
 function cadre(dt,sec){
   // elle suit l'héroïne, monte un peu dans la forêt, et recule pour montrer toute l'île quand la couleur revient
-  const k=sec?1:1-Math.exp(-dt*2.4),g=cam.large,fo=Math.exp(-((f.x+55)**2+(f.z-10)**2)/440);
-  cam.x+=(f.x*.94-cam.x)*k;cam.y+=(f.y+1.5-cam.y)*k;cam.z+=(f.z-1.6-cam.z)*k;const pr=haut()?Math.exp(-((f.x-LIEUX.phare[0])**2+(f.z-LIEUX.phare[1])**2)/220):0;cam.v+=(pr-cam.v)*k;cam.p+=(.40+.20*fo-.17*pr-cam.p)*(sec?1:1-Math.exp(-dt*1.2));
+  const k=sec?1:1-Math.exp(-dt*3.2),kv=sec?1:1-Math.exp(-dt*4),g=cam.large,fo=Math.exp(-((f.x+55)**2+(f.z-10)**2)/440);
+  const co=f.route.length?f.vite*.46:0,c0=f.route[0],cd=c0?Math.hypot(c0.x-f.x,c0.y-f.z)||1:1;
+  cam.vx+=((c0?(c0.x-f.x)/cd*co:0)-cam.vx)*kv;cam.vz+=((c0?(c0.y-f.z)/cd*co:0)-cam.vz)*kv; // devance la marche, pour voir où l'on va
+  cam.x+=(f.x+cam.vx-cam.x)*k;cam.y+=(f.y+1.5-cam.y)*k;cam.z+=(f.z+cam.vz-1.6-cam.z)*k;const pr=haut()?Math.exp(-((f.x-LIEUX.phare[0])**2+(f.z-LIEUX.phare[1])**2)/220):0;cam.v+=(pr-cam.v)*k;cam.p+=(.40+.20*fo-.17*pr-cam.p)*(sec?1:1-Math.exp(-dt*1.2));
   const vf=camera.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*L/(H-70)),d0=Math.max(5.35/Math.tan(hf/2)+2,14/2/Math.tan(vf/2)+1.5),dl=Math.max(89/Math.tan(hf/2),100/Math.tan(vf/2)),d=d0+(dl-d0)*g;
   const p=cam.p-.13*cam.fin+(.72-cam.p)*g,x=cam.x*(1-g),y=cam.y+(cam.fin*2+cam.v*3.4-cam.y*g*.6),z=cam.z+(-4-cam.z)*g;
   camera.position.set(x-1.1*(1-g),y+d*Math.sin(p),z+d*Math.cos(p));camera.lookAt(x,y,z);
   camera.setViewOffset(L,H-70,0,0,L,H);camera.updateMatrixWorld();
-  art.portee(d*1.55);U.loin.value.set(d*1.55,d*3.5);W.suit(f.x*(1-g)+0*g,(f.z-4)*(1-g)-2*g,1+4.3*g);W.tri(cam.x*(1-g),z,1+4*g);W.ciel.position.copy(camera.position).setY(0);
-  const[ex,ey]=ecran(V.set(f.x,f.y+1.1,f.z).clone()),q=V.set(f.x,f.y+1,f.z).applyMatrix4(camera.matrixWorldInverse).z;U.ecran.value.set(ex*dpr,(H-ey)*dpr,g>.02?-9:-q,H/d*1.75*dpr)}
+  art.portee(d*1.55);U.loin.value.set(d*1.55,d*3.5);W.suit(f.x*(1-g)+0*g,(f.z-4)*(1-g)-2*g,1+4.3*g);W.tri(cam.x*(1-g),z,1+4*g);W.ciel.position.copy(camera.position).setY(0);}
+
 
 // au repos, elle regarde l'objet utile le plus proche, puis se tourne vers nous
 let calme=0;function regarde(dt){

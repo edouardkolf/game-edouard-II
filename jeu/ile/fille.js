@@ -160,6 +160,12 @@ export function fille(type='voyage'){
   const main=new T.Group();main.position.set(.143,-.40,.09);bd.add(main);
   ombre(g);tete.traverse(o=>o.receiveShadow=false); // les cheveux n'assombrissent pas le visage
   g.scale.setScalar(1.22);
+  // Cachée par le décor, elle reste devinée : une ombre transparente (hachurée tant que rien n'est peint).
+  // Le décor est dessiné d'abord, puis l'ombre là où il passe devant, puis l'héroïne.
+  const om=new T.MeshBasicMaterial({color:'#2b1c4a',depthFunc:T.GreaterDepth,depthWrite:false,blending:T.CustomBlending,blendSrc:T.ConstantAlphaFactor,blendDst:T.OneMinusConstantAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,blendAlpha:.62,
+    stencilWrite:true,stencilRef:1,stencilFunc:T.NotEqualStencilFunc,stencilZPass:T.ReplaceStencilOp});
+  const corpsEntier=[];g.traverse(o=>{if(o.isMesh)corpsEntier.push(o)});
+  for(const o of corpsEntier){o.renderOrder=2;if(o===face.m)continue;const q=new T.Mesh(o.geometry,om);q.renderOrder=1;o.add(q)}
 
   let ph=0,cl=2,non=0,t=0,vx=0,px=0,capA=null,ty=0;const rx0=souple.map(([o])=>o.rotation.x);
   // couleurs trouvées en chemin : elles tachent l'étoffe et chargent le pinceau
