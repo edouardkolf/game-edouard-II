@@ -251,6 +251,6 @@ export function objet(id){
     oeuf:[[boule(.17,16,12),'#8fd3e0',[0,.18,0],[0,0,0],[.85,1.18,.85]],[boule(.03,6,5),'#4b8dc0',[.06,.24,.12]],[boule(.03,6,5),'#4b8dc0',[-.05,.13,.13]]]});
   const lampe=c=>[[cyl(.19,.21,.07,14),'#6d3a4c',[0,.04,0]],[cyl(.15,.15,.30,14),c,[0,.22,0]],...[0,1,2,3].map(i=>[cyl(.017,.017,.32,5),'#6d3a4c',[.16*Math.cos(i*1.57+.78),.22,.16*Math.sin(i*1.57+.78)]]),[cyl(.03,.2,.13,14),'#6d3a4c',[0,.44,0]],[new T.TorusGeometry(.09,.018,6,14),'#6d3a4c',[0,.56,0]]];
   l.lanterne=lampe('#a9c3cc');l.lampe=lampe('#ffe27a');
-  l.seauplein=[...l.seau.filter((_,i)=>i!==2),[cyl(.22,.22,.02,18),'#7fe3ea',[0,.375,0]]];
+  l.seauplein=[...l.seau.filter((_,i)=>i!==2),[cyl(.22,.22,.02,18),'#3fc3cf',[0,.375,0]],...[[-.10,.06],[-.02,.11],[.06,.08]].map(([x,z])=>[boule(.05,8,6),'#ffffff',[x,.385,z],[0,0,0],[1.3,.5,1]]),...[-.5,-.25,0,.25,.5].map(a=>[boule(.05,8,6),a?'#ffb8a0':'#ff8f7a',[.09+.09*Math.sin(a),.40+.09*Math.cos(a),-.05],[0,0,-a],[.55,1.7,.5]])]; // de l'écume et un coquillage : l'eau de la mer
   return ombre(new T.Mesh(fond(l[id]),mat('#fff',V)));
 }

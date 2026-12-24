@@ -1,6 +1,6 @@
 // Les règles : se déplacer, ramasser, combiner, utiliser.
 import * as T from './lib/three.module.min.js';
-import {monde,eveil,NOMS,sol,marcheY,HAUT,TABLEAUX,RIVE,U,LIEUX,lisse,mat,fond,boule,cyl,tube,ombre} from './monde.js';
+import {monde,eveil,NOMS,sol,marcheY,dansLeau,salee,rive,HAUT,TABLEAUX,U,LIEUX,lisse,mat,fond,boule,cyl,tube,ombre} from './monde.js';
 import {fille,objet} from './fille.js';
 import {lieux} from './lieux.js';
 import {decors} from './decors.js';
@@ -83,7 +83,7 @@ const fleur=ombre(new T.Mesh(fond([...Array.from({length:7},(_,i)=>[boule(.26,12
 const germeA=()=>germe.scale.setScalar(1+.14*(10-reste()));
 function tigeA(k){tige.visible=k>0;germe.visible=k<=.02;tigeM.geometry.setDrawRange(0,Math.floor(nT*k/6)*6);const el=(t)=>{const q=Math.min(1,Math.max(0,(k-t)/.13));return q<=0?.0001:1+1.9*(q-1)**3+.9*(q-1)**2};for(const[o,t,s]of feuilles)o.scale.setScalar(s*el(t));fleur.scale.setScalar(1.1*el(.86))}
 
-const{chemin}=trajets(W.obstacles);
+const{chemin,praticable}=trajets(W.obstacles);
 
 // ---- état ------------------------------------------------------------------------
 let sac=[],choisi=null,fait={},pris={},occupe=false,jeton=0,temps=0,repos=0,echecs=0;
@@ -122,7 +122,7 @@ const RECETTES={canne:['baton','ligne'],pate:['farine','seaudoux'],clef:['cle','
 function combine(a,b){
   const l=[a,b].sort().join(),c=Object.keys(RECETTES).find(k=>[...RECETTES[k]].sort().join()===l);
   if(c){perd(...[a,b].filter(x=>x!=='huile'));if(l.includes('seaudoux'))gagne('seau');gagne(c);SON.uni();repos=0;sauve();return}
-  choisi=null;montreSac();secoue(a);secoue(b)}
+  choisi=null;montreSac();secoue(a);secoue(b);if(l==='farine,seauplein')refuse('salee','seaudoux')}
 function toucheObjet(id){repos=0;if(occupe)return;if(!choisi)choisi=id;else if(choisi===id)choisi=null;else{combine(choisi,id);return}note(G[4],0,.07,.3);montreSac()}
 function brancher(b,id){
   let d=null,g=null;
@@ -130,14 +130,14 @@ function brancher(b,id){
   b.onpointermove=e=>{if(!d)return;if(!g&&Math.hypot(e.clientX-d[0],e.clientY-d[1])>9){g=document.createElement('div');g.id='fantome';g.innerHTML=ICONE[id];document.body.append(g);b.classList.add('tire')}if(g){g.style.left=e.clientX+'px';g.style.top=e.clientY+'px'}};
   b.onpointerup=e=>{if(!d)return;d=null;if(!g){toucheObjet(id);return}g.remove();g=null;b.classList.remove('tire');if(occupe)return;
     const o=document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.dataset?.id&&x!==b);if(o){combine(id,o.dataset.id);return}
-    const h=vise(e.clientX,e.clientY-24)||vise(e.clientX,e.clientY);if(h){choisi=id;montreSac();agir(h)}};
+    const h=vise(e.clientX,e.clientY-24)||vise(e.clientX,e.clientY)||(SEAUX.includes(id)&&eauA(terre(e.clientX,e.clientY),id));if(h){choisi=id;montreSac();agir(h)}};
   b.onpointercancel=()=>{d=null;g?.remove();g=null;b.classList.remove('tire')};
   b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toucheObjet(id)}}}
 
 // ---- bulle de pensée ------------------------------------------------------------------
 // petits : la bulle montre l'objet cherché ; grands : elle le mime seulement
 let mode='petits';
-const MIME={ligne:'attrape',corde:'attrape',manivelle:'tourne',toile:'vent',aiguille:'tape',pelote:'berce',ble:'faim',pate:'faim',seaudoux:'eau',seauplein:'eau',miel:'faim',cire:'noir',chapeau:'haut',cle:'tourne',clef:'tourne',huile:'tourne',marteau:'tape',scie:'tape',pot:'berce',bocal:'berce',resine:'faim',roseau:'haut',bois:'noir',poisson:'faim',rame:'tourne',roue:'tourne',planche:'tape',boussole:'cherche',lanterne:'noir',vent:'vent',heure:'cherche',musique:'danse',cloche:'tourne',goutte:'eau',farine:'faim',pain:'faim',etoile:'noir',lampe:'noir',plume:'chatouille',drap:'vent',perle:'lune',oeuf:'berce',graine:'seme',carte:'cherche',seau:'cherche',baton:'attrape',canne:'attrape',pousse:'haut'};
+const MIME={salee:'eau',ligne:'attrape',corde:'attrape',manivelle:'tourne',toile:'vent',aiguille:'tape',pelote:'berce',ble:'faim',pate:'faim',seaudoux:'eau',seauplein:'eau',miel:'faim',cire:'noir',chapeau:'haut',cle:'tourne',clef:'tourne',huile:'tourne',marteau:'tape',scie:'tape',pot:'berce',bocal:'berce',resine:'faim',roseau:'haut',bois:'noir',poisson:'faim',rame:'tourne',roue:'tourne',planche:'tape',boussole:'cherche',lanterne:'noir',vent:'vent',heure:'cherche',musique:'danse',cloche:'tourne',goutte:'eau',farine:'faim',pain:'faim',etoile:'noir',lampe:'noir',plume:'chatouille',drap:'vent',perle:'lune',oeuf:'berce',graine:'seme',carte:'cherche',seau:'cherche',baton:'attrape',canne:'attrape',pousse:'haut'};
 let bulleT=0;function pense(...i){f.capV=.12;F.mime(MIME[i[0]]);montre(...i)}
 // toucher une cible dessine l'énigme, à tous les niveaux : la chose, et ce qui doit lui arriver
 let cible=null;const CIBLE=id=>{const k=id&&id.replace(/\d+$/,'');return DESSIN[id]||DESSIN[{cordon:'horloge',vent:'moulin',pad:'nenuphars',vase:'vase'}[k]||k]},DESSIN={};
@@ -180,12 +180,21 @@ const signeDe=o=>o==='seaudoux'?'goutte':o==='seauplein'?'goutte':o;
 const apporte=(id,h,ou,suite,op={})=>({id,ou,p:op.p||(()=>v3(...LIEUX[op.la||id],h)),si:()=>!fait[id]&&(op.si?op.si():true)&&(manque(id).length>0||!op.puis),
   veut:()=>op.pret&&!op.pret()?null:manque(id).find(possible)||manque(id)[0],voeu:()=>op.pret&&!op.pret()?op.sinon:manque(id).slice(0,3).map(signeDe),
   async agir(o){if(op.pret&&!op.pret())return pense(...op.sinon);
-    if(!o||!manque(id).includes(o)){const v=this.voeu();if(o)refuse(...v);else pense(...v);return}
+    if(!o||!manque(id).includes(o)){const v=o==='seauplein'&&manque(id).includes('seaudoux')?['salee','seaudoux']:this.voeu();if(o)refuse(...v);else pense(...v);return}
     await donne(o,id,null,/^seau/.test(o)?1.4:1.1);fait[id+':'+o]=1;op.montre?.(donnes(id));if(!manque(id).length)await suite();else{await pause(.3);pense(...this.voeu())}}});
 const ramasse=(id,ou=devant(id,.8),si=()=>true)=>({id,ou,p:()=>O[id].position,si:()=>!pris[id]&&si(),agir:prendre(id)});
-const eauLa=(id,h,ou,sale)=>({id,ou,eau:1,sale,p:()=>v3(...LIEUX[id],h),si:()=>true,async agir(o){
-  const s=['seau','seauplein','seaudoux'].find(i=>sac.includes(i)),but=sale?'seauplein':'seaudoux';if(!s)return pense('seau');if(o&&o!==s)return refuse(s);if(s===but)return pense(but);
+// l'eau : la mer donne de l'eau salée ; le lac, les rivières, la cascade et le puits de l'eau douce
+const SEAUX=['seau','seauplein','seaudoux'],leSeau=()=>SEAUX.find(i=>sac.includes(i));
+const eauLa=(id,p,ou,sale,si=()=>true)=>({id,ou,eau:1,sale,p,si,async agir(o){
+  const s=leSeau(),but=sale?'seauplein':'seaudoux';if(!s)return pense('seau');if(o&&o!==s)return refuse(s);if(s===but)return pense(but);
   enMain('seau');await geste(()=>{enMain(but);SON.eau();perd(s);gagne(but)},1.2);enMain(null);note(G[7],.1)}});
+// toucher l'eau n'importe où : elle va au bord et remplit son seau vide. Un seau d'eau douce n'est jamais gâché, sauf si c'est lui qu'on a choisi.
+function eauA(t,o=choisi){if(!t||saut>=0||(o&&!SEAUX.includes(o))||!dansLeau(...t))return null;const s=leSeau(),sale=salee(...t);
+  return s&&(o||s==='seau'||(s==='seauplein'&&!sale))?eauLa('eau',()=>new T.Vector3(t[0],0,t[1]),t,sale):null}
+// l'eau la plus proche d'elle, pour les indices
+const bordMer=()=>{const x=Math.max(-12,Math.min(16,f.x));return[x,rive(x)]};
+const BERGES=[];for(let x=-86;x<86;x+=2.5)for(let z=-60;z<76;z+=2.5)if(dansLeau(x,z)&&!salee(x,z)&&[[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]].some(([a,b])=>praticable(x+a,z+b)))BERGES.push([x,z]);
+const berge=()=>BERGES.reduce((m,b)=>{const d=Math.hypot(b[0]-f.x,b[1]-f.z);return d<m[0]?[d,b]:m},[1e9,BERGES[0]])[1];
 
 // Écouter puis rejouer : cinq choses se répondent, la suite s'allonge à chaque tour
 const alea1=(g,i)=>{const x=Math.sin(g*127.1+i*311.7)*43758.5;return x-Math.floor(x)};
@@ -227,7 +236,7 @@ const LX=[
  {id:'seau',p:()=>O.seau.position,ou:[.6,LIEUX.seau[1]-2.1],si:()=>!fait.seau,veut:()=>'baton',voeu:()=>['baton'],async agir(o){
    if(o!=='baton'){await geste(null,.9);return refuse('baton')}
    await peche(O.seau,'baton');pris.seau=1;gagne('seau');SON.pris();await fini('seau')}},
- {...eauLa('vagues',.1,[.4,RIVE-.7],1),si:()=>!!pris.seau},
+ eauLa('vagues',()=>{const[x,z]=bordMer();return new T.Vector3(x,.1,z+.7)},()=>{const[x,z]=bordMer();return[x,z-.7]},1,()=>!!pris.seau&&tuto()),
  {id:'etoileMer',ou:devant('etoileMer',1.1,-.3),p:()=>v3(...LIEUX.etoileMer,.3),si:()=>!fait.etoileMer,veut:()=>sac.includes('seaudoux')?'seaudoux':'seauplein',voeu:()=>['goutte'],async agir(o){
    if(o!==this.veut()){if(o)refuse('goutte');else pense('goutte');return}await donne(o,'etoileMer',null,1.4);tween(1.5,P.etoileMer);await fini('etoileMer')}},
  {...ecoute('terriers',[LIEUX.terriers[0],LIEUX.terriers[1]-.9],.4,()=>!!fait['terriers:boussole'],()=>['boussole'],()=>fini('terriers')),veut:()=>fait['terriers:boussole']?undefined:'boussole',async agir(o){
@@ -237,7 +246,8 @@ const LX=[
  apporte('barque',.6,[LIEUX.barque[0]+1.0,LIEUX.barque[1]+1.3],()=>fini('barque'),{montre:P.barque,si:()=>!!fait.etoileMer}),
  // hameau
  apporte('puits',1.1,devant('puits',1.2),async()=>{await tween(2,k=>P.puits(['corde','manivelle'],k*14));SON.eau();await fini('puits')},{montre:l=>P.puits(l)}),
- {...eauLa('puits',.9,devant('puits',1.2)),id:'eauPuits',si:()=>!!fait.puits},eauLa('source',.3,[LIEUX.source[0]+3.0,LIEUX.source[1]+1.6]),
+ eauLa('eauPuits',()=>v3(...LIEUX.puits,.9),devant('puits',1.2),0,()=>!!fait.puits),eauLa('source',()=>v3(...LIEUX.source,.3),[LIEUX.source[0]+3.0,LIEUX.source[1]+1.6]),
+ {...eauLa('berge',()=>new T.Vector3(berge()[0],.05,berge()[1]),berge),guide:1},
  apporte('four',.8,devant('four',1.9),async()=>{P.painCuit(true);await pause(.6);await geste(()=>{P.painCuit(false);enMain('pain');SON.pris()},.8);await pause(.25);enMain(null);gagne('pain');await fini('four')},{montre:l=>P.four(+l.includes('bois'))}),
  {id:'horloge',ou:devant('horloge',2.2,.3),p:()=>P.cadranV,si:()=>!fait.horloge,veut:()=>fait.cadran&&aiguille()!==heure()?undefined:null,voeu:()=>['heure'],icone:'heure',async agir(){const a=aiguille();note(523,0,.07,.15);await tween(.35,k=>P.horloge(a+lisse(0,1,k)));fait.aiguille=(a+1)%12;P.horloge(fait.aiguille)}},
  {id:'cordon',ou:devant('horloge',2.2,.3),p:()=>P.cordeV,si:()=>!fait.horloge,veut:()=>fait.cadran&&aiguille()===heure()?undefined:null,icone:'cloche',async agir(){
@@ -277,7 +287,7 @@ const LX=[
  // cap
  {id:'pousse',p:()=>P0.clone().add(new T.Vector3(.1,.25,0)),ou:[P0.x-.8,P0.z+.75],si:()=>!fait.tige,veut:()=>reste()?null:'seaudoux',voeu:()=>[reste()?'carte':'goutte'],async agir(o){
    if(reste())return pense('carte'); // elle attend que toute l'île soit réveillée
-   if(o!=='seaudoux'){if(o)refuse('goutte');else pense('goutte');return}
+   if(o!=='seaudoux'){if(o==='seauplein')refuse('salee','seaudoux');else if(o)refuse('goutte');else pense('goutte');return}
    await donne('seaudoux','pousse',null,1.4);f.capV=.5;SON.vie();fait.tige=fait.pousse=1;
    tween(2.4,k=>f.joie=k<1?Math.min(1,k*6):0);
    await Promise.all([tween(5,k=>cam.large=.07*lisse(0,.25,k)*(1-lisse(.75,1,k))),tween(3.4,k=>tigeA(lisse(0,1,k)))]);}},
@@ -291,18 +301,21 @@ function dresse(){
   P.barque(donnes('barque'));P.puits(donnes('puits'));P.horloge(fait.horloge?heure():aiguille());P.chat(o('chat'));P.atelier(o('atelier'));P.ble.forEach((g,i)=>g.visible=!pris['ble'+(i+1)]);P.foin(0,false);P.epouvantail(donnes('epouvantail'),o('epouvantail'),!fait.epouvantail);P.grain(!!fait['engrenages:ble']&&!fait.engrenages);P.presse(0,false);
   P.pose_engrenages();P.pose_vent();P.pose_ecluse();P.ecluse(donnes('ecluse'));P.padsOriente(voie());P.rame.visible=!fait.nenuphars;P.bernard(!!fait.bernard);P.cadran(!!fait.cadran,heure());P.girouette(!!fait.echo);P.resine(donnes('resine'),!!fait.resine);P.roue(donnes('roue'),0);germeA();tigeA(fait.tige?1:0)}
 // ce qui bouge tout le temps
+const appat=main.poisson.clone();appat.scale.setScalar(1.5);appat.visible=false;scene.add(appat);
 function anime(dt){const l=n=>eveille(n)&&!occupe;moulinA+=dt*.55*(vifs.moulins||0);if(fait.moulin)W.moulin(moulinA);
   if(fait.etoileMer&&!occupe)P.etoileMer(1);if(fait.canard&&!occupe)P.canard(1,dt);if(fait.creux&&!occupe)P.creux(1);if(fait['four:bois']&&!occupe)P.four(1);if(fait.cercle&&!occupe)P.autel(1);if(fait.vase&&!occupe)P.vase(1);if(!occupe)P.chat(+!!fait.chat);P.bernard(!!fait.bernard);if(fait.echo)P.girouette(true);if(l('verger'))P.roue(['roue','scie'],temps*1.4);
+  // le poisson du lac saute là où on peut le pêcher
+  {const k=(temps%3)/.9;appat.visible=!!fait.lanterne&&!fait.poisson&&!occupe&&k<1;if(appat.visible){const[x,z]=LIEUX.lanterne;appat.position.set(x-1.1+2.2*k,-.35+5.2*k*(1-k),z);appat.rotation.set(0,0,1.1-2.2*k)}}
   const j=jeuSuite;P.abeille(j?.id==='ruche'&&j.cible!=null?P.ronde[j.cible].p:null);if(j&&!occupe&&Math.hypot(f.x-j.x,f.z-j.z)>5)jeuSuite=null}
 async function agir(h){
   if(occupe||carte)return;repos=0;const o=choisi;
   if(h.direct&&(!/^pad/.test(h.id)||saut>=0)){await h.agir();return}
   if(jeuSuite&&!h.direct)jeuSuite=null;
-  const ok=await va(...h.ou);if(!ok)return;
+  const ok=await va(...(typeof h.ou==='function'?h.ou():h.ou));if(!ok)return;
   if(h.direct){await h.agir();return}
   const p=h.p();versCap(p.x,p.z);occupe=true;await pause(.18);cible=h.id;await h.agir(o);cible=null;occupe=false;choisi=null;montreSac();sauve()}
 // ce qui fait avancer maintenant : un objet à prendre, ou un lieu dont on a déjà l'objet
-const attendEau=h=>h.sale?tuto():(fait.puits&&(!fait.fleur||(!fait.four&&sac.includes('farine'))))||(fait['vase:graine']&&!fait.vase)||(!reste()&&!fait.tige);
+const attendEau=h=>h.sale?tuto():!fait.fleur||(!fait.four&&sac.includes('farine'))||(fait['vase:graine']&&!fait.vase)||(!reste()&&!fait.tige);
 const possible=id=>sac.includes(id)||(RECETTES[id]||[]).length>0&&RECETTES[id].every(i=>sac.includes(i));
 const dispo=()=>LX.filter(h=>{if(!h.si()||(tuto()&&!TUTO.includes(h.id)))return false;if(h.eau)return(sac.includes('seau')||(!h.sale&&sac.includes('seauplein')))&&attendEau(h);if(!h.veut)return true;const v=h.veut();return v===undefined||(v!==null&&possible(v))}).sort((a,b)=>loin(a)-loin(b)),loin=h=>Math.hypot(h.p().x-f.x,h.p().z-f.z);
 // l'œil montre ce qui est à l'écran, sinon la direction de la piste la plus proche ; sur la carte, toutes les pistes
@@ -311,7 +324,16 @@ function indique(){const l=dispo(),vu=l.filter(h=>{const[a,b]=ecran(h.p());retur
 const signe=h=>h.icone||(h.eau?'goutte':ICONE[h.id]&&h.id!=='pousse'?h.id:h.veut?signeDe(h.veut()):h.voeu?h.voeu()[0]:h.id);
 const V=new T.Vector3();
 const ecran=p=>{V.copy(p).project(camera);return[(V.x+1)/2*L,(1-V.y)/2*H]};
-function vise(x,y){let b=null,m=44*K;for(const h of LX){if(!h.si())continue;const[a,c]=ecran(h.p()),d=Math.hypot(a-x,c-y);if(d<m){m=d;b=h}}return b}
+// viser du doigt : un petit objet se touche à 44 px près ; un grand, sur toute sa hauteur et sa largeur ; un jeu étalé au sol, sur toute sa surface
+const BOITES={},ETENDUE={terriers:3.7,ruche:3.7,echo:3.7,ecluse:2.4,engrenages:2.6};
+function mesure(){const B=new T.Box3(),l={...P.modeles,puits:W.puits,moulin:W.moulins[0],phare:W.phare,barque:W.barque,cercle:W.autel};W.moulins.forEach((g,i)=>l['vent'+i]=g);l.cordon=null;
+  for(const id in l){if(!l[id]||ETENDUE[id]||id==='chat')continue;l[id].updateWorldMatrix(true,true);B.setFromObject(l[id]);const r=(B.max.x-B.min.x+B.max.z-B.min.z)/4*.85,x=(B.min.x+B.max.x)/2,z=(B.min.z+B.max.z)/2;if(r>0&&r<6)BOITES[id]={r,bas:new T.Vector3(x,Math.min(B.min.y+r,B.max.y),z),haut:new T.Vector3(x,Math.max(B.max.y-r,B.min.y),z)}}}
+const versSegment=(x,y,[a,b],[c,d])=>{const u=c-a,v=d-b,t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v||1)));return Math.hypot(a+u*t-x,b+v*t-y)};
+function vise(x,y){let b=null,m=1;const t=terre(x,y),F=(H-70)/2/Math.tan(camera.fov*Math.PI/360);
+  for(const h of LX){if(!h.si()||h.guide)continue;const p=h.p(),q=BOITES[h.id];let d=Math.hypot(...ecran(p).map((v,i)=>v-(i?y:x)))/(44*K);
+    if(q){const px=q.r*F/camera.position.distanceTo(q.bas);d=Math.min(d,versSegment(x,y,ecran(q.bas),ecran(q.haut))/Math.max(44*K,px))}
+    if(ETENDUE[h.id]&&t&&Math.hypot(t[0]-LIEUX[h.id][0],t[1]-LIEUX[h.id][1])<ETENDUE[h.id])d=Math.min(d,.95);
+    if(d<m){m=d;b=h}}return b}
 const ray=new T.Raycaster();
 function terre(x,y){ray.setFromCamera(new T.Vector2(x/L*2-1,1-y/H*2),camera);const{origin:o,direction:d}=ray.ray;const sous=t=>{const X=o.x+d.x*t,Z=o.z+d.z*t;return o.y+d.y*t<Math.max(0,marcheY(X,Z))};
   for(let t=5;t<200;t+=.4)if(sous(t)){let a=t-.4,b=t;for(let i=0;i<6;i++){const m=(a+b)/2;if(sous(m))b=m;else a=m}return[o.x+d.x*b,o.z+d.z*b]}return null}
@@ -320,7 +342,8 @@ function rond(x,y,c,dessin){const X=Math.max(44,Math.min(L-44,x)),Y=Math.max(130
   if(dessin&&(x<20||x>L-20||y<30||y>H-110)){e.className='piste';e.innerHTML=`<i style="rotate:${Math.atan2(y-Y,x-X)}rad"></i><span>${ICONE[dessin]}</span>`;e.style.left=X+'px';e.style.top=Y+'px';document.body.append(e);setTimeout(()=>e.remove(),3400);return}
   e.className='rond';e.style.left=x+'px';e.style.top=y+'px';if(c)e.style.borderColor=c;document.body.append(e);setTimeout(()=>e.remove(),1700)}
 cv.onpointerdown=e=>{reveilSon();if(debut)return;if(carte){ouvreCarte(false);return}if(occupe||fait.fin)return;const h=vise(e.clientX,e.clientY);if(h){const[a,b]=ecran(h.p());rond(a,b);agir(h);return}
-  const p=terre(e.clientX,e.clientY);if(p){repos=0;choisi=null;montreSac();rond(e.clientX,e.clientY,'#4a4250');va(...p);tenu={x:e.clientX,y:e.clientY,t:0}}};
+  const p=terre(e.clientX,e.clientY);if(!p)return;const w=choisi==='canne'&&dansLeau(...p)&&!salee(...p)?LX.find(h=>/^(lanterne|poisson)$/.test(h.id)&&h.si()):eauA(p);if(w){rond(e.clientX,e.clientY);agir(w);return}
+  repos=0;choisi=null;montreSac();rond(e.clientX,e.clientY,'#4a4250');va(...p);tenu={x:e.clientX,y:e.clientY,t:0}};
 // garder le doigt posé : elle continue vers lui
 let tenu=null;cv.onpointermove=e=>{if(tenu){tenu.x=e.clientX;tenu.y=e.clientY}};cv.onpointerup=cv.onpointercancel=()=>tenu=null;
 function suisDoigt(dt){if(!tenu||occupe)return;tenu.t+=dt;repos=0;if(tenu.t>.35){tenu.t=.22;const p=terre(tenu.x,tenu.y);if(p)va(...p)}}
@@ -386,7 +409,7 @@ function avance(dt){
   if(!fait.lanterne&&!occupe){const[x,z]=LIEUX.lanterne;O.lanterne.position.set(x+.1*Math.sin(temps*.4),-.12+.04*Math.sin(temps*1.4),z);O.lanterne.rotation.set(.2*Math.sin(temps),temps*.1,.22)}
   if(!occupe&&!carte&&!debut&&!fait.fin&&!f.route.length){ // petits : elle dit d'elle-même ce qu'elle cherche ; grands : une aide seulement pendant la plage
     if(mode==='grands'&&repos>7){const h=LX.filter(h=>h.voeu&&h.si()&&loin(h)<7&&!h.direct).sort((a,b)=>loin(a)-loin(b))[0];if(h){repos=0;pense(...h.voeu())}}
-    if(tuto()?repos>3.4:mode==='petits'&&repos>6){const h=dispo()[0];repos=0;indique();if(h){const v=h.veut&&h.veut()&&!h.icone?[signeDe(h.veut())]:[signe(h)];cible=h.eau?null:h.id;montre(...v);cible=null}}}
+    if(tuto()?repos>3.4:mode==='petits'&&repos>6){const h=dispo()[0];repos=0;indique();if(h){const v=h.veut&&h.veut()&&!h.icone?[signeDe(h.veut())]:[signe(h)];cible=h.eau?'seau':h.id;montre(...v);cible=null}}}
   suisDoigt(dt);suisCarte(dt);anime(dt);W.habite(temps,n=>vifs[n]||0,f.x,f.z,camera.position);W.tourneFeux(-.12+.5*Math.sin(temps*.45));W.nuages.forEach((n,i)=>{n.position.x+=dt*(.25+.1*i);if(n.position.x>130)n.position.x=-130});
   cadre(dt);
   if(bulleT>0){bulleT-=dt;if(bulleT<=0)$('bulle').style.opacity=0}
@@ -410,7 +433,7 @@ function icones(){const n=288,s=new T.Scene(),l=new T.DirectionalLight('#fff1d2'
   const M={...P.modeles,puits:W.puits,moulin:W.moulins[0],seau:O.seau,lanterne:O.lanterne,pousse:germe,poisson:objet('poisson'),phare:W.phare,cercle:W.autel};
   M.barque=new T.Group();for(const q of[W.barque,P.modeles.barque]){const k=q.clone(true);k.position.set(0,0,0);M.barque.add(k)}
   for(const id in M){const o=M[id].clone(true);o.position.set(0,0,0);o.traverse(q=>{q.frustumCulled=false});DESSIN[id]=photo(o,id==='phare'?3.6:4.4,/etoileMer|terriers|nenuphars|cadran|barque/.test(id)?.80:.30);}
-  R.dispose();blanc.dispose();camera.fov=46;taille()}
+  ICONE.salee=`<span class="barre">${ICONE.seauplein}</span>`;R.dispose();blanc.dispose();camera.fov=46;taille()}
 
 // ---- la partie est gardée sur l'appareil, et quand la page est mise à jour --------------------------
 const CLE='ile-au-crayon';let etat=null;
@@ -421,8 +444,8 @@ function charge(e){jeton++;for(const e of document.querySelectorAll('.piste,.ron
   dresse();const s=fait.fin?1:0;W.soir(s);W.teinteNuages(s);W.feu(s);W.loin(s*.8);cam.fin=s;carte=false;carteK=0;$('encore').hidden=!s;debut=false;oeil();$('carte').hidden=false;$('choix').hidden=true;$('sac').hidden=false;montreSac();cadre(0,true)}
 
 function demarre(d){
-  try{taille();fait={tirage:1};dresse();icones();{const g=garde();if(d?.v!==3&&g?.v===3)d=g}charge(d?.v===3?d:{sac:[],pris:{},fait:{}});if(d?.v!==3)accueil();addEventListener('resize',()=>{taille();cadre(0,true)});avance(.001);image();$('attente').style.opacity=0;setTimeout(()=>$('attente').hidden=true,1000);
-    self.essai={avance,image,scene,camera,W,va,f,agir,LX,combine,choisir:i=>{choisi=i;montreSac()},ecran,U,cam,TABLEAUX,chemin,rendu,terre,sol,eveil,vifs,NOMS,dispo,charge,F,choisit,pense,RECETTES,P,signe,voie,suite:()=>jeuSuite,manque,DU,etat:()=>({sac,pris,fait,occupe})};
+  try{taille();fait={tirage:1};dresse();mesure();icones();{const g=garde();if(d?.v!==3&&g?.v===3)d=g}charge(d?.v===3?d:{sac:[],pris:{},fait:{}});if(d?.v!==3)accueil();addEventListener('resize',()=>{taille();cadre(0,true)});avance(.001);image();$('attente').style.opacity=0;setTimeout(()=>$('attente').hidden=true,1000);
+    self.essai={avance,image,vise,scene,camera,W,va,f,agir,LX,combine,choisir:i=>{choisi=i;montreSac()},ecran,U,cam,TABLEAUX,chemin,rendu,terre,sol,eveil,vifs,NOMS,dispo,charge,F,choisit,pense,RECETTES,P,signe,voie,suite:()=>jeuSuite,manque,DU,etat:()=>({sac,pris,fait,occupe})};
     let a=performance.now(),lent=0,n=0;const b=T0=>{if(self.essaiFige)return;const dt=T0-a;a=T0;if(dt<200){lent+=dt;if(++n===50){if(lent/n>18.5&&dpr>1){dpr=Math.max(1,dpr-(lent/n>26?.5:.25));taille()}n=lent=0}}avance(Math.min(.05,dt/1000));image();requestAnimationFrame(b)};requestAnimationFrame(b);
   }catch(e){$('attente').style.opacity=1;$('etat').textContent="L'île n'a pas pu s'afficher : ce navigateur ne gère peut-être pas la 3D (WebGL 2).";console.error(e)}}
 const hot=self.claude?.hot;if(hot?.ready)hot.ready(demarre);else demarre(hot?.data);

@@ -57,6 +57,10 @@ export function sol(x,z){const a=(x-G.x0)/G.p,b=(z-G.z0)/G.p;if(a<0||b<0||a>=G.n
 export function pente(x,z){const e=.18;return Math.hypot(sol(x+e,z)-sol(x-e,z),sol(x,z+e)-sol(x,z-e))/(2*e)}
 const pont=(x,z,m=.62)=>{for(const[a,b,o,l]of PONTS){const dx=x-a,dz=z-b;if(Math.abs(dx)+Math.abs(dz)>8)continue;const u=dx*cos(o)+dz*sin(o),v=-dx*sin(o)+dz*cos(o);if(Math.abs(v)<m&&Math.abs(u)<l/2)return .72+.5*(1-(2*u/l)**2)}return null};
 export const surPont=(x,z)=>pont(x,z)!==null;
+// la mer : toute l'eau reliée au large sans remonter une rivière. Le lac, les rivières et le bassin de la cascade sont de l'eau douce.
+const MER=(()=>{const n=G.nx*G.nz,m=new Uint8Array(n),pile=[0];m[0]=1;while(pile.length){const k=pile.pop(),i=k%G.nx;for(const[d,ok]of[[1,i<G.nx-1],[-1,i>0],[G.nx,k+G.nx<n],[-G.nx,k>=G.nx]])if(ok&&!m[k+d]&&G.h[k+d]<.02&&RIV[k+d]>2.4){m[k+d]=1;pile.push(k+d)}}return m})();
+export const dansLeau=(x,z)=>sol(x,z)<-.02&&!surPont(x,z);
+export const salee=(x,z)=>Math.hypot(x/E/67,(z/E+2)/75)>.94||!!MER[Math.round((z-G.z0)/G.p)*G.nx+Math.round((x-G.x0)/G.p)];
 export const marcheY=(x,z)=>Math.max(sol(x,z),pont(x,z)??-9);
 G.chemin=distances(CHEMINS,3);
 const foret=(x,z)=>Math.max(dans('foret',x,z),  .9*bosse(x,z,-63,-7,11)),prairie=(x,z)=>Math.max(dans('prairie',x,z,.9),.8*dans('moulins',x,z,.8)),lande=(x,z)=>dans('pierres',x,z),jardin=(x,z)=>dans('jardin',x,z),verger=(x,z)=>dans('verger',x,z,.95);
@@ -65,7 +69,7 @@ const CARTE=(()=>{const d=new Uint8Array(G.nx*G.nz*4);for(let j=0;j<G.nz;j++)for
 const loinChemin=(x,z)=>G.chemin[Math.round((z-G.z0)/G.p)*G.nx+Math.round((x-G.x0)/G.p)]??9;
 
 // ---- lieux importants (x, z) ---------------------------------------------------
-const rive=x=>{let z=95;while(sol(x,z)<.02)z-=.1;return z};
+export const rive=x=>{let z=95;while(sol(x,z)<.02)z-=.1;return z};
 export const RIVE=rive(3);
 export const LIEUX={depart:[0,rive(0)-4.4],barque:[-2.6,rive(-2.6)-1.9],baton:[-2.9,rive(-2.9)-5.4],etoileMer:[2.5,rive(2.5)-3.3],vagues:[.4,rive(.4)+.7],corde:[22.6,22.6],seau:[1.4,rive(1.4)+1.4],source:CASCADE,pousse:TIGE,phare:[5,-74],moulin:[58.5,17],moulin2:[69.5,24.4],moulin3:[50,9.8],puits:[27,16.5],cercle:[-46.4,-34.2],
   fleur:[33,46.5],linge:[19.5,25.5],four:[35,25],canard:[-8,30.6],coquille:[-42,59.5],creux:[-59.5,1],clairiere:[-59.3,4.6],lanterne:[1.2,17],
