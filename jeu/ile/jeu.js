@@ -193,6 +193,6 @@ function charge(e){jeton++;anims.clear();f.arrive=null;f.route=[];Object.assign(
 function demarre(d){
   try{taille();charge(d?.sac?d:{sac:[],pris:{},fait:{}});addEventListener('resize',()=>{taille();cadre(0,true)});avance(.001);image();$('attente').style.opacity=0;setTimeout(()=>$('attente').hidden=true,1000);
     self.essai={avance,image,f,agir,LX,combine,choisir:i=>{choisi=i;montreSac()},ecran,U,etat:()=>({sac,pris,fait,occupe})};
-    let a=performance.now(),lent=0,n=0;const b=T0=>{if(self.stop)return;const dt=T0-a;a=T0;if(dt<200){lent+=dt;if(++n===70){if(lent/n>27&&dpr>1){dpr=Math.max(1,dpr-.35);taille()}n=lent=0}}avance(Math.min(.05,dt/1000));image();requestAnimationFrame(b)};requestAnimationFrame(b);
+    let a=performance.now(),lent=0,n=0;const b=T0=>{if(self.essaiFige)return;const dt=T0-a;a=T0;if(dt<200){lent+=dt;if(++n===70){if(lent/n>27&&dpr>1){dpr=Math.max(1,dpr-.35);taille()}n=lent=0}}avance(Math.min(.05,dt/1000));image();requestAnimationFrame(b)};requestAnimationFrame(b);
   }catch(e){$('attente').style.opacity=1;$('etat').textContent="L'île n'a pas pu s'afficher : ce navigateur ne gère peut-être pas la 3D (WebGL 2).";console.error(e)}}
 const hot=self.claude?.hot;if(hot?.ready)hot.ready(demarre);else demarre(hot?.data);
