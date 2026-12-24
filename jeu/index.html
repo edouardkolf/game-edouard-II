@@ -2,146 +2,84 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Marion, premier essai de marche</title>
-<meta name="claude:search" content="Banc d'essai d'un personnage de jeu vidéo : Marion, petite aventurière à la queue de cheval et aux bottes rouges, marche là où l'on touche l'écran, fait coucou et tourne sur elle-même à côté du croquis d'origine. Style album illustré, trait d'encre, lumière du soir. Prototype de point and click.">
-<link rel="icon" href="data:,">
+<title>L'île au crayon</title>
+<meta name="claude:search" content="Jeu d'aventure point and click sans texte, jouable au doigt sur téléphone. Une petite fille explore une île dessinée au crayon, ramasse des objets, les combine, et l'eau fait revenir les couleurs à l'aquarelle. Onze lieux à réveiller, en 3D peinte sur papier.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700&display=swap">
+<link rel="icon" href="data:,">
 <style>
-:root{color-scheme:light;--encre:#2c1a2b;--papier:#f6ead3;--rouge:#c9302a;--prune:#4a2c4d}
+:root{color-scheme:light;--papier:#fbf6ec;--mine:#4a4250;--eau:#1b86a8;--corail:#e2473d}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--papier);color:var(--encre);font:500 17px/1.5 Grandstander,"Comic Neue",system-ui,sans-serif;overflow-x:clip}
-h1,h2{margin:0;font-weight:700;line-height:1.05;text-wrap:balance}
-p{margin:0}
-button{font:inherit;font-weight:700;color:var(--papier);background:var(--rouge);border:3px solid var(--encre);border-radius:14px;min-height:48px;padding:4px 18px;cursor:pointer}
-button:active{transform:translateY(2px)}
-button.b{background:var(--papier);color:var(--encre)}
-:focus-visible{outline:4px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px var(--encre)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{height:100%}
+body{margin:0;background:var(--papier);overflow:hidden;font:16px/1.4 "Comic Neue",system-ui,sans-serif;color:var(--mine);-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--eau);outline-offset:2px;border-radius:16px}
+svg{display:block;width:100%;height:100%;pointer-events:none}
+#sac{position:fixed;left:0;right:0;bottom:14px;height:72px;display:flex;justify-content:center;gap:min(10px,1.5vw);padding:0 14px;pointer-events:none}
+#sac button{pointer-events:auto;flex:0 1 72px;height:72px;padding:7px;border-radius:20px 24px 18px 26px;transition:transform .18s,background .18s;animation:entre .45s cubic-bezier(.3,1.7,.5,1)}
+#sac button.pris{background:#bfe3e6;transform:translateY(-8px) rotate(-3deg)}
+#sac button.non{animation:non .4s}
+#sac button.tire{opacity:.3}
+@keyframes entre{from{transform:translateY(-60px) scale(.2)}}
+@keyframes non{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+#sac img,#bulle img,.piste img,#fantome img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#bulle img{width:44px;height:44px}
+#sac.plein{height:92px;bottom:2px;flex-wrap:wrap;align-content:flex-end;gap:2px 4px}
+#sac.plein button{flex:0 0 46px;height:45px;padding:2px;border-radius:14px}
+.pips{position:fixed;left:0;top:0;display:flex;gap:3px;padding:4px 6px;border-radius:12px;background:var(--papier);border:1.5px solid var(--mine);pointer-events:none}
+.pips i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--mine)}
+.pips i.ok{background:var(--corail)}
+#fantome{position:fixed;width:76px;height:76px;margin:-62px 0 0 -38px;pointer-events:none;z-index:3}
+.coin{position:fixed;top:22px;left:22px;width:52px;height:52px;padding:9px;border-radius:20px 18px 23px 17px;background:var(--papier);border:2px solid var(--mine)}
+#aide{left:auto;right:84px}
+#carte{position:fixed;top:22px;right:22px;width:52px;height:52px;padding:9px;border-radius:18px 22px 17px 24px;background:var(--papier);border:2px solid var(--mine)}
+#carte[aria-pressed=true]{background:#bfe3e6}
+#repere{position:fixed;left:0;top:0;width:34px;height:42px;opacity:0;transition:opacity .3s;pointer-events:none}
+#son[aria-pressed=false] .onde{display:none}
+#bulle{position:fixed;left:0;top:0;pointer-events:none;height:66px;padding:9px 13px;display:flex;gap:5px;align-items:center;background:var(--papier);border:2px solid var(--mine);border-radius:30px 26px 32px 24px;opacity:0;transition:opacity .2s}
+#bulle::after{content:"";position:absolute;left:50%;bottom:-15px;width:10px;height:10px;border:2px solid var(--mine);border-radius:50%;background:var(--papier)}
+#bulle svg{width:44px;height:44px}
+#bulle.scene{display:block;width:148px;height:142px;padding:0;border-radius:38px 32px 40px 30px}
+#bulle .cible{position:absolute;left:24px;right:24px;bottom:4px;height:92px}
+#bulle.scene .cible img{width:100%;height:100%}
+#bulle .apports{position:absolute;left:6px;right:6px;top:6px;display:flex;justify-content:center;gap:2px}
+#bulle .apports span{width:44px;height:44px;animation:apport 1.3s ease-in-out infinite alternate}
+#bulle .apports span>*{width:44px;height:44px}
+@keyframes apport{to{transform:translateY(12px)}}
+#bulle .barre{position:relative;display:block;width:44px;height:44px}#bulle .barre::after{content:"";position:absolute;left:2px;right:2px;top:20px;height:5px;border-radius:3px;background:#e2473d;rotate:-42deg}
+#bulle .pluie{position:absolute;left:34px;top:6px;width:80px;height:80px;z-index:1}
+#bulle .pluie path{animation:pluie 1s linear infinite}
+@keyframes pluie{from{transform:translateY(-4px);opacity:0}20%{opacity:1}80%{opacity:1}to{transform:translateY(44px);opacity:0}}
+.rond{position:fixed;width:58px;height:58px;margin:-29px;border-radius:50%;border:3px solid var(--eau);pointer-events:none;animation:rond 1.7s ease-out forwards}
+@keyframes rond{from{transform:scale(.25);opacity:0}30%{opacity:.95}to{transform:scale(1.15);opacity:0}}
+.piste{position:fixed;width:62px;height:62px;margin:-31px;pointer-events:none;animation:piste 3.4s ease-out forwards}
+.piste span{position:absolute;inset:0;padding:8px;border-radius:50%;background:var(--papier);border:2px solid var(--mine)}
+.piste i{position:absolute;inset:0}
+.piste i::after{content:"";position:absolute;right:-9px;top:50%;width:20px;height:20px;margin-top:-10px;rotate:45deg;background:var(--papier);border:2px solid var(--mine)}
+@keyframes piste{from{opacity:0;scale:.4}12%,82%{opacity:1;scale:1}to{opacity:0}}
+#encore{position:fixed;left:50%;bottom:16px;width:68px;height:68px;margin-left:-34px;padding:12px;border-radius:50%;background:var(--corail);color:#fff}
+#choix{position:fixed;left:14px;right:14px;bottom:18px;display:flex;justify-content:center;gap:12px;pointer-events:none}
+#choix button{pointer-events:auto;flex:0 1 190px;padding:12px 10px 14px;background:var(--papier);border:2px solid var(--mine);border-radius:26px 30px 24px 32px;text-align:center}
+#choix button[aria-pressed=true]{background:#bfe3e6}
+#choix svg{height:88px}
+#choix b{display:block;font-size:20px;line-height:1.3}
+#choix span{display:block;font-size:14px;line-height:1.3}
+#attente{position:fixed;inset:0;display:grid;place-items:center;background:var(--papier);transition:opacity 1s;pointer-events:none;text-align:center;padding:24px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){#bulle *{animation:none!important}#sac button,#sac button.non{animation:none;transition:none}}
 </style>
 </head>
 <body>
-<style>
-#scene{position:relative;height:min(82svh,820px);min-height:460px;background:#f2b98a;overflow:hidden;border-bottom:4px solid var(--encre)}
-#scene canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
-#titre{position:absolute;left:20px;top:18px;pointer-events:none;max-width:min(80%,460px)}
-#titre h1{font-size:clamp(40px,11vw,60px)}
-#boutons{position:absolute;left:16px;right:16px;bottom:16px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none}
-#boutons button{pointer-events:auto}
-</style>
-<section id="scene" aria-label="Clairière où Marion se promène">
-  <canvas id="c"></canvas>
-  <div id="titre"><h1>Marion</h1><p id="aide">Chargement…</p></div>
-  <div id="boutons"><button id="coucou">Coucou !</button><button id="balade" class="b" aria-pressed="false">Balade toute seule</button></div>
-</section>
-<style>
-#compare{max-width:760px;margin:auto;padding:36px 20px 48px}
-#compare h2{font-size:clamp(30px,8vw,42px);margin-bottom:8px}
-#duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.78fr);gap:8px;margin-top:20px;align-items:end}
-figure{margin:0}
-figcaption{text-align:center;margin-top:10px}
-#duo img{display:block;width:100%;aspect-ratio:560/1316}#duo canvas{display:block;width:100%;aspect-ratio:996/1316}
-#tour{touch-action:pan-y;cursor:grab}
-#angle{width:100%;height:44px;accent-color:var(--rouge);margin-top:14px;display:block}
-</style>
-<section id="compare">
-  <h2>Du croquis au personnage</h2>
-  <p>Fais-la tourner en glissant le doigt dessus.</p>
-  <div id="duo">
-    <figure><img src="marion/croquis.webp" alt="Croquis au crayon de Marion qui fait coucou"><figcaption>Ton dessin</figcaption></figure>
-    <figure><canvas id="tour" role="img" aria-label="Marion vue sous tous les angles"></canvas><figcaption>Dans le jeu</figcaption></figure>
-  </div>
-  <input type="range" id="angle" min="0" max="35" value="33" aria-label="Angle de vue de Marion">
-</section>
-<script>
-{
-const $=i=>document.getElementById(i), cv=$('c'), g=cv.getContext('2d'), scene=$('scene'), aide=$('aide');
-const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const PI2=Math.PI*2, KY=.42;            // KY : écrasement du sol vu en perspective
-const PAS=3.73;                         // unités parcourues en un cycle de marche (pour que les pieds ne glissent pas)
-const VIT=4.3;                          // unités par seconde
-let idx=null, img={}, W=0,H=0,D=1, fond=null, touffes=[];
-
-// ---- décor provisoire ------------------------------------------------------
-function alea(s){return()=>((s=Math.imul(s^s>>>15,s|1),s^=s+Math.imul(s^s>>>7,s|61),(s^s>>>14)>>>0)/4294967296)}
-const horizon=()=>H*.40;
-const ech=y=>{const t=(y-horizon())/(H-horizon());return (.62+.42*t)*Math.min(H*.36,W*.72)/13.2}; // px css par unité
-function peindre(){
-  fond=document.createElement('canvas'); fond.width=W*D; fond.height=H*D; const f=fond.getContext('2d'); f.scale(D,D);
-  const r=alea(7), h=horizon(), e='#2c1a2b';
-  let s=f.createLinearGradient(0,0,0,h*1.1); s.addColorStop(0,'#e9977f'); s.addColorStop(.55,'#f6bd8c'); s.addColorStop(1,'#fce0a6'); f.fillStyle=s; f.fillRect(0,0,W,H);
-  f.fillStyle='#fff3cf'; f.beginPath(); f.arc(W*.55,h*.66,Math.min(W,H)*.085,0,PI2); f.fill();
-  const colline=(y0,a,c,ph,lw)=>{f.beginPath();f.moveTo(-9,H);for(let x=-9;x<=W+9;x+=6)f.lineTo(x,y0-a*(Math.sin(x/W*5+ph)+.45*Math.sin(x/W*11+ph*2))+Math.sin(x*.21)*.6);f.lineTo(W+9,H);f.closePath();f.fillStyle=c;f.fill();f.strokeStyle=e;f.lineWidth=lw;f.stroke()};
-  colline(h*.80,h*.07,'#c98a94',1.2,1.4); colline(h*.92,h*.05,'#97648a',3.4,1.8);
-  // arbres ronds
-  const arbre=(x,y,t,c)=>{f.lineWidth=2;f.strokeStyle=e;f.fillStyle='#6b3f3f';f.beginPath();f.moveTo(x-t*.09,y);f.lineTo(x-t*.06,y-t*.6);f.lineTo(x+t*.06,y-t*.6);f.lineTo(x+t*.1,y);f.fill();f.stroke();
-    const B=[[0,-1.15,.42],[-.34,-.86,.34],[.34,-.84,.35],[0,-.72,.36]];f.beginPath();for(const[a,b,q]of B){f.moveTo(x+a*t+q*t,y+b*t);f.arc(x+a*t,y+b*t,q*t,0,PI2)}f.lineWidth=5;f.stroke();f.fillStyle=c;f.fill();
-    f.save();f.clip();f.fillStyle='rgba(44,26,60,.28)';f.beginPath();f.arc(x+t*.34,y-t*.55,t*.62,0,PI2);f.fill();f.fillStyle='rgba(255,214,140,.30)';f.beginPath();f.arc(x-t*.34,y-t*1.22,t*.34,0,PI2);f.fill();f.restore()};
-  const n=Math.max(4,Math.round(W/95)); for(let i=0;i<=n;i++){const x=W*i/n+(r()-.5)*40; if(Math.abs(x/W-.5)<.16)continue; arbre(x,h+4+r()*8,h*(.20+.13*r()),['#4f7d6a','#5d8c62','#3f6b66'][i%3])}
-  // sol
-  s=f.createLinearGradient(0,h,0,H); s.addColorStop(0,'#eec27a'); s.addColorStop(1,'#dca45c');
-  f.beginPath();f.moveTo(-9,H+9);for(let x=-9;x<=W+9;x+=8)f.lineTo(x,h+Math.sin(x*.05)*2);f.lineTo(W+9,H+9);f.closePath();f.fillStyle=s;f.fill();f.strokeStyle=e;f.lineWidth=2.4;f.stroke();f.save();f.clip();
-  for(let i=0;i<70;i++){const y=h+(H-h)*Math.pow(r(),.8),k=.3+(y-h)/(H-h);f.fillStyle=r()<.5?'rgba(255,226,160,.16)':'rgba(150,84,70,.08)';f.beginPath();f.ellipse(r()*W,y,(40+r()*150)*k,(6+r()*18)*k,0,0,PI2);f.fill()}
-  f.restore();
-  touffes=[];for(let i=0;i<Math.round(W*H/26000)+8;i++){const y=h+10+(H-h-14)*r();touffes.push({x:r()*W,y,k:ech(y)*(.5+.5*r()),c:r()<.7?'#7f9a4e':'#5f8550',s:r()*9,fl:r()<.28})}
-  touffes.sort((a,b)=>a.y-b.y);
-}
-function touffe(t,T){const u=t.k;g.lineCap='round';for(let p=0;p<2;p++){g.strokeStyle=p?t.c:'#2c1a2b';g.lineWidth=u*(p?.20:.42);g.beginPath();for(let i=-2;i<=2;i++){const v=calme?0:Math.sin(T*.0016+t.s+i)*.10;g.moveTo(t.x+i*u*.22,t.y);g.quadraticCurveTo(t.x+i*u*.30,t.y-u*.7,t.x+(i*.55+v)*u,t.y-u*(1.35-Math.abs(i)*.24))}g.stroke()}
-  if(t.fl){g.fillStyle='#fbe9c6';g.strokeStyle='#2c1a2b';g.lineWidth=1.4;g.beginPath();g.arc(t.x+u*.1,t.y-u*1.5,u*.26,0,PI2);g.stroke();g.fill()}}
-
-// ---- Marion ----------------------------------------------------------------
-const m={x:0,y:0,but:null,dir:6,ph:0,tourne:0,geste:0,cligne:2500,nx:0,ny:0};
-function cadre(nom,k,x,y,u,ctx=g){const s=idx[nom],q=u/s.px;ctx.drawImage(img[nom],k%s.c*s.w,(k/s.c|0)*s.h,s.w,s.h,x-s.ax*q,y-s.ay*q,s.w*q,s.h*q)}
-let balade=false, attente=0;
-function aller(x,y){m.but={x:Math.max(30,Math.min(W-30,x)),y:Math.max(horizon()+26,Math.min(H-24,y))};m.geste=0}
-function vers(d,dt){m.tourne-=dt;if(m.dir===d||m.tourne>0)return m.dir===d;const e=((d-m.dir+12)%8)-4;m.dir=(m.dir+(e>0?1:-1)+8)%8;m.tourne=55;return false}
-function image(T,dt){
-  g.setTransform(D,0,0,D,0,0);g.drawImage(fond,0,0,W,H);
-  const u=ech(m.y);let nom,k;
-  if(m.but){const dx=m.but.x-m.x,dy=(m.but.y-m.y)/KY,d=Math.hypot(dx,dy),v=VIT*u*dt/1000;
-    if(d<=v||d<3){m.x=m.but.x;m.y=m.but.y;m.but=null;m.cligne=900;attente=700;if(m.fin){m.fin();m.fin=null}}
-    else{vers(((Math.round(Math.atan2(-dx,dy)/(Math.PI/4))%8)+8)%8,dt);m.x+=dx/d*v;m.y+=dy/d*v*KY;m.ph=(m.ph+v/u/PAS)%1}
-  }
-  if(m.but){nom='marche'+m.dir;k=(m.ph*16|0)%16}
-  else if(m.geste>0){if(vers(0,dt)){m.geste-=dt;nom='coucou';k=(m.geste/130|0)%10}else{nom='repos'+m.dir;k=0}}
-  else{nom='repos'+m.dir;m.cligne-=dt;if(m.cligne<-190)m.cligne=1800+Math.random()*2800;
-    k=m.cligne<0?(m.cligne<-50&&m.cligne>-140?5:4):[0,1,2,3][(T/650|0)%4];
-    if(balade&&(attente-=dt)<0){aller(W*(.12+.76*Math.random()),horizon()+30+(H-horizon()-60)*Math.random())}}
-  let fait=false;const perso=()=>{fait=true;g.save();g.translate(m.x+u*.9,m.y-u*.05);g.scale(1,.26);const o=g.createRadialGradient(0,0,0,0,0,u*3.2);o.addColorStop(0,'rgba(70,30,60,.62)');o.addColorStop(.5,'rgba(70,30,60,.34)');o.addColorStop(1,'rgba(70,30,60,0)');g.fillStyle=o;g.beginPath();g.arc(0,0,u*3.2,0,PI2);g.fill();g.restore();cadre(nom,k,m.x,m.y,u)};
-  for(const t of touffes){if(!fait&&t.y>m.y)perso();touffe(t,T)}if(!fait)perso();
-  if(m.but&&!balade&&m.montre){g.strokeStyle='rgba(44,26,43,.55)';g.lineWidth=2.5;g.setLineDash([6,6]);g.beginPath();g.ellipse(m.but.x,m.but.y,u*1.1,u*.42,0,0,PI2);g.stroke();g.setLineDash([])}
-}
-function taille(){const w=scene.clientWidth,h=scene.clientHeight;if(!w||!h)return;const px=W?m.x/W:0,py=H?(m.y-horizon())/(H-horizon()):0;W=w;H=h;D=Math.min(2.5,devicePixelRatio||1);cv.width=W*D;cv.height=H*D;peindre();
-  if(px){m.x=px*W;m.y=horizon()+py*(H-horizon());m.but=null}}
-
-// ---- plateau tournant -------------------------------------------------------
-const tc=$('tour'),tg=tc.getContext('2d'),cur=$('angle');
-function tour(){if(!idx)return;const s=idx.tour,w=tc.clientWidth,h=tc.clientHeight,d=Math.min(2.5,devicePixelRatio||1);tc.width=w*d;tc.height=h*d;const u=Math.min(w*d/(s.w/s.px),h*d*.93/(s.h/s.px));
-  tg.clearRect(0,0,w*d,h*d);tg.fillStyle='rgba(74,44,77,.18)';tg.beginPath();tg.ellipse(w*d/2,h*d*.962,u*2.5,u*.5,0,0,PI2);tg.fill();cadre('tour',(36-+cur.value)%36,w*d/2,h*d*.965,u,tg)}
-cur.oninput=tour;
-{let x0=null,v0=0;tc.onpointerdown=e=>{x0=e.clientX;v0=+cur.value;tc.setPointerCapture(e.pointerId)};tc.onpointermove=e=>{if(x0===null)return;cur.value=((v0+Math.round((e.clientX-x0)/9))%36+36)%36;tour()};tc.onpointerup=tc.onpointercancel=()=>x0=null}
-
-// ---- commandes ----------------------------------------------------------------
-const coucou=()=>{m.but=null;m.geste=2600;arret()};
-function arret(){balade=false;$('balade').setAttribute('aria-pressed','false');$('balade').textContent='Balade toute seule'}
-{let bas=false;const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
- cv.onpointerdown=e=>{if(!idx)return;const[x,y]=pos(e),u=ech(m.y);if(Math.abs(x-m.x)<u*2.6&&y<m.y+u&&y>m.y-u*14){coucou();return}arret();bas=true;m.montre=true;m.fin=null;aller(x,y);cv.setPointerCapture(e.pointerId)};
- cv.onpointermove=e=>{if(bas)aller(...pos(e))};cv.onpointerup=cv.onpointercancel=()=>bas=false}
-$('coucou').onclick=()=>idx&&coucou();
-$('balade').onclick=()=>{if(!idx)return;if(balade){arret();m.but=null;return}balade=true;m.fin=null;m.geste=0;attente=0;$('balade').setAttribute('aria-pressed','true');$('balade').textContent='Arrêter la balade'};
-
-// ---- démarrage -----------------------------------------------------------------
-taille();g.setTransform(D,0,0,D,0,0);g.drawImage(fond,0,0,W,H);
-(async()=>{try{
-  const j=await(await fetch('marion/marion.json')).json(),L=Object.keys(j);let n=0;
-  await Promise.all(L.map(async k=>{const i=new Image;i.src='marion/'+j[k].f;await i.decode();img[k]=i;aide.textContent=`Marion arrive… ${++n} / ${L.length}`}));
-  idx=j;aide.textContent='Touche le sol, elle y va. Touche-la, elle te répond.';
-  m.y=horizon()+(H-horizon())*.62;m.x=calme?W/2:-40;if(!calme){m.but={x:W*.5,y:m.y};m.fin=()=>{m.geste=2600}}
-  new ResizeObserver(()=>{if(scene.clientWidth!==W||scene.clientHeight!==H)taille()}).observe(scene);new ResizeObserver(tour).observe($('duo'));tour();
-  let a=performance.now();const boucle=T=>{image(T,Math.min(60,T-a));a=T;requestAnimationFrame(boucle)};
-  self.essai={m,image,aller};if(!self.stop)requestAnimationFrame(boucle);
-}catch(e){aide.textContent='Les images de Marion n\'ont pas pu se charger. Recharge la page.';console.error(e)}})();
-}
-</script>
+<canvas id="c" role="img" aria-label="Une île dessinée au crayon et peinte à l'aquarelle. Touchez le décor pour déplacer la petite fille."></canvas>
+<div id="bulle" aria-hidden="true"></div>
+<div id="sac" role="group" aria-label="Objets ramassés"></div>
+<button class="coin" id="son" aria-label="Son" aria-pressed="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16v9h6l8 7V8l-8 8z"/><path class="onde" d="M27 15q4 5 0 11M31 10q8 10 0 21"/></svg></button>
+<button class="coin" id="aide" aria-label="Montrer ce que l'on peut toucher"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 20q16-19 32 0q-16 19-32 0z"/><circle cx="20" cy="20" r="5.5" fill="currentColor"/></svg></button>
+<button id="carte" aria-label="Carte de l'île" aria-pressed="false"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l10-4 12 4 10-4v24l-10 4-12-4-10 4zM14 6v24M26 10v24"/></svg></button>
+<div id="repere" aria-hidden="true"><svg viewBox="0 0 34 42"><path d="M17 40Q4 24 4 15a13 13 0 0 1 26 0q0 9-13 25z" fill="#e2473d" stroke="#fbf6ec" stroke-width="3"/><circle cx="17" cy="15" r="4.5" fill="#fbf6ec"/></svg></div>
+<div id="choix" role="group" aria-label="Difficulté" hidden><button data-mode="petits" aria-pressed="false"><svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 78Q20 56 32 56T46 78z" fill="#e8453c"/><circle cx="32" cy="40" r="15" fill="#f8cda6"/><path d="M16 40Q16 20 32 22Q48 20 48 40Q42 32 32 32Q22 32 16 40z" fill="#4a2a3c"/><circle cx="32" cy="19" r="5" fill="#4a2a3c"/><path d="M27 41v3M37 41v3" stroke-width="3.5"/><path d="M27 49q5 4 10 0"/><rect x="54" y="6" width="42" height="38" rx="16" fill="#fff"/><circle cx="54" cy="47" r="3" fill="#fff"/><path d="M75 13Q85 26 81 32q-6 6-12 0Q65 26 75 13z" fill="#5cc3dc"/></svg><b>Petits</b><span>Une bulle montre l'objet cherché</span></button><button data-mode="grands" aria-pressed="false"><svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M40 60L22 46M60 60L78 46" stroke="#4a4250" stroke-width="11"/><path d="M40 60L22 46M60 60L78 46" stroke="#e8453c" stroke-width="7"/><path d="M35 78Q37 56 50 56T65 78z" fill="#e8453c"/><circle cx="50" cy="40" r="15" fill="#f8cda6"/><path d="M34 40Q34 20 50 22Q66 20 66 40Q60 32 50 32Q40 32 34 40z" fill="#4a2a3c"/><circle cx="50" cy="19" r="5" fill="#4a2a3c"/><path d="M45 41v3M55 41v3" stroke-width="3.5"/><ellipse cx="50" cy="50" rx="2.6" ry="3"/><path d="M12 36q-5 5-3 12M88 36q5 5 3 12"/></svg><b>Grands</b><span>Elle mime, à toi de deviner</span></button></div>
+<button id="encore" aria-label="Recommencer" hidden><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 20a12 12 0 1 1-4-9M29 3v9h-9"/></svg></button>
+<div id="attente"><p id="etat">L'île se dessine…</p></div>
+<script type="module" src="./jeu.js"></script>
 </body>
 </html>
