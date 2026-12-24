@@ -672,7 +672,7 @@ const plonge=g=>{const[a,b]=surToile,l=(g[1][0]-g[0][0])/(b[0]-a[0]);return A.te
 async function entre(i){const j=A.toiles[i].joueur;note(G[5],0,.1,.6);note(G[7],.12,.08,.8);A.toiles[i].saut=1;ou='part';place=i;montreAccueil();
   if(!Object.keys(j.pris).length){grande=dePres('toile');await tween(doux?.01:.7,k=>glisseToile(elan(k)));await dors();charge(j);arrive();return} // rien de ramassé encore : l'histoire reprend du début
   if(!doux){Object.assign(f,{x:j.x??LIEUX.depart[0],z:j.z??LIEUX.depart[1]});f.y=marcheY(f.x,f.z);cam.large=1;cam.fin=+!!j.fait.fin;cadre(0,true);const g=AXE();vueAccueil();grande=plonge(g);await tween(.85,k=>glisseToile(k*elan(k)))}
-  fondu(()=>{charge(j);if(!doux){cam.large=carteK=1;cadre(0,true)}})}
+  fondu(()=>{charge(j);if(!doux&&!E.actif){cam.large=carteK=1;cadre(0,true)}})}
 // de la partie à l'accueil : on prend de la hauteur, et l'île redevient un tableau
 async function rentre(){if(debut||!moi)return;reveilSon();const i=moi.place,saute=doux||(arr&&arr.t<VUE)||E.actif;if(!occupe)sauve();jeton++;anims.clear();occupe=true;va0();carte=false;carteK=0;propose(false);$('sac').hidden=true;$('bulle').style.opacity=0;bulleT=0;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();document.body.classList.add('cine');
   if(!saute){art.regard(null);const g=cam.large;await tween(.7-.6*g,k=>cam.large=g+(1-g)*elan(k))}
@@ -792,7 +792,7 @@ function icones(){const n=288,s=new T.Scene(),l=new T.DirectionalLight('#fff1d2'
 // Ses yeux s'ouvrent, flous, sur la barque échouée ; elle tourne la tête : l'île n'a plus de couleurs. Puis on la voit,
 // assise dans le sable. Elle se frotte l'œil, regarde autour d'elle, se relève et se demande où elles sont passées.
 // ---- la fin : le gardien du phare (fin.js) -----------------------------------------------------
-const E=fin({scene,camera,art,W,F,P,doux,tween,pause,page,note,G,SON,ecran,rond,sauve,sol:marcheY,L:()=>L,H:()=>H,bulle,ICONE,
+const E=fin({scene,camera,art,W,F,f,P,doux,tween,pause,page,note,G,SON,ecran,rond,sauve,sol:marcheY,L:()=>L,H:()=>H,bulle,ICONE,
   // l'île d'en face, encore au crayon, pour une bulle
   dessinIle:()=>S('<path d="M5 45Q7 31 15 27Q20 14 27 25Q31 33 38 33Q48 32 55 45Q30 50 5 45z" fill="#fff"/><path d="M16 27V12h6v13M15 12l4-6 4 6M36 34q-3-7 3-8q6 1 3 8M46 37q-3-6 2-7q5 1 3 9M10 41q8-3 14-1M30 43q9-3 18 0" stroke-width="1.8"/>'),
   placeBulle(p,dt){if(bulleT<=0)return;bulleT-=dt;if(bulleT<=0){$('bulle').style.opacity=0;return}const[x,y]=ecran(p),w=$('bulle').offsetWidth;$('bulle').style.transform=`translate(${Math.max(8,Math.min(L-w-8,x-w/2))}px,${Math.max(82,y-$('bulle').offsetHeight-12)}px)`},

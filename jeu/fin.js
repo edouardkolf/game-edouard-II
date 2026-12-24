@@ -69,7 +69,7 @@ function terrasse(scene,W,dort){
   const pots=new T.Group();g.add(pots);const pot=(x,z,k,c)=>[[cyl(.15*k,.12*k,.26*k,16),['#8fa0ac','#d3dee4'],[x,.13*k,z]],[cyl(.158*k,.158*k,.035*k,16),'#eef4f6',[x,.25*k,z]],[cyl(.132*k,.132*k,.012,16),c,[x,.258*k,z]],[boule(.05*k,8,6),c,[x+.11*k,.19*k,z+.09*k],[0,0,0],[.7,1.8,.5]]];
   piece([...pot(1.28,.92,1.15,'#e8453c'),...pot(1.70,1.10,1.0,'#ffc93a'),...pot(1.50,.62,.9,'#2f9fd0'),[cyl(.17,.14,.34,16),['#3f7fb5','#7fb8dc'],[2.35,.17,.62]],[cyl(.178,.178,.04,16),CREME,[2.35,.33,.62]],
     ...[[-.05,.02,-.26,.06,'#4fae45'],[.05,-.03,.18,-.14,'#ff8a2e'],[.02,.06,.04,.24,'#8a5ac0'],[.0,-.05,-.08,-.10,'#e8453c']].flatMap(([x,z,a,b,c])=>{const d=[sin(a),cos(a)*cos(b),sin(b)],p=h=>[2.35+x+d[0]*h,.14+d[1]*h,.62+z+d[2]*h];return[[tube([p(0),p(.35),p(.62)],.020,3,6),'#c98d5c'],[tube([p(.60),p(.70)],.028,2,7),'#c9d3da'],[cone([p(.68),p(.78),p(.90)],[.032,.046,.005],8,6),c]]})],pots,croquis());
-  piece([[-.02,.0,0],[.10,-.10,.05],[.20,-.20,-.04]].flatMap(([x,z,a])=>[[bloc(1.0,.80,.05),['#e9dcc4','#fffaf0'],[-2.36+x,.44,-.02+z],[-.24,.62+a,0]]]),g,croquis());
+  piece([[-.02,.0,0],[.10,-.10,.05],[.20,-.20,-.04]].flatMap(([x,z,a])=>[[bloc(1.0,.80,.05),['#e9dcc4','#fffaf0'],[-2.36+x,.44,-.02+z],[-.24,.62+a,0]]]),pots,croquis());
   return{g,la,verre,coeur,ber,ch,cadre,pots}}
 
 // ---- la barque du gardien ---------------------------------------------------------------------------------------
@@ -241,7 +241,7 @@ export function fin(J){
   const origine=()=>{const c=V.casquette;V.crane.add(c);c.position.set(0,.045,-.02);c.rotation.set(-.12,0,0);c.scale.setScalar(1);F.chignon.visible=true};
   const coiffe=o=>{if(!V)return;if(o){F.crane.add(V.casquette);enfonce(1);F.chignon.visible=false}else origine()};
   async function cadeau(){
-    await Promise.all([glisse(GREVE.cadeau,1.7),va(lui,BX+3.65,BZ+1.95),va(elle,BX+2.35,BZ+2.05)]);face(.55);await J.pause(.4);prend(lui,'merci',3);await J.pause(1.3);
+    await Promise.all([glisse(GREVE.cadeau,1.7),va(lui,BX+3.75,BZ+1.95),va(elle,BX+2.12,BZ+2.05)]);face(.55);await J.pause(.4);prend(lui,'merci',3);await J.pause(1.3);
     vers(lui,elle.p.x,elle.p.z,1.05);prend(lui,'ote',3);await J.pause(.78);const c=V.casquette;V.main.attach(c);J.note(659,0,.06,.4);await J.pause(1.15);vers(lui,elle.p.x,elle.p.z,.45);prend(lui,'offre',2.6);await J.pause(.6);
     // de sa main à sa tête à elle
     scene.attach(c);const p0=c.position.clone(),q0=c.quaternion.clone(),s0=c.scale.x;F.crane.add(c);enfonce(0);F.crane.updateWorldMatrix(true,true);scene.attach(c);const p1=c.position.clone(),q1=c.quaternion.clone(),s1=c.scale.x;
@@ -284,7 +284,7 @@ export function fin(J){
   function peindre(){const vus=[F.g,...Object.values(S.amis).map(a=>a.g)].map(o=>[o,o.visible]);for(const[o]of vus)o.visible=false;S.x=1.5;S.z=92;S.cap=cap(-.72,.69);V.g.rotation.y=PI-S.cap;plage(0);J.auPort();W.soir(0);W.teinteNuages(0);
     J.cliche(R.tableau.image,()=>{coupe({x:-.55,y:1.75,z:82.4,l:2.65,h:2.65,p:.17,a:PI});cadre()});R.tableau.needsUpdate=true;R.peint=true;W.soir(1);W.teinteNuages(1);for(const[o,v]of vus)o.visible=v}
 
-  function debut(){if(actif)quitte();monte();actif=true;t=0;document.body.classList.add('epilogue');F.devinee(false);elle.p=F.g.position;Object.assign(elle.e,{tenue:null,joie:0,humeur:'',chaise:0,geste:0,assise:0,regard:0});Object.assign(lui.e,{tenue:null,joie:0,humeur:'',chaise:0});elle.pose=lui.pose=null;elle.cap=elle.capV=F.g.rotation.y;decor('cap');vue={...plan({}),...J.vue()};W.autre.place(-.145,.078,.105)}
+  function debut(){if(actif)quitte();monte();actif=true;t=0;document.body.classList.add('epilogue');F.devinee(false);elle.p=F.g.position;elle.p.set(J.f.x,J.f.y,J.f.z);F.g.rotation.set(0,J.f.cap,0);Object.assign(elle.e,{tenue:null,joie:0,humeur:'',chaise:0,geste:0,assise:0,regard:0});Object.assign(lui.e,{tenue:null,joie:0,humeur:'',chaise:0});elle.pose=lui.pose=null;elle.cap=elle.capV=F.g.rotation.y;decor('cap');vue={...plan({}),...J.vue()};W.autre.place(-.145,.078,.105)}
   // n : 0, toute la fin ; 1, à partir de la barque ; 2, du départ
   async function joue(n=0){debut();J.zik();if(n<1){await reveil();await regard()}if(n<2){await construit();await cadeau()}if(n<3)await depart();if(n<4){await reste();veillee()}}
   function quitte(){if(!actif)return;actif=fini_=parle=false;vue=doigt=peinture=choix=null;eclat=0;document.body.classList.remove('epilogue','gardienne');J.tais();
