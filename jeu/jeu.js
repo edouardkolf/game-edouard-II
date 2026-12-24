@@ -69,7 +69,7 @@ const F=fille();scene.add(F.g);
 const O={};for(const id of['baton','corde','seau','drap','lanterne','toile','ligne','manivelle','pot','bocal','roseau','bois']){O[id]=objet(id);scene.add(O[id])}
 for(const id of['ligne','manivelle','pot','bocal','roseau','bois']){O[id].position.copy(v3(...LIEUX[id],.06));O[id].scale.setScalar(1.5)}
 O.baton.position.copy(v3(...LIEUX.baton,.09));O.baton.rotation.y=.5;
-{const[x,z]=LIEUX.linge;O.drap.position.copy(v3(x-.62,z+.16,1.25));O.drap.rotation.y=.25;O.drap.scale.setScalar(.78);O.toile.position.copy(v3(x+.36,z-.05,.92));O.toile.rotation.y=.25;O.toile.scale.setScalar(.95)}O.lanterne.scale.setScalar(1.5);
+{const[x,z]=LIEUX.linge;O.drap.position.copy(v3(x-.62,z+.16,1.25));O.drap.rotation.y=.25;O.drap.scale.setScalar(.78);O.toile.position.copy(v3(x+.62,z-.13,.92));O.toile.rotation.set(0,.25,Math.PI/2-.72);O.toile.scale.setScalar(.95)}O.lanterne.scale.setScalar(1.5);
 {const[x,z]=LIEUX.corde,p=new T.Mesh(fond([[cyl(.11,.13,1.05,10),'#a8714a',[0,.45,0]],[cyl(.13,.13,.07,10),'#fff4e2',[0,.95,0]]]),mat('#fff',{vc:1,vie:1}));p.position.copy(v3(x,z));ombre(p);scene.add(p);W.obstacles.push([x,z,.2]);O.corde.position.copy(v3(x,z,.42))}
 const main={};for(const id of Object.keys(NOM)){const m=main[id]=objet(id);m.visible=false;m.renderOrder=2;if(id==='drap'){m.scale.setScalar(.55);m.position.y=-.2}else if(/toile|planche|rame|scie|lentille/.test(id)){m.scale.setScalar(.75);m.position.y=-.2}else if(id!=='canne')m.position.y=/seau|lan|lam/.test(id)?-.36:-.08;F.main.add(m)}
 const TEINTE={plage:'#f2b65a',prairie:'#ff7d6b',moulins:'#e8c53a',hameau:'#e8604c',lac:'#3aa6c4',crique:'#f08f86',pierres:'#a070c8',foret:'#4fa33a',verger:'#f28fb0',jardin:'#3fb08a',cap:'#ff9a4d'};
@@ -138,7 +138,7 @@ function brancher(b,id){
   b.onpointermove=e=>{if(!d)return;if(!g&&Math.hypot(e.clientX-d[0],e.clientY-d[1])>9){g=document.createElement('div');g.id='fantome';g.innerHTML=ICONE[id];document.body.append(g);b.classList.add('tire')}if(g){g.style.left=e.clientX+'px';g.style.top=e.clientY+'px'}};
   b.onpointerup=e=>{if(!d)return;d=null;if(!g){toucheObjet(id);return}g.remove();g=null;b.classList.remove('tire');if(occupe)return;
     const o=document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.dataset?.id&&x!==b);if(o){combine(id,o.dataset.id);return}
-    const h=vise(e.clientX,e.clientY-24)||vise(e.clientX,e.clientY)||(SEAUX.includes(id)&&eauA(terre(e.clientX,e.clientY),id));if(h){choisi=id;montreSac();agir(h)}};
+    const l=[24,0].map(d=>vise(e.clientX,e.clientY-d,id)),h=l.find(q=>attend(q,id))||l[0]||l[1]||(SEAUX.includes(id)&&eauA(terre(e.clientX,e.clientY),id));if(h){choisi=id;montreSac();agir(h)}};
   b.onpointercancel=()=>{d=null;g?.remove();g=null;b.classList.remove('tire')};
   b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toucheObjet(id)}}}
 
@@ -195,6 +195,8 @@ const recoit=async(...l)=>{for(const id of l){await geste(()=>{enMain(id);SON.pr
 // ramener vers soi un objet qui flotte
 async function peche(o,avec){enMain(avec);await tween(.5,k=>f.geste=k);const a=o.position.clone(),b=v3(f.x,f.z,.25);SON.eau();
   await tween(1.3,k=>{o.position.lerpVectors(a,b,lisse(0,1,k));o.position.y+=.5*Math.sin(k*Math.PI);f.geste=1-k});enMain(null);o.visible=false;f.geste=0}
+// la toile du moulin, et la laine rouge qui la recoud
+const coud=l=>{W.toile.visible=l.includes('toile');W.couture.visible=l.includes('pelote')&&l.includes('aiguille')};
 const devant=(n,d=1.3,x=0)=>[LIEUX[n][0]+x,LIEUX[n][1]+d];
 const signeDe=o=>o==='seaudoux'?'goutte':o==='seauplein'?'goutte':o;
 // apporter un ou plusieurs objets, dans n'importe quel ordre. op.pret : ce qui doit être vrai avant ; op.montre : l'état visible
@@ -438,7 +440,7 @@ const LX=[
  {id:'horloge',ou:devant('horloge',2.2,.3),p:()=>P.cadranV,si:()=>!fait.horloge,veut:()=>fait.cadran&&aiguille()!==heure()?undefined:null,voeu:()=>['heure'],icone:'heure',async agir(){const a=aiguille();note(523,0,.07,.15);await tween(.35,k=>P.horloge(a+lisse(0,1,k)));fait.aiguille=(a+1)%12;P.horloge(fait.aiguille)}},
  {id:'cordon',ou:devant('horloge',2.2,.3),p:()=>P.cordeV,si:()=>!fait.horloge,veut:()=>fait.cadran&&aiguille()===heure()?undefined:null,icone:'cloche',async agir(){
    for(let i=0;i<2;i++)note(392,i*.5,.2,2);await Promise.all([geste(null,1),tween(1.4,P.cloche)]);if(aiguille()===heure()){await recoit('chapeau');await fini('horloge')}else{const a=aiguille();await tween(.6,k=>P.horloge(a*(1-k)));fait.aiguille=0;refuse('heure')}}},
- apporte('chat',0,devant('atelier',2.2,.9),async()=>{await tween(1.1,k=>P.chat(lisse(0,1,k)));await recoit('pelote');await fini('chat')},{p:P.chatP}),
+ apporte('chat',0,devant('atelier',2.2,-.75),async()=>{await Promise.all([tween(1.25,k=>P.chat(lisse(0,1,k))),tween(1.5,k=>P.pelote(Math.max(0,(k-.3)/.7)))]);await recoit('pelote');await fini('chat')},{p:P.chatP}),
  apporte('atelier',.9,devant('atelier',2.2,-.2),async()=>{await tween(.9,P.atelier);await recoit('marteau','scie');await fini('atelier')}),
  // prairie
  ...['ble1','ble2','ble3'].map((n,i)=>({id:n,ou:devant(n,.85),p:()=>v3(...LIEUX[n],.7),si:()=>!pris[n],agir:async()=>{await geste(()=>{pris[n]=1;P.ble[i].visible=false;const k=['ble1','ble2','ble3'].filter(q=>pris[q]).length;perd('ble1','ble2');gagne(['','ble1','ble2','ble'][k]);SON.pris()},.9);if(['ble1','ble2','ble3'].every(q=>pris[q]))await fini('ble')}})),
@@ -447,7 +449,7 @@ const LX=[
  ecoute('ruche',[LIEUX.ruche[0],LIEUX.ruche[1]+.5],.9,()=>!!fait.fleur,()=>['fleur'],async()=>{await recoit('miel','cire');await fini('ruche')}),...notes('ruche',P.ronde),
  apporte('epouvantail',1.5,devant('epouvantail',1.1),async()=>{SON.non();await tween(2,k=>P.epouvantail(['chapeau','drap'],k,true));P.epouvantail(['chapeau','drap'],1,false);await recoit('cle');await fini('epouvantail')},{montre:l=>P.epouvantail(l,0,true)}),
  // moulins
- apporte('moulin',2.2,devant('moulin',2.7),async()=>{W.toile.visible=true;await fini('moulin')},{montre:l=>W.toile.visible=l.includes('toile')}),
+ apporte('moulin',2.2,devant('moulin',2.7,-1.1),async()=>{coud(BESOINS.moulin);await fini('moulin')},{montre:coud}),
  {...apporte('engrenages',2.9,devant('engrenages',1.5,-1.4),async()=>{P.grain(true);SON.uni()},{pret:()=>!!fait.moulin,sinon:['vent']}),si:()=>!fait['engrenages:ble']},
  ...mecanisme('engrenages',P.roues,4,[[[0,1],[1,-1]],[[0,-1],[1,1],[2,-1]],[[1,-1],[2,1],[3,-1]],[[2,-1],[3,1]]],[1,2,3,1],(i,v)=>P.roues[i].o.rotation.z=-v*Math.PI/2,()=>!!fait['engrenages:ble'],()=>['ble'],i=>[P.roues[i].p.x,LIEUX.engrenages[1]+1.5],async()=>{await tween(1.6,k=>P.roues.forEach((q,i)=>q.o.rotation.z=(i%2?1:-1)*k*Math.PI*2));P.grain(false);await recoit('farine');await fini('engrenages')}),
  apporte('presse',.8,devant('presse',1.8),async()=>{await tween(2.4,k=>P.presse(k*9,true));P.presse(0,false);await recoit('huile');await fini('presse')},{pret:()=>!!fait.engrenages,sinon:['vent']}),
@@ -502,10 +504,10 @@ const LX=[
  apporte('couleurs',0,[LIEUX.phare[0],LIEUX.phare[1]+2.9],accorde,{p:()=>v3(LIEUX.phare[0],LIEUX.phare[1]+1.7,1.1),si:()=>!!fait.phare,pret:()=>!!fait.optique,sinon:['@optique']})];
 // remet tout le décor dans l'état de la partie
 function dresse(){
-  const o=i=>+!!fait[i];P.etoileMer(o('etoileMer'));P.fleur(o('fleur'));W.toile.visible=!!(fait.moulin||fait['moulin:toile']);P.four(+!!fait['four:bois']);P.painCuit(false);P.canard(o('canard'));P.coquille(o('coquille'));P.perle(!fait.coquille);P.autel(o('cercle'));P.creux(o('creux'));P.nid(o('nid'));P.pommier(o('pommier:seaudoux'),o('pommier:lucioles'),!!fait.pommier);P.herisson.porte(!!fait.herisson);P.herisson.va(...(fait.herisson?TERRIER:LIEUX.herisson),fait.herisson?.45:.35);P.herisson.vit(o('herisson'));trot=false;P.roncier(ronce()?0:1);barre(...LIEUX.vase,1.95,ronce());P.vase(o('vase'));
+  const o=i=>+!!fait[i];P.etoileMer(o('etoileMer'));P.fleur(o('fleur'));coud(fait.moulin?BESOINS.moulin:donnes('moulin'));P.four(+!!fait['four:bois']);P.painCuit(false);P.canard(o('canard'));P.coquille(o('coquille'));P.perle(!fait.coquille);P.autel(o('cercle'));P.creux(o('creux'));P.nid(o('nid'));P.pommier(o('pommier:seaudoux'),o('pommier:lucioles'),!!fait.pommier);P.herisson.porte(!!fait.herisson);P.herisson.va(...(fait.herisson?TERRIER:LIEUX.herisson),fait.herisson?.45:.35);P.herisson.vit(o('herisson'));trot=false;P.roncier(ronce()?0:1);barre(...LIEUX.vase,1.95,ronce());P.vase(o('vase'));
   P.rochers.mesure(poids());if(fait.rochers){P.rochers.finale=plateaux();P.rochers.monte(1)}else P.rochers.pose(plateaux());enMer=null;barre(...LIEUX.barque,1.27,!fait.barque);if(fait.barque)auQuai();else Object.assign(bat,{x:LIEUX.barque[0],z:LIEUX.barque[1],cap:-.3});P.bateau(bat.x,bat.z,bat.cap);P.baie.place([...baie()]);P.baie.lentille(!fait.ilot);P.cerf.o.visible=!fait.vent;if(!fait.vent)P.cerf.perche();P.prisme.la(!fait.prisme);P.ficelle.visible=false;
   P.miroirs.plante(grille().gouttes,grille().fleur);P.miroirs.pose(poseMiroir());for(let i=0;i<9;i++)angle(i,glaces());P.miroirs.vide(!!fait.miroirs);eclaire(o('miroirs'));
-  P.barque(donnes('barque'));P.puits(donnes('puits'));P.horloge(fait.horloge?heure():aiguille());P.chat(o('chat'));P.atelier(o('atelier'));P.ble.forEach((g,i)=>g.visible=!pris['ble'+(i+1)]);P.foin(0,false);P.epouvantail(donnes('epouvantail'),o('epouvantail'),!fait.epouvantail);P.grain(!!fait['engrenages:ble']&&!fait.engrenages);P.presse(0,false);
+  P.barque(donnes('barque'));P.puits(donnes('puits'));P.horloge(fait.horloge?heure():aiguille());P.chat(o('chat'));P.pelote(o('chat'));P.atelier(o('atelier'));P.ble.forEach((g,i)=>g.visible=!pris['ble'+(i+1)]);P.foin(0,false);P.epouvantail(donnes('epouvantail'),o('epouvantail'),!fait.epouvantail);P.grain(!!fait['engrenages:ble']&&!fait.engrenages);P.presse(0,false);
   P.pose_engrenages();P.pose_vent();P.pose_ecluse();P.pose_optique();P.optique.garni(donnes('optique'));P.optique.jet(0);W.verre(fait.optique);P.ecluse(donnes('ecluse'));P.padsOriente(voie());P.rame.visible=!fait.nenuphars;P.bernard(!!fait.bernard);P.cadran(!!fait.cadran,heure());P.girouette(!!fait.echo);P.resine(donnes('resine'),!!fait.resine);P.roue(donnes('roue'),0);
   P.grotte(o('conques'),o('grotte'));P.ciel(ciel());cran().forEach((v,i)=>P.etoiles[i].pose(v));P.constelle();P.ronces(o('champis'));barre(...LIEUX.lucioles,3.4,!fait.champis);reposeF();P.chant.montre(false);
   germeA();tigeA(fait.tige?1:0)}
@@ -534,27 +536,42 @@ function indique(){const l=dispo(),vu=l.filter(h=>{const[a,b]=ecran(h.p());retur
 const signe=h=>h.icone||(h.eau?'goutte':ICONE[h.id]&&h.id!=='pousse'?h.id:h.veut?signeDe(h.veut()):h.voeu?h.voeu()[0]:h.id);
 const V=new T.Vector3();
 const ecran=p=>{V.copy(p).project(camera);return[(V.x+1)/2*L,(1-V.y)/2*H]};
-// viser du doigt : un petit objet se touche à 44 px près ; un grand, sur toute sa hauteur et sa largeur ; un jeu étalé au sol, sur toute sa surface
-const BOITES={},ETENDUE={terriers:3.7,air:3.7,ruche:3.7,echo:3.7,ecluse:2.4,engrenages:2.6,champis:3.9,lucioles:3.9,rochers:3.0,miroirs:3.9};
-function mesure(){const B=new T.Box3(),l={...P.modeles,puits:W.puits,moulin:W.moulins[0],phare:W.phare,barque:W.barque,cercle:W.autel};W.moulins.forEach((g,i)=>l['vent'+i]=g);P.etoiles.forEach((q,i)=>l['etoiles'+i]=q.g);l.cordon=null;l.chouette=l.creux;l.voute=l.grotte;
-  const boite=(g,b)=>{if(b)B.copy(b);else{g.updateWorldMatrix(true,true);B.setFromObject(g)}const r=(B.max.x-B.min.x+B.max.z-B.min.z)/4*.85,x=(B.min.x+B.max.x)/2,z=(B.min.z+B.max.z)/2;return r>0&&r<6?[{r,coins:[0,1,2,3,4,5,6,7].map(i=>new T.Vector3(B[i&1?'max':'min'].x,B[i&2?'max':'min'].y,B[i&4?'max':'min'].z)),bas:new T.Vector3(x,Math.min(B.min.y+r,B.max.y),z),haut:new T.Vector3(x,Math.max(B.max.y-r,B.min.y),z)}]:[]};
-  for(const id in l)if(l[id]&&!/chat|coton/.test(id))BOITES[id]=boite(l[id]);
-  {const[x,z]=LIEUX.phare,y=sol(x,z);BOITES.couleurs=BOITES.phare=boite(null,new T.Box3(new T.Vector3(x-1.7,y,z-1.7),new T.Vector3(x+1.7,y+10,z+1.7)))}
-  {const q=P.baie.V(QUAI,0);BOITES.ilot=boite(null,new T.Box3(new T.Vector3(q.x-1.2,-.1,q.z-.6),new T.Vector3(q.x+1.2,.9,q.z+.6)))}
-  BOITES.champis=P.champis.flatMap((q,i)=>BOITES['champis'+i]=boite(q.g))}
-const versSegment=(x,y,[a,b],[c,d])=>{const u=c-a,v=d-b,t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v||1)));return Math.hypot(a+u*t-x,b+v*t-y)};
+// viser du doigt : ce qui se voit répond, là où ça se voit. Un jeu étalé au sol répond aussi sur toute sa surface
+const MODELE={},ETENDUE={terriers:3.7,air:3.7,ruche:3.7,echo:3.7,ecluse:2.4,engrenages:2.6,champis:3.9,lucioles:3.9,rochers:3.0,miroirs:3.9};
+function mesure(){Object.assign(MODELE,O,P.modeles,{puits:W.puits,eauPuits:W.puits,moulin:W.moulins[0],phare:W.phare,couleurs:W.phare,barque:W.barque,ilot:W.barque,cercle:W.autel,cordon:P.corde,chouette:P.modeles.creux,voute:P.modeles.grotte,pousse:germe});
+  for(const[id,l]of Object.entries({vent:W.moulins,ble:[null,...P.ble],etoiles:P.etoiles,champis:P.champis,pad:P.pads,ecluse:P.vannes,engrenages:P.roues,lucioles:P.bouquet}))l.forEach((q,i)=>{if(q)MODELE[id+i]=q.isObject3D?q:q.g||q.o})}
+// de combien de pixels le doigt passe à côté du dessin d'un objet (0 : il est dessus), à quelle profondeur, et la demi-taille de ce dessin. Une pièce qui manque encore compte : on touche sa place
+const VUE3=new T.Matrix4(),PIECE=new T.Matrix4(),CADRE=new T.Box3();let points=new Float32Array(3e4);
+function ecart(g,x,y,portee){const l=[],q={px:1e9,w:1e9,demi:0};let a=1e9,A=-1e9,b=1e9,B=-1e9;g.updateWorldMatrix(true,true);
+  g.traverse(o=>{if(!o.isMesh||o.material.transparent)return;const G=o.geometry;if(!G.boundingBox)G.computeBoundingBox();l.push(o);CADRE.copy(G.boundingBox).applyMatrix4(o.matrixWorld);
+    for(let i=0;i<8;i++){const[u,v]=ecran(V.set(CADRE[i&1?'max':'min'].x,CADRE[i&2?'max':'min'].y,CADRE[i&4?'max':'min'].z));a=Math.min(a,u);A=Math.max(A,u);b=Math.min(b,v);B=Math.max(B,v)}});
+  q.demi=Math.min(A-a,B-b)/2;if(x<a-portee||x>A+portee||y<b-portee||y>B+portee)return q;
+  for(const o of l){const G=o.geometry,p=G.attributes.position,I=G.index,n=p.count,N=I?I.count:n,e=PIECE.multiplyMatrices(VUE3,o.matrixWorld).elements;if(points.length<n*3)points=new Float32Array(n*3);
+    for(let i=0;i<n;i++){const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i),w=e[3]*X+e[7]*Y+e[11]*Z+e[15];points[3*i]=((e[0]*X+e[4]*Y+e[8]*Z+e[12])/w+1)/2*L-x;points[3*i+1]=(1-(e[1]*X+e[5]*Y+e[9]*Z+e[13])/w)/2*H-y;points[3*i+2]=w}
+    for(let i=0;i<N;i+=3){const k=3*(I?I.getX(i):i),m=3*(I?I.getX(i+1):i+1),r=3*(I?I.getX(i+2):i+2),x0=points[k],y0=points[k+1],x1=points[m],y1=points[m+1],x2=points[r],y2=points[r+1],d=q.px;
+      if((x0>d&&x1>d&&x2>d)||(x0<-d&&x1<-d&&x2<-d)||(y0>d&&y1>d&&y2>d)||(y0<-d&&y1<-d&&y2<-d))continue;
+      const s=x0*y1-x1*y0,t=x1*y2-x2*y1,u=x2*y0-x0*y2,S=s+t+u;
+      if(S&&t/S>-.01&&u/S>-.01&&s/S>-.01){q.px=0;q.w=Math.min(q.w,(t*points[k+2]+u*points[m+2]+s*points[r+2])/S)}
+      else if(d)q.px=Math.min(d,bord(x0,y0,x1,y1),bord(x1,y1,x2,y2),bord(x2,y2,x0,y0))}}
+  return q}
+// du doigt (à l'origine) au bord d'un triangle
+const bord=(a,b,c,d)=>{const u=c-a,v=d-b,t=Math.max(0,Math.min(1,-(a*u+b*v)/(u*u+v*v||1)));return Math.hypot(a+u*t,b+v*t)};
 // l'anneau du vitrail sous le doigt
 const anneau=(x,y)=>{const{c,r}=P.optique,[a,b]=ecran(c),u=ecran(c.clone().setX(c.x+r[3])),v=ecran(c.clone().setY(c.y+r[3])),d=Math.hypot((x-a)/((u[0]-a)||1),(y-b)/((v[1]-b)||1))*r[3];return d>r[3]+.15?-1:d<r[1]?0:d<r[2]?1:2};
 const enFace=p=>V.copy(p).applyMatrix4(camera.matrixWorldInverse).z<-2; // un point derrière la caméra se projette n'importe où
-function vise(x,y){let b=null,m=1;const t=terre(x,y),F=(H-70)/2/Math.tan(camera.fov*Math.PI/360);
-  for(const h of LX){if(!h.si()||h.guide)continue;const p=h.p();if(!enFace(p))continue;const loin=Math.max(.4,Math.min(1,32/camera.position.distanceTo(p)));let d=Math.hypot(...ecran(p).map((v,i)=>v-(i?y:x)))/((h.id==='chat'?28:44)*K*loin); // le chat dort sur le toit de l'atelier : les deux doivent répondre
-    for(const q of BOITES[h.id]||[]){const px=q.r*F/camera.position.distanceTo(q.bas);if(!ETENDUE[h.id]||h.id==='champis')d=Math.min(d,versSegment(x,y,ecran(q.bas),ecran(q.haut))/Math.max(44*K*loin,px));
-      // les coins d'un objet carré, le haut d'une pierre : à défaut de mieux, tout le cadre de l'objet répond
-      if(!q.coins.every(enFace))continue;const c=q.coins.map(ecran),X=c.map(e=>e[0]),Y=c.map(e=>e[1]),a=Math.min(...X),A=Math.max(...X),b=Math.min(...Y),B=Math.max(...Y),e=Math.max(Math.abs(2*x-a-A)/(A-a),Math.abs(2*y-b-B)/(B-b));if(e<1)d=Math.min(d,.99+.009*e)}
-    if(h.touche?.(x,y))d=Math.min(d,.3);
-    if(ETENDUE[h.id]&&t&&Math.hypot(t[0]-h.p().x,t[1]-h.p().z)<ETENDUE[h.id])d=Math.min(d,.95);
-    if(d<1&&choisi&&(manque(h.id).includes(choisi)||h.veut?.()===choisi))d*=.55; // l'objet qu'on tient va d'abord à ce qui l'attend
-    if(d<m){m=d;b=h}}return b}
+// Le doigt est sur deux dessins : celui de devant, ou le plus petit s'ils se touchent. Un petit objet passe avant le grand, même si le doigt déborde un peu.
+// Ce que l'on tient va d'abord à ce qui l'attend. Et si le doigt tombe juste à côté de tout, le plus proche répond encore.
+const attend=(h,o)=>!!h&&!!o&&(manque(h.id).includes(o)||h.veut?.()===o);
+const avant=(a,b)=>a.sur&&b.sur?(Math.abs(a.w-b.w)<1.5?a.demi<b.demi:a.w<b.w):a.d<b.d;
+function vise(x,y,tenu=choisi){let b={d:2};const t=terre(x,y);VUE3.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+  for(const h of LX){if(!h.si()||h.guide)continue;const p=h.p();if(!enFace(p))continue;const r=44*K*Math.max(.4,Math.min(1,32/camera.position.distanceTo(p))),c=Math.hypot(...ecran(p).map((v,i)=>v-(i?y:x)))/r,g=MODELE[h.id],e={h,d:c<1?1+c:9};
+    if(g){const q=ecart(g,x,y,r),large=Math.max(10*K,27*K-q.demi),loin=Math.max(24*K,r-q.demi);
+      if(q.px<=large){e.d=q.demi<24*K?.4*q.px/large+.04*Math.min(1,c):q.px?.6+.1*q.px/large:.5;if(!q.px)Object.assign(e,{sur:1,w:q.w,demi:q.demi})}else if(q.px<loin)e.d=Math.min(e.d,1+q.px/loin)}
+    else if(c<.5)e.d=.8*c;
+    if(h.touche?.(x,y))e.d=Math.min(e.d,.3);
+    if(ETENDUE[h.id]&&t&&Math.hypot(t[0]-p.x,t[1]-p.z)<ETENDUE[h.id])e.d=Math.min(e.d,1.95);
+    if(e.d<2&&attend(h,tenu)){e.d*=.3;e.sur=0}
+    if(avant(e,b))b=e}return b.h||null}
 const ray=new T.Raycaster();
 function terre(x,y){ray.setFromCamera(new T.Vector2(x/L*2-1,1-y/H*2),camera);const{origin:o,direction:d}=ray.ray;const sous=t=>{const X=o.x+d.x*t,Z=o.z+d.z*t;return o.y+d.y*t<Math.max(0,marcheY(X,Z))};
   for(let t=5;t<200;t+=.4)if(sous(t)){let a=t-.4,b=t;for(let i=0;i<6;i++){const m=(a+b)/2;if(sous(m))b=m;else a=m}return[o.x+d.x*b,o.z+d.z*b]}return null}

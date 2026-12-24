@@ -337,7 +337,9 @@ export function monde(scene){
   for(const[x,z]of moulins){const g=new T.Group();g.scale.setScalar(1.25);g.position.set(x,sol(x,z)-.1,z);const m=mat('#fff',{vc:1,vie:1,double:1,marque:marque()});
    g.add(pose(moulin(),m));
    // au premier moulin, une aile a perdu sa toile
-   const L=[[boule(.16,10,8),['#c23f33','#ff8a7a']]],un=!ailes.length;for(let i=0;i<4;i++)L.push(...aile(i*1.571,!un||i!==3));if(un)W.toile=ombre(new T.Mesh(fond(voile(3*1.571,['#7fbfe4','#cfe8f4'])),mat('#fff',{vc:1,pied:1,double:1})));
+   const L=[[boule(.16,10,8),['#c23f33','#ff8a7a']]],un=!ailes.length;for(let i=0;i<4;i++)L.push(...aile(i*1.571,!un||i!==3));if(un){W.toile=ombre(new T.Mesh(fond(voile(3*1.571,['#ffcf8a','#fff4e2'])),mat('#fff',{vc:1,pied:1,double:1})));
+    // les points de laine rouge qui la tiennent
+    W.couture=new T.Mesh(fond([...[0,1,2,3,4,5,6,7].flatMap(i=>[[.62+.2*i,.06],[.62+.2*i,.41]]),[.56,.24],[2.1,.24]].map(([u,v],i)=>[new T.BoxGeometry(.045,.12,.04),'#e2473d',[v,-u,.135],[0,0,i<16?Math.PI/2+.5:.5]])),mat('#fff',{vc:1}));W.toile.add(W.couture)}
    const ai=pose(fond(L),mat('#fff',{vc:1,vie:1,pied:1,double:1,marque:marque()}),[0,2.75,1.3]);if(!ailes.length)ai.add(W.toile);g.add(ai);ailes.push(ai);W.moulins.push(g);scene.add(g);W.obstacles.push([x,z,1.75])}
 
   // le cercle de pierres
