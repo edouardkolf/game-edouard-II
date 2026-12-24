@@ -3,9 +3,9 @@
 export const E=[
 ['pl1','plage','Repêcher le seau','O',['bâton'],['seau']],
 ['pl2','plage',"Arroser l'étoile de mer (fin du tuto)",'O',['seau'],['rivage']],
-['pl3','plage','Suivre les traces des crabes','V',['rivage','boussole'],['air des coquillages']],
-['pl4','plage','Réparer la barque','C',['planche','résine','marteau'],['barque']],
-['ha1','hameau','Remettre le puits en marche','C',['corde','manivelle'],['eau douce']],
+['pl3','plage','Suivre les traces des crabes','V',['boussole'],['air des coquillages']],
+['pl4','plage','Réparer la barque','C',['rivage','planche','résine','marteau'],['barque']],
+['ha1','hameau','Remettre le puits en marche','C',['corde','manivelle'],[]],
 ['ha2','hameau','Cuire le pain','C',['farine','eau douce','bois sec'],['pain']],
 ['ha3','hameau',"Régler l'horloge",'V',['heure du cadran'],['chapeau','clocher']],
 ['ha4','hameau','Faire descendre le chat','O',['poisson'],['pelote']],
@@ -13,13 +13,13 @@ export const E=[
 ['pr1','prairie','Redresser la fleur géante','O',['eau douce'],['graine']],
 ['pr2','prairie','Rejouer la danse des abeilles','M',['graine'],['miel','cire']],
 ['pr3','prairie',"Rhabiller l'épouvantail",'C',['chapeau','drap'],['clé rouillée']],
-['pr4','prairie','Moissonner le blé','O',['rivage'],['blé']],
+['pr4','prairie','Moissonner le blé','O',[],['blé']],
 ['mo1','moulins',"Recoudre l'aile",'C',['toile','aiguille','pelote'],['moulin qui tourne']],
 ['mo2','moulins','Remonter les engrenages','M',['moulin qui tourne','blé'],['farine']],
-['mo3','moulins','Orienter les trois moulins','V',['sens du vent'],['cerf-volant']],
+['mo3','moulins','Orienter les trois moulins','V',['sens du vent','moulin qui tourne'],['cerf-volant']],
 ['mo4','moulins',"Presser l'huile",'C',['farine','graine'],['huile']],
 ['la1','lac','Réveiller le canard','O',['pain'],['plume']],
-['la2','lac','Pêcher au bord du lac','C',['bâton','hameçon'],['lanterne','poisson']],
+['la2','lac','Pêcher au bord du lac','C',['bâton','ligne'],['lanterne','poisson']],
 ['la3','lac','Traverser par les nénuphars','M',[],['rame']],
 ['la4','lac',"Ouvrir l'écluse",'M',['manivelle','rame'],['roue à eau']],
 ['cr1','crique','Chatouiller le grand coquillage','O',['plume'],['perle']],
@@ -39,19 +39,19 @@ export const E=[
 ['ve2','verger','Faire mûrir le pommier','C',['eau douce','fiole de lucioles'],['pomme']],
 ['ve3','verger','Réparer la roue de la cascade','C',['roue à eau','scie'],['planche']],
 ['ve4','verger','Réveiller le hérisson','O',['pomme'],['chemin du jardin']],
-['ja1','jardin','Faire pousser la liane','C',['graine','eau douce','chemin du jardin'],['liane']],
-['ja2','jardin','Équilibrer les rochers flottants','M',['liane'],['rocher haut']],
+['ja1','jardin','Faire pousser la liane','C',['graine','eau douce','chemin du jardin'],[]],
+['ja2','jardin','Équilibrer les rochers flottants','M',[],['rocher haut']],
 ['ja3','jardin','Décrocher le prisme au cerf-volant','C',['cerf-volant','pelote','rocher haut'],['prisme']],
-['ja4','jardin','Renvoyer la lumière avec le miroir','M',['miroir','liane'],['mèche']],
+['ja4','jardin','Renvoyer la lumière avec le miroir','M',['miroir'],['mèche']],
 ['ca1','cap','Faire pousser la grande tige','O',['@dix lieux','eau douce'],['tige']],
 ['ca2','cap','Monter la lentille du phare','M',['tige','lentille','cristal'],['optique']],
 ['ca3','cap','Allumer la flamme','C',['tige','huile','mèche','cire'],['flamme']],
 ['ca4','cap',"Accorder les couleurs de l'île",'V',['optique','flamme','prisme','oiseau guide'],['fin']],
 ];
 // objets simplement posés dans le décor
-export const POSES={'bois sec':'crique',corde:'hameau',drap:'hameau',toile:'hameau',manivelle:'moulins',pot:'hameau','pot vide':'hameau',hameçon:'plage',roseau:'lac',bâton:'plage',aiguille:'prairie'};
-// objets nés d'un assemblage dans le sac
-const ASSEMBLES={lampe:['lanterne','étoile']};
+export const POSES={'bois sec':'crique',corde:'hameau',drap:'hameau',toile:'hameau',manivelle:'moulins',pot:'hameau','pot vide':'hameau',ligne:'plage',roseau:'lac',bâton:'plage',aiguille:'prairie'};
+// objets nés d'un assemblage dans le sac ; le seau se remplit au lac, aux rivières, à la cascade ou au puits (la mer ne donne que de l'eau salée)
+const ASSEMBLES={lampe:['lanterne','étoile'],'eau douce':['seau']};
 const POS={plage:[0,73],prairie:[37,52],crique:[-45,57],moulins:[60,18],hameau:[27,13],lac:[-12,30],foret:[-55,10],verger:[1,-22],pierres:[-46,-35],jardin:[51,-30],cap:[19,-40]};
 const S={O:[60,150],C:[90,210],M:[150,330],V:[140,330]}; // secondes de réflexion et de gestes : joueur rapide, joueur qui découvre (HYPOTHÈSE à caler par un vrai test)
 const id=Object.fromEntries(E.map(e=>[e[0],e])),src={};for(const e of E)for(const d of e[5])src[d]=e;
@@ -66,6 +66,3 @@ const croise=E.filter(e=>e[4].some(b=>(ASSEMBLES[b]||[b]).some(x=>src[x]?src[x][
 const utile=new Set(E.flatMap(e=>e[4]).flatMap(b=>ASSEMBLES[b]?[b,...ASSEMBLES[b]]:[b]));console.log('jamais utilisés',E.flatMap(e=>e[5]).filter(x=>!utile.has(x)));
 const N={};E.forEach(e=>N[e[1]]=(N[e[1]]||0)+1);console.log(N);
 const prof={};const pr=x=>prof[x]??=1+Math.max(0,...id[x][4].flatMap(b=>ASSEMBLES[b]||[b]).map(b=>src[b]?pr(src[b][0]):0));console.log('chaîne la plus longue',Math.max(...E.map(e=>pr(e[0]))));
-// déjà dans le jeu (jeu/jeu.js) ; les autres attendent la suite
-const A_FAIRE=['cr2','cr3','cr5','fo2','fo4','pi3','ve2','ve4','ja2','ja3','ja4','ca2','ca4'];
-const la=E.filter(e=>!A_FAIRE.includes(e[0]));for(const k of[0,1])console.log('déjà jouables',la.length,['rapide','découverte'][k],Math.round(la.reduce((s,e)=>s+S[e[3]][k],0)/60+(k?14:7)),'min');
