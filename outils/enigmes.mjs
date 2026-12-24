@@ -39,10 +39,10 @@ export const E=[
 ['ve2','verger','Faire mûrir le pommier','C',['eau douce','fiole de lucioles'],['pomme']],
 ['ve3','verger','Réparer la roue de la cascade','C',['roue à eau','scie'],['planche']],
 ['ve4','verger','Réveiller le hérisson','O',['pomme'],['chemin du jardin']],
-['ja1','jardin','Faire pousser la liane','C',['graine','eau douce','chemin du jardin'],['liane']],
-['ja2','jardin','Équilibrer les rochers flottants','M',['liane'],['rocher haut']],
+['ja1','jardin','Faire pousser la liane','C',['graine','eau douce','chemin du jardin'],[]],
+['ja2','jardin','Équilibrer les rochers flottants','M',[],['rocher haut']],
 ['ja3','jardin','Décrocher le prisme au cerf-volant','C',['cerf-volant','pelote','rocher haut'],['prisme']],
-['ja4','jardin','Renvoyer la lumière avec le miroir','M',['miroir','liane'],['mèche']],
+['ja4','jardin','Renvoyer la lumière avec le miroir','M',['miroir'],['mèche']],
 ['ca1','cap','Faire pousser la grande tige','O',['@dix lieux','eau douce'],['tige']],
 ['ca2','cap','Monter la lentille du phare','M',['tige','lentille','cristal'],['optique']],
 ['ca3','cap','Allumer la flamme','C',['tige','huile','mèche','cire'],['flamme']],
@@ -66,6 +66,3 @@ const croise=E.filter(e=>e[4].some(b=>(ASSEMBLES[b]||[b]).some(x=>src[x]?src[x][
 const utile=new Set(E.flatMap(e=>e[4]).flatMap(b=>ASSEMBLES[b]?[b,...ASSEMBLES[b]]:[b]));console.log('jamais utilisés',E.flatMap(e=>e[5]).filter(x=>!utile.has(x)));
 const N={};E.forEach(e=>N[e[1]]=(N[e[1]]||0)+1);console.log(N);
 const prof={};const pr=x=>prof[x]??=1+Math.max(0,...id[x][4].flatMap(b=>ASSEMBLES[b]||[b]).map(b=>src[b]?pr(src[b][0]):0));console.log('chaîne la plus longue',Math.max(...E.map(e=>pr(e[0]))));
-// déjà dans le jeu (jeu/jeu.js) ; les autres attendent la suite
-const A_FAIRE=['cr5','ve2','ve4','ja2','ja3','ja4','ca2','ca4'];
-const la=E.filter(e=>!A_FAIRE.includes(e[0]));for(const k of[0,1])console.log('déjà jouables',la.length,['rapide','découverte'][k],Math.round(la.reduce((s,e)=>s+S[e[3]][k],0)/60+(k?14:7)),'min');

@@ -79,15 +79,23 @@ export function lieux(scene,W){
   const bande=(lieu,n,g,m,f,op={})=>{const o=new T.InstancedMesh(g,m,n);o.frustumCulled=false;o.castShadow=!!op.ombre;o.count=0;if(op.teintes)for(let i=0;i<n;i++)o.setColorAt(i,new T.Color(op.teintes[i%op.teintes.length]));scene.add(o);
     const S=Array.from({length:n},()=>[r(),r(),r(),r()]);bandes.push({lieu,n,o,f,S})};
   const plat=c=>new T.MeshBasicMaterial({color:c||'#fff',side:T.DoubleSide});
-  const ailes=(l,b,p)=>{const g=new T.BufferGeometry(),q=[];for(const s of[-1,1])q.push(0,0,b,s*l,0,b*.5+p,s*l*.75,0,-b*.6+p, 0,0,b,s*l*.75,0,-b*.6+p,0,0,-b*.7);g.setAttribute('position',new T.Float32BufferAttribute(q,3));g.computeVertexNormals();return g};
-  // vole(centre, rayon, hauteur) : boucles souples, cap dans le sens du vol, ailes qui battent
-  const vole=(cx,cz,R,h,v,bat,plis=.6)=>(i,t,s)=>{const w=(.5+s[0]*.7)*v,a=t*w+s[1]*6.3,ra=R*(.25+.75*s[2]),q=a+.01,X=a=>cx+ra*cos(a)+R*.28*sin(a*2.3+s[3]*6),Z=a=>cz+ra*.8*sin(a)+R*.28*cos(a*1.7+s[0]*6),x=X(a),z=Z(a);
-    D.position.set(x,Math.max(0,sol(x,z))+h*(.6+.7*s[3])+h*.18*sin(t*1.3+s[1]*9),z);D.rotation.set(0,Math.atan2(X(q)-x,Z(q)-z),.35*sin(a*2));const b=Math.abs(cos(t*bat+s[2]*6));D.scale.set(1-plis+plis*b,1,1).multiplyScalar(.8+.5*s[1])};
+  // ce qui vole a la tête vers z ; les ailes battent dans le dessin, d'autant plus qu'on s'éloigne du corps, et chacun à son heure. plane : de longs moments sans un battement
+  const battant=(ampleur,vitesse,plane)=>{const m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});m.onBeforeCompile=s=>{s.uniforms.temps=U.temps;s.vertexShader='uniform float temps;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    float numero=float(gl_InstanceID)*2.4,elan=${plane?"smoothstep(.1,.8,sin(temps*.6+numero*1.7))":'1.'},bat=sin(temps*${vitesse.toFixed(1)}+numero)*elan,bout=abs(position.x);
+    transformed.y+=bout*bout*${ampleur.toFixed(2)}*bat;transformed.x*=1.-min(.6,bout*${(ampleur*.35).toFixed(3)}*abs(bat));`)};return m};
+  // les ailes se décrivent d'un côté, de l'épaule à la pointe : [écart, hauteur, bord avant, bord arrière, couleur]
+  const voilure=(m,l,k)=>{for(const s of[-1,1])l.map(([x,y,a,b,c])=>[a,b].map(z=>m.pt([s*x*k,y*k,z*k],[0,1,0],c))).forEach((q,i,t)=>i&&m.quad(t[i-1][0],t[i-1][1],q[1],q[0]));return m};
+  const oiseau=(k,dos,bout,ventre,bec)=>{const m=voilure(modele(),[[.05,.06,.17,-.15,dos],[.30,.17,.25,-.11,dos],[.52,.21,.27,-.06,dos],[.82,.17,.13,-.09,dos],[.90,.15,.07,-.10,bout],[1.18,.09,-.20,-.23,bout]],k),q=(x,z)=>m.pt([x*k,.05*k,z*k],[0,1,0],ventre[1]);m.quad(q(-.04,-.18),q(-.12,-.46),q(.12,-.46),q(.04,-.18));
+    return fond([[m.geo(),null],[boule(.105,10,8),ventre,[0,.04*k,0],[0,0,0],[k,.95*k,2.8*k]],[boule(.09,9,7),ventre,[0,.10*k,.27*k],[0,0,0],k],[cyl(.002,.035,.15,6),bec,[0,.085*k,.40*k],[1.65,0,0],k]])};
+  const papillon=k=>{const m=voilure(modele(),[[.01,.02,.05,.0,'#fff'],[.10,.03,.21,.01,'#fff'],[.20,.04,.27,.03,'#fff'],[.27,.04,.24,.09,'#d9c8d0'],[.29,.04,.17,.14,'#d9c8d0']],k);voilure(m,[[.01,.01,.0,-.05,'#fff'],[.10,.02,.0,-.16,'#fff'],[.18,.02,-.02,-.17,'#ffe9c4'],[.21,.02,-.06,-.12,'#ffe9c4']],k);return fond([[m.geo(),null],[boule(.03,6,5),'#4a3440',[0,.02*k,.02*k],[0,0,0],[k*.8,k*.8,k*4]]])};
+  // vole(centre, rayon, hauteur) : boucles souples, cap dans le sens du vol, penché dans les virages
+  const vole=(cx,cz,R,h,v)=>(i,t,s)=>{const w=(.5+s[0]*.7)*v,a=t*w+s[1]*6.3,ra=R*(.25+.75*s[2]),X=a=>cx+ra*cos(a)+R*.28*sin(a*2.3+s[3]*6),Z=a=>cz+ra*.8*sin(a)+R*.28*cos(a*1.7+s[0]*6),x=X(a),z=Z(a),cap=a=>Math.atan2(X(a+.01)-X(a),Z(a+.01)-Z(a)),c=cap(a),vire=cap(a+.05)-c;
+    D.position.set(x,Math.max(0,sol(x,z))+h*(.6+.7*s[3])+h*.18*sin(t*1.3+s[1]*9),z);D.rotation.set(0,c,-Math.max(-.6,Math.min(.6,6*sin(vire))));D.scale.setScalar(.8+.5*s[1])};
   const T0=n=>TABLEAUX[n];
-  bande('prairie',26,ailes(.24,.2,0),plat(),vole(...T0('prairie').slice(0,2),19,1.9,.35,9,.85),{teintes:['#ffb84d','#fff4e2','#ff7d6b','#8fd3f0']});
-  bande('plage',9,ailes(1.0,.24,-.25),plat('#ffffff'),vole(0,80,17,6,.28,3,.35));
-  bande('cap',9,ailes(1.0,.24,-.25),plat('#ffffff'),vole(5,-70,16,7,.28,3,.35));
-  bande('verger',16,ailes(.42,.22,-.1),plat(),vole(...T0('verger').slice(0,2),15,3.0,.55,8,.6),{teintes:['#3f8fd0','#e8604c','#ffd34d']});
+  bande('prairie',26,papillon(1),battant(3.2,13,0),vole(...T0('prairie').slice(0,2),19,1.9,.35),{teintes:['#ffb84d','#fff4e2','#ff7d6b','#8fd3f0']});
+  const mouette=()=>[oiseau(.95,'#c9d3df','#4d4858',['#c3cad8','#ffffff','#ffffff'],'#f2a03a'),battant(.42,7,1)];bande('plage',9,...mouette(),vole(0,80,17,6,.28));
+  bande('cap',9,...mouette(),vole(5,-70,16,7,.28));
+  bande('verger',16,oiseau(.46,'#ffffff','#a89aa8',['#e8d8d0','#fff6ea'],'#ffc85a'),battant(2.2,14,1),vole(...T0('verger').slice(0,2),15,3.0,.55),{teintes:['#3f8fd0','#e8604c','#ffd34d']});
   bande('verger',70,new T.CircleGeometry(.10,6).scale(1,.7,1),plat('#ffb0c4'),(i,t,s)=>{const q=(t*.10*(.7+s[2])+s[3])%1,x=T0('verger')[0]+(s[0]-.5)*40+3*q+.6*sin(t*1.4+i),z=T0('verger')[1]+(s[1]-.5)*28;D.position.set(x,Math.max(0,sol(x,z))+4.2*(1-q),z);D.rotation.set(t*1.7+i,t+i,0);D.scale.setScalar(sin(q*PI)**.4)});
   bande('jardin',60,new T.CircleGeometry(.11,6).scale(1,.7,1),plat('#c9a4ff'),(i,t,s)=>{const q=(t*.07*(.7+s[2])+s[3])%1,a=s[0]*6.3+q*3,R=3+17*s[1],x=T0('jardin')[0]+R*cos(a),z=T0('jardin')[1]+R*.8*sin(a);D.position.set(x,Math.max(0,sol(x,z))+.3+7*q,z);D.rotation.set(t+i,t*1.3+i,0);D.scale.setScalar(sin(q*PI)**.5)});
   for(const[n,c,k]of[['foret','#fff08a',46],['pierres','#ffe9a0',34]])bande(n,k,boule(.075,8,6),plat(c),(i,t,s)=>{const[a,b,q]=T0(n),x=a+(s[0]-.5)*q*1.9+1.3*sin(t*.5+i),z=b+(s[1]-.5)*q*1.7+1.3*cos(t*.43+i*2);D.position.set(x,Math.max(0,sol(x,z))+.6+2.1*s[2]+.5*sin(t*.8+i),z);D.rotation.set(0,0,0);D.scale.setScalar(.5+.9*Math.max(0,sin(t*1.6+i*1.7)))});
@@ -100,6 +108,6 @@ export function lieux(scene,W){
   // moulins : des cerfs-volants
   {const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,.9,0,-.6,.1,0,.6,.1,0,0,-1.1,0,.6,.1,0,-.6,.1,0,0,-1.1,0,.22,-1.7,0,-.05,-1.5,0,.1,-1.7,0,-.18,-2.3,0,.22,-2.1,0],3));bande('moulins',7,g,plat(),(i,t,s)=>{const[a,b]=T0('moulins'),x=a+(s[0]-.5)*28+1.4*sin(t*.6+i),z=b+(s[1]-.5)*22;D.position.set(x,Math.max(0,sol(x,z))+5+2.5*s[2]+.7*sin(t*.9+i*2),z);D.rotation.set(-.35,.3*sin(t*.5+i),.35*sin(t*.8+i));D.scale.setScalar(.9+.5*s[3])},{teintes:['#e8503f','#ffd34d','#3f8fae','#b978ff']})}
   // k(lieu) : 0 endormi, 1 réveillé ; on n'anime que ce qui est assez près pour se voir
-  W.habite=(t,k,x,z,oeil)=>{for(const b of bandes){const v=k(b.lieu),[a,c,q]=T0(b.lieu),n=v>0&&Math.hypot(a-x,c-z)<q+48?Math.ceil(b.n*Math.min(1,v)):0;b.o.count=n;b.o.visible=n>0;if(!n)continue;for(let i=0;i<n;i++){b.f(i,t,b.S[i]);if(D.position.distanceToSquared(oeil)<200)D.scale.setScalar(0); /* pas d'aile en gros plan */D.updateMatrix();b.o.setMatrixAt(i,D.matrix)}b.o.instanceMatrix.needsUpdate=true}};
+  W.habite=(t,k,x,z,oeil)=>{for(const b of bandes){const v=k(b.lieu),[a,c,q]=T0(b.lieu),n=v>0&&Math.hypot(a-x,c-z)<q+48?Math.ceil(b.n*Math.min(1,v)):0;b.o.count=n;b.o.visible=n>0;if(!n)continue;for(let i=0;i<n;i++){b.f(i,t,b.S[i]);D.scale.multiplyScalar(lisse(12.5,17,D.position.distanceTo(oeil))); /* pas d'aile en gros plan */D.updateMatrix();b.o.setMatrixAt(i,D.matrix)}b.o.instanceMatrix.needsUpdate=true}};
   return P;
 }

@@ -2,7 +2,7 @@
 // le pommier sous son nuage, le hérisson, et au jardin la balance de rochers, l'île au prisme et les miroirs.
 import * as T from './lib/three.module.min.js';
 import {sol,LIEUX,mat,fond,boule,cyl,tube,ombre,lisse,U} from './monde.js';
-import {alea,cone,mele,modele,menhirs,pierre,conque,champignon,petale,limbe,feuillage,ileVolante,ROCHE,MOUSSE,VERTS} from './formes.js';
+import {alea,cone,mele,modele,menhirs,pierre,conque,champignon,petale,limbe,feuillage,ileVolante,palmier,stipe,ROCHE,MOUSSE,VERTS} from './formes.js';
 import {COULEURS,etabli} from './decors.js';
 import {objet} from './fille.js';
 const {sin,cos,abs,PI,sqrt}=Math,H=[PI/2,0,0];
@@ -169,5 +169,59 @@ export function epreuves(scene,W,P){
      // pts : cases traversées [r,c] ; touchees : gouttes éclairées ; ouvre 0-1
      rayon(pts,touchees,ouvre=0,juste=true){const n=pts.length-1;tache.visible=n>0&&!juste;R.forEach((o,i)=>{o.visible=i<n;if(!o.visible)return;const a=V(...pts[i]),b=V(...pts[i+1]);if(i===n-1&&!juste){b.addScaledVector(D.subVectors(b,a),.35);b.y=sol(b.x,b.z)+.09;tache.position.copy(b)}o.tend(a,b)});go.forEach((q,i)=>{q.l.visible=touchees[i];q.b.visible=!touchees[i]});const e=elan(ouvre);for(const c of pe)c.rotation.x=1.32-1.05*e;ou.scale.setScalar(.30+.80*e);te.scale.setScalar(1.25+.30*e)},
      vide(v){ou.visible=!v}}}
+
+  // --- crique : la barque réparée, à flot, et la baie. Neuf récifs, un îlot, une lentille
+  {const [X,Z]=[LIEUX.ponton[0]-2.3,64.2],V=(c,r)=>new T.Vector3(X+2.3*c,0,Z+2.2*r),rond=(R,g)=>{const o=new T.Mesh(new T.TorusGeometry(R,.05,5,30).rotateX(PI/2).scale(1,.5,1),lueur('#f4fffb'));g.add(o);return o};
+   const sill=rond(1,scene);
+   // la barque en (x,z), la proue vers cap : à flot si l'eau est assez haute, sinon couchée sur le sable
+   P.bateau=(x,z,cap)=>{const t=U.temps.value,h=sol(x,z)+.10,flot=h<-.10,q=flot?0:lisse(-.10,.12,h);for(const o of[W.barque,P.modeles.barque]){o.position.set(x,Math.max(h,-.10+.035*sin(t*1.7)),z);o.rotation.set(.16*q+.035*sin(t*1.3)*(1-q),cap,.06*q+.03*sin(t*1.9+1)*(1-q),q>.99?'XYZ':'YXZ')}
+     sill.visible=flot;if(flot){const k=1+.05*sin(t*1.7);sill.position.set(x,.05,z);sill.rotation.y=cap;sill.scale.set(1.22*k,1,.62*k)}};
+   const NUIT=['#3b3a5c','#6a6890','#a3a4c2','#dfe2ee'],R=Array.from({length:9},(_,i)=>{const g=new T.Group();scene.add(g);const r=alea(200+i),a=r()*6;
+     piece([[pierre(130+i,{n:18,tons:NUIT,mousse:'#4fae7a',forme:([a,b,c])=>[a*.78,b*(.72+.25*r()),c*.66]}),null,[0,.06,0],[0,a,0]],[pierre(150+i,{n:12,tons:NUIT,forme:([a,b,c])=>[a*.40,b*.42,c*.38]}),null,[.62*cos(a),.0,.55*sin(a)]],[pierre(170+i,{n:11,tons:NUIT,mousse:'#4fae7a',forme:([a,b,c])=>[a*.30,b*.30,c*.30]}),null,[-.60*cos(a+.7),.0,-.58*sin(a+.7)]]],g,franc());
+     const f=[rond(.98,g),rond(1.16,g)];f.forEach(o=>o.position.y=.05);return{g,f,i}});
+   const g=new T.Group(),[ix,iz]=LIEUX.ilot;g.position.set(ix,0,iz);scene.add(g);P.modeles.recif=g;
+   piece([[boule(1.16,26,12),['#c98f5e','#f2cf94','#fff0c8'],[0,-.10,0],[0,0,0],[1.02,.42,.96]],[pierre(191,{n:14,tons:NUIT,mousse:'#4fae7a',forme:([a,b,c])=>[a*.34,b*.32,c*.32]}),null,[-.95,.04,.42]],[boule(.10,10,8),'#ff8f7a',[.30,.36,.62],[0,.4,0],[1.3,.5,1]],[boule(.08,10,8),'#fff4e2',[-.18,.37,.66],[0,0,0],[1.2,.5,1]]],g,franc());
+   const pa=new T.Group();pa.position.set(-.62,.24,-.02);pa.scale.setScalar(.36);g.add(pa);piece([[stipe(),null]],pa,franc());piece([[palmier(),null]],pa,mat('#fff',{vc:1,brin:1,double:1}));
+   piece([[bloc(.56,.40,.46),'#a8714a',[.40,.52,.02],[0,-.25,0]],...[-.14,.06].map(y=>[bloc(.60,.06,.50),'#6b4432',[.40,.52+y,.02],[0,-.25,0]])],g,franc());
+   const le=objet('lentille');le.position.set(.40,.74,.02);le.scale.setScalar(1.75);le.rotation.order='YXZ';le.rotation.x=-.38;g.add(le);const ec=new T.Mesh(etoile(.30),lueur('#fffdf0'));ec.position.set(.72,1.62,.10);g.add(ec);const fi=[rond(1.24,g),rond(1.46,g)];fi.forEach(o=>o.position.y=.05);
+   P.baie={V,p:new T.Vector3(ix,.8,iz),haut:.42,
+     place(cases){cases.forEach((k,i)=>{R[i].g.position.copy(V(k%6,k/6|0))})},lentille(v){le.visible=ec.visible=v},
+     vit(){const t=U.temps.value;le.rotation.y=.35*sin(t*.9);ec.scale.setScalar(Math.max(.001,sin(t*2.1))**2);ec.rotation.set(-.6,0,t*.7);R.forEach(({f,i})=>f.forEach((o,j)=>{const k=1+.07*sin(t*1.5+i*1.7+j*2);o.scale.set(k,1,k*.92)}));fi.forEach((o,j)=>{const k=1+.05*sin(t*1.4+j*2);o.scale.set(k,1,k*.94)})}}}
+
+  // --- cap : un vitrail rond, coupé en trois anneaux. La lentille vise le phare, le cristal allume le verre
+  {const g=la('optique',-.06),[X,Z]=LIEUX.optique,RA=[.02,.70,1.30,1.90],cy=2.66,OR=['#8a4a2c','#d9933f','#ffd78a'],BOIS=['#6b4432','#a8714a','#cf9a68'];bouche(X,Z,1.0);bouche(X-1.6,Z,.55);bouche(X+1.6,Z,.55);
+   // l'image du verre : l'île, son phare, un arc-en-ciel, une barque, un poisson. Elle n'a qu'un sens
+   const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),TR='#3a2c4a',deg=(a,b,...l)=>{const d=x.createLinearGradient(0,a,0,b);l.forEach((v,i)=>d.addColorStop(i/(l.length-1),v));return d},tr=(w=6)=>{x.strokeStyle=TR;x.lineWidth=w;x.lineJoin=x.lineCap='round';x.stroke()},rond=(a,b,r,f)=>{x.beginPath();x.arc(a,b,r,0,7);x.fillStyle=f;x.fill()},poly=(f,...l)=>{x.beginPath();l.forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](a,b));x.closePath();x.fillStyle=f;x.fill()};
+   x.fillStyle=deg(0,340,'#3f9fd8','#9fdcee','#ffe9b8');x.fillRect(0,0,512,340);
+   for(let i=0;i<9;i++){const a=i*.698+.2;poly('#ffd95a',[104+60*cos(a-.13),128+60*sin(a-.13)],[104+92*cos(a),128+92*sin(a)],[104+60*cos(a+.13),128+60*sin(a+.13)])}rond(104,128,46,'#ffc93a');tr();
+   ['#ef5a4a','#ff9a3d','#ffd95a','#6cc25a','#4a9be0','#8a5be0'].forEach((f,i)=>{x.beginPath();x.arc(256,336,222-12*i,PI,0);x.lineWidth=13;x.lineCap='butt';x.strokeStyle=f;x.stroke()});for(const r of[229,155]){x.beginPath();x.arc(256,336,r,PI,0);tr(5)}
+   for(const[a,b,k]of[[404,96,1],[430,210,.62]]){for(const[p,q,r]of[[-34,6,20],[0,-6,28],[34,6,20]])rond(a+p*k,b+q*k,r*k,'#fffdf4');x.beginPath();x.moveTo(a-52*k,b+22*k);x.lineTo(a+52*k,b+22*k);tr(5)}
+   x.fillStyle=deg(336,512,'#4fc3cf','#1f7fae','#1c5a94');x.fillRect(0,336,512,176);x.beginPath();x.moveTo(0,336);x.lineTo(512,336);tr();
+   for(const[a,b,w]of[[196,388,30],[300,410,34],[60,372,24],[250,452,40],[440,368,22],[160,470,28],[340,486,30]]){x.beginPath();x.arc(a-w/2,b,w/2,PI,0);x.arc(a+w/2,b,w/2,PI,0);x.strokeStyle='#d8f6f4';x.lineWidth=5;x.stroke()}
+   x.beginPath();x.ellipse(256,342,86,18,0,0,7);x.fillStyle='#f6d79c';x.fill();tr();x.beginPath();x.ellipse(256,338,70,34,0,PI,0);x.fillStyle='#6fb84a';x.fill();tr();
+   poly('#fffaf0',[232,312],[242,216],[270,216],[280,312]);for(const[a,b]of[[238,262],[286,310]].map(v=>v))poly('#e2473d',[256-13-(a-216)*.115,a],[256+13+(a-216)*.115,a],[256+13+(b-216)*.115,b],[256-13-(b-216)*.115,b]);x.beginPath();x.moveTo(232,312);x.lineTo(242,216);x.lineTo(270,216);x.lineTo(280,312);x.closePath();tr(5);
+   poly('#ffe27a',[244,214],[244,194],[268,194],[268,214]);tr(5);poly('#c23a3c',[236,194],[256,172],[276,194]);tr(5);
+   poly('#8a4a32',[344,398],[434,398],[416,426],[360,426]);tr();poly('#fffaf0',[388,392],[388,330],[430,384]);tr(5);poly('#e8604c',[380,392],[380,342],[350,386]);tr(5);
+   x.beginPath();x.ellipse(118,414,32,17,-.5,0,7);x.fillStyle='#ff8a5a';x.fill();tr(5);poly('#ff8a5a',[92,428],[66,424],[78,452]);tr(5);rond(132,402,4,TR);
+   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;const m=new T.MeshBasicMaterial({map:t}),terne=new T.Color('#8d8fa6'),clair=new T.Color('#ffffff');
+   const an=[0,1,2].map(i=>{const q=new T.RingGeometry(i?RA[i]+.03:0,RA[i+1]-.03,56,1),p=q.attributes.position,u=q.attributes.uv;for(let j=0;j<p.count;j++)u.setXY(j,.5+p.getX(j)/3.84,.5+p.getY(j)/3.84);const o=new T.Group();o.position.set(0,cy,.02+.05*(2-i));g.add(o);o.add(new T.Mesh(q,m));
+     // un repère par anneau : les trois en colonne, en haut, quand l'image est droite
+     piece([[tore(RA[i+1]-.03,.045,44),OR,[0,0,0]],[boule(.10,12,9),COULEURS[[0,1,2][i]],[0,RA[i+1]-.05,.06]],[boule(.035,8,6),'#fffdf4',[-.03,RA[i+1]-.02,.14]]],o,franc());return o});
+   const dos=new T.Mesh(new T.CircleGeometry(1.92,40).rotateY(PI),new T.MeshBasicMaterial({color:'#5a4a66'}));dos.position.set(0,cy,-.04);g.add(dos);
+   piece([[tore(2.02,.13,48),OR,[0,cy,0]],...Array.from({length:8},(_,i)=>[boule(i?.075:.0,10,8),'#ffe9b0',[2.02*sin(i*PI/4),cy+2.02*cos(i*PI/4),.12]]),[etoile(.24),'#ffd34d',[0,cy+2.04,.16]],
+     ...[-1,1].flatMap(s=>[[cyl(.13,.17,3.3,9),BOIS,[s*2.16,1.55,-.02],[0,0,s*.03]],[cyl(.19,.15,.14,9),BOIS,[s*2.11,3.22,-.02]],[bloc(.36,.13,.16),BOIS,[s*2.02,cy,-.02]],[tube([[s*2.12,.35,.05],[s*1.7,.62,.10],[s*1.15,.62,.05]],.07,8,6),BOIS]]),[bloc(4.6,.20,.34),BOIS,[0,.42,0]],[bloc(4.3,.09,.40),'#8a5a3c',[0,.55,0]],
+     // les deux supports qui attendent : une griffe en haut pour le cristal, une fourche à gauche pour la lentille
+     [cyl(.17,.10,.16,10),OR,[0,cy+2.26,-.02]],...[0,1,2,3].map(i=>[tube([[.14*cos(i*1.571+.785),cy+2.30,-.02+.14*sin(i*1.571+.785)],[.25*cos(i*1.571+.785),cy+2.44,-.02+.25*sin(i*1.571+.785)],[.19*cos(i*1.571+.785),cy+2.60,-.02+.19*sin(i*1.571+.785)]],.030,7,5),OR]),
+     [cyl(.05,.06,.62,8),OR,[-2.42,2.02,.02],[0,0,PI/2]],[cyl(.045,.055,.30,8),OR,[-2.72,2.17,.02]],[bloc(.80,.08,.24),OR,[-2.72,2.32,.02]]],g,franc());
+   piece([[pierre(181,{n:18,mousse:'#5fb99a',forme:([a,b,d])=>[a*.62-2.2,b*.40+.06,d*.55]}),null],[pierre(182,{n:18,mousse:'#5fb99a',forme:([a,b,d])=>[a*.62+2.2,b*.40+.06,d*.55]}),null],[pierre(183,{n:14,mousse:'#5fb99a',forme:([a,b,d])=>[a*.95,b*.30,d*.45]}),null]],g,fin());
+   const le=objet('lentille');le.scale.setScalar(1.25);le.position.set(-2.72,2.36,.04);le.rotation.y=-.30;g.add(le);const cr=objet('cristal');cr.scale.setScalar(1.35);cr.position.set(0,cy+2.34,-.02);g.add(cr);
+   const jet=[fil(.075,'#fff3b8'),fil(.06,'#fff3b8')];jet.forEach(o=>{o.visible=false;scene.add(o)});const C=g.position.clone().add(new T.Vector3(0,cy,.1));
+   P.optique={g,c:C,r:RA,p:[[0,0],[-.71,-.71],[1.14,-1.14]].map(([a,b])=>C.clone().add(new T.Vector3(a,b,0))),pose(i,v){an[i].rotation.z=-v*PI/4},garni(l,k=l.length>1?1:0){le.visible=l.includes('lentille');cr.visible=l.includes('cristal');m.color.lerpColors(terne,clair,k)},
+     // la lumière part du cristal, traverse la lentille et monte au phare
+     jet(k){const a=C.clone().add(new T.Vector3(0,2.1,-.1)),b=C.clone().add(new T.Vector3(-2.72,.17,0)),u=lisse(0,.3,k),v=lisse(.3,.8,k);jet[0].visible=u>0&&k<1;jet[1].visible=v>0&&k<1;if(u>0)jet[0].tend(a,a.clone().lerp(b,u));if(v>0)jet[1].tend(b,b.clone().lerp(W.lampe,v))}}}
+
+  // --- le rayon du phare, du verre de la lampe jusqu'à un lieu
+  {const m=new T.MeshBasicMaterial({transparent:true,depthWrite:false,color:'#fff'}),o=new T.Mesh(new T.CylinderGeometry(3.4,.30,1,18,1,true),m),D=new T.Vector3();o.visible=false;o.renderOrder=4;scene.add(o);
+   P.faisceau=(b,c,force)=>{o.visible=force>0;if(!o.visible)return;const a=W.lampe;D.subVectors(b,a);const l=D.length();o.position.copy(a).addScaledVector(D,.5);o.scale.set(1,l,1);o.quaternion.setFromUnitVectors(AXE,D.divideScalar(l));m.color.copy(c);m.opacity=force}}
   return P;
 }

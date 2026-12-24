@@ -37,6 +37,7 @@ export function peintre(rendu,camera){
       float vo=smoothstep(0.,.5,voile);vec2 dbl=vec2(.05,.008)*voile;
       vec4 b0=voile>0.?(texture2D(tB,q+dbl)+texture2D(tB,q-dbl))*.5:texture2D(tB,q);vec3 b=enS(b0.rgb); // mal réveillé, on voit double
       float vie=clamp(mix(c0.a,b0.a,max(.5,vo)),0.,1.);
+      vie=max(vie,.86*smoothstep(.93,1.,c0.a)*(1.-vo)); // ce qui a toujours ses couleurs les garde même tout petit, au milieu du crayon
       if(sans>0.)vie*=1.-sans*smoothstep(.32,-.22,normalize(oeil*vec3(u*2.-1.,1.)).z)*smoothstep(2.4,3.2,prof(q)); // à l'arrivée : la mer a ses couleurs, l'île les a perdues
       // traits : ruptures de profondeur et de couleur
       vec2 e=px*.95;float z=prof(q),zx=prof(q+vec2(e.x,0.)),zX=prof(q-vec2(e.x,0.)),zy=prof(q+vec2(0.,e.y)),zY=prof(q-vec2(0.,e.y));
