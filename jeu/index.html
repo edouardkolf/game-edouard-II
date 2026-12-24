@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <title>Élodie et l'île endormie</title>
-<meta name="claude:search" content="Jeu d'aventure point and click à l'aquarelle, jouable au doigt sur téléphone, presque sans texte. Une petite peintre ouvre les yeux sur une île dessinée au crayon, ramasse des objets, les combine et fait revenir les couleurs. Onze lieux à réveiller, deux difficultés, et jusqu'à six joueurs sur le même appareil.">
+<meta name="claude:search" content="Jeu d'aventure point and click à l'aquarelle, jouable au doigt sur téléphone, presque sans texte. Une petite peintre ouvre les yeux sur une île dessinée au crayon, ramasse des objets, les combine et fait revenir les couleurs. Onze lieux à réveiller, deux difficultés, et jusqu'à cinq joueurs sur le même appareil.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:,">
 <style>
+@font-face{font-family:Pangolin;src:url(lib/pangolin.woff2) format("woff2");font-display:swap}
 /* --h --d --b --g : bords des téléphones à encoche (haut, droite, bas, gauche), 0 partout ailleurs */
 :root{color-scheme:light;--h:env(safe-area-inset-top,0px);--d:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--g:env(safe-area-inset-left,0px);--papier:#fbf6ec;--mine:#4a4250;--eau:#1b86a8;--corail:#e2473d}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--papier);overflow:hidden;font:16px/1.4 "Comic Neue",system-ui,sans-serif;color:var(--mine);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:var(--papier);overflow:hidden;font:17px/1.4 Pangolin,"Comic Neue",system-ui,sans-serif;color:var(--mine);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:3px solid var(--eau);outline-offset:2px;border-radius:16px}
@@ -31,15 +32,15 @@ svg{display:block;width:100%;height:100%;pointer-events:none}
 .pips i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--mine)}
 .pips i.ok{background:var(--corail)}
 #fantome{position:fixed;width:76px;height:76px;margin:-62px 0 0 -38px;pointer-events:none;z-index:3}
-.coin{position:fixed;top:calc(22px + var(--h));left:calc(22px + var(--g));width:52px;height:52px;padding:9px;border-radius:20px 18px 23px 17px;background:var(--papier);border:2px solid var(--mine)}
+.coin{position:fixed;top:calc(22px + var(--h));left:calc(22px + var(--g));width:52px;height:52px;padding:11px;border-radius:20px 18px 23px 17px;background:var(--p-bouton) center/100% 100%}
 #son{left:calc(84px + var(--g))}
 #son.accueil{left:auto;right:calc(22px + var(--d));z-index:5}
 #aide{left:auto;right:calc(84px + var(--d))}
-#carte{position:fixed;top:calc(22px + var(--h));right:calc(22px + var(--d));width:52px;height:52px;padding:9px;border-radius:18px 22px 17px 24px;background:var(--papier);border:2px solid var(--mine)}
-#carte[aria-pressed=true]{background:#bfe3e6}
+#carte{position:fixed;top:calc(22px + var(--h));right:calc(22px + var(--d));width:52px;height:52px;padding:11px;border-radius:18px 22px 17px 24px;background:var(--p-bouton2) center/100% 100%}
+#carte[aria-pressed=true]{background-image:var(--p-appuye)}
 #repere{position:fixed;left:0;top:0;width:34px;height:42px;opacity:0;transition:opacity .3s;pointer-events:none}
 #son[aria-pressed=false] .onde,#son[aria-pressed=true] .croix{display:none}
-#son[aria-pressed=false]{color:#c93a31;border-color:var(--mine)}
+#son[aria-pressed=false]{color:#c93a31}
 #bulle{position:fixed;left:0;top:0;pointer-events:none;height:66px;padding:9px 13px;display:flex;gap:5px;align-items:center;background:var(--papier);border:2px solid var(--mine);border-radius:30px 26px 32px 24px;opacity:0;transition:opacity .2s}
 #bulle::after{content:"";position:absolute;left:50%;bottom:-15px;width:10px;height:10px;border:2px solid var(--mine);border-radius:50%;background:var(--papier)}
 #bulle svg{width:44px;height:44px}
@@ -66,56 +67,68 @@ svg{display:block;width:100%;height:100%;pointer-events:none}
 .piste i::after{content:"";position:absolute;right:-9px;top:50%;width:20px;height:20px;margin-top:-10px;rotate:45deg;background:var(--papier);border:2px solid var(--mine)}
 @keyframes piste{from{opacity:0;scale:.4}12%,82%{opacity:1;scale:1}to{opacity:0}}
 #encore{position:fixed;left:50%;bottom:max(16px,var(--b));width:68px;height:68px;margin-left:-34px;padding:12px;border-radius:50%;background:var(--corail);color:#fff}
-#choix{position:fixed;left:calc(14px + var(--g));right:calc(14px + var(--d));bottom:max(18px,var(--b));display:flex;justify-content:center;gap:12px;pointer-events:none}
-#choix button{pointer-events:auto;flex:0 1 190px;padding:12px 10px 14px;background:var(--papier);border:2px solid var(--mine);border-radius:26px 30px 24px 32px;text-align:center}
-#choix button[aria-pressed=true]{background:#bfe3e6}
-#choix svg{height:88px}
-#choix b{display:block;font-size:20px;line-height:1.3}
-#choix span{display:block;font-size:14px;line-height:1.3}
-#choix{z-index:5}
-/* l'accueil : la feuille, le titre, les joueurs */
-#accueil{position:fixed;inset:0;z-index:4;overflow:auto;background:var(--papier);transition:opacity .8s;display:flex;flex-direction:column;align-items:center;gap:20px;padding:calc(max(26px,5vh) + var(--h)) calc(14px + var(--d)) calc(28px + var(--b)) calc(14px + var(--g));text-align:center}
-#accueil.parti{opacity:0;pointer-events:none}
-#titre{width:min(72vw,340px);height:auto;flex:none}
-#etat{margin:0}
+/* la difficulté : sur la carte, ou peinte sur la toile d'un nouveau joueur */
+#choix{position:fixed;left:calc(14px + var(--g));right:calc(14px + var(--d));bottom:max(18px,var(--b));display:flex;justify-content:center;gap:12px;pointer-events:none;z-index:5}
+#choix button{pointer-events:auto;flex:0 1 196px;padding:12px 12px 16px;background:var(--p-carton) center/100% 100%;border-radius:26px 30px 24px 32px;text-align:center;touch-action:manipulation;transition:transform .15s}
+#choix button:active{transform:scale(.97)}
+#choix button[aria-pressed=true]{background-image:var(--p-choisi)}
+#choix b{display:block;font-weight:400;font-size:23px;line-height:1.2}
+#choix span{display:block;font-size:15px;line-height:1.25;text-wrap:balance}
+#choix .dessin{position:relative;display:block;width:132px;height:104px;margin:0 auto 2px}
+#choix .dessin>img{position:absolute;left:0;bottom:0;height:100%;width:auto}
+#choix .dessin i{position:absolute;right:0;top:0;width:62px;height:56px;padding:7px;background:#fff;border:2px solid var(--mine);border-radius:26px 30px 24px 28px}
+#choix .dessin i::after{content:"";position:absolute;left:-7px;bottom:-9px;width:9px;height:9px;border:2px solid var(--mine);border-radius:50%;background:#fff}
+#choix .dessin i>*{display:block;width:100%;height:100%;object-fit:contain}
+#choix.toile{left:var(--x);top:var(--y);width:var(--l);height:var(--t);right:auto;bottom:auto;gap:0;padding:calc(var(--u)*10) calc(var(--u)*12);animation:apparait .35s}
+#choix.toile button{flex:1 1 0;background:none;padding:calc(var(--u)*6) calc(var(--u)*6);display:flex;flex-direction:column;align-items:center;justify-content:center}
+#choix.toile button:hover,#choix.toile button:focus-visible{background:#bfe3e680}
+#choix.toile b{font-size:calc(var(--u)*27)}#choix.toile span{font-size:max(13px,calc(var(--u)*15.5))}
+#choix.toile .dessin{width:calc(var(--u)*150);height:calc(var(--u)*138);margin-bottom:calc(var(--u)*6)}
+#choix.toile .dessin i{width:calc(var(--u)*70);height:calc(var(--u)*64)}
+@keyframes apparait{from{opacity:0}}
+/* l'accueil : le titre sur la feuille pendant que l'île se dessine, puis dans le ciel, au-dessus des chevalets */
+#fondu{pointer-events:none}
+#accueil{position:fixed;inset:0;z-index:4;pointer-events:none;background:var(--papier);transition:background-color .9s,opacity .4s,visibility 0s;padding:var(--h) var(--d) var(--b) var(--g)}
+#accueil.pret{background-color:transparent}
+#accueil.parti{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+#accueil.parti *{pointer-events:none!important}
+#titre{position:absolute;left:50%;top:42%;translate:-50% -50%;width:min(66vw,360px,38vh);height:auto;transition:top .8s cubic-bezier(.4,0,.2,1),translate .8s cubic-bezier(.4,0,.2,1),opacity .3s}
+#accueil.pret #titre{top:calc(max(38px,4.8vh) + var(--h));translate:-50% 0}
+#accueil.pres #titre{opacity:0}
+#etat{position:absolute;left:0;right:0;top:calc(42% + min(66vw,360px,38vh)*.42);margin:0;text-align:center;font-size:19px}
 #accueil.pret #etat{display:none}
-#accueil:not(.pret){justify-content:center}
-#joueurs{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 14px;max-width:860px;margin-top:10px}
-.joueur{position:relative;width:min(172px,43vw);padding:7px 7px 9px;background:var(--papier);border:2px solid var(--mine);border-radius:26px 30px 24px 32px;touch-action:manipulation;transition:transform .15s}
-.joueur:has(>.jouer:active),.joueur.neuf:active{transform:scale(.97)}
-.joueur .vue{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:19px 22px 16px 24px;pointer-events:none}
-.joueur .tete{position:absolute;left:-9px;top:-13px;width:66px;height:66px;pointer-events:none}
-.joueur .tete img{display:block;width:100%;height:100%}
-.joueur .bas{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 5px 0;font-size:14px;line-height:1.1}
-.joueur .bas i{flex:1;max-width:78px;height:9px;border-radius:5px;border:1.5px solid var(--mine);overflow:hidden}
-.joueur .bas i::before{content:"";display:block;width:var(--k);height:100%;background:linear-gradient(90deg,#e2473d,#ffc93a,#5fb544,#22a3b8);background-size:75px 100%}
-.joueur.neuf{display:grid;place-content:center;justify-items:center;gap:4px;min-height:158px;border-style:dashed;font-size:14px}
-.joueur.neuf svg{width:58px;height:58px}
-.joueur .jouer{display:block;width:100%;touch-action:manipulation}
-/* effacer une partie : la corbeille, puis on confirme sur la vignette */
-.joueur .jette{position:absolute;right:-10px;top:-14px;width:46px;height:46px;padding:9px;background:var(--papier);border:2px solid var(--mine);border-radius:18px 16px 20px 15px;touch-action:manipulation}
-.joueur .sur{position:absolute;left:-7px;right:-7px;top:50%;translate:0 -50%;display:flex;flex-direction:column;justify-content:center;gap:9px;min-height:176px;padding:12px 13px;background:var(--papier);border:2px solid var(--mine);border-radius:26px 30px 24px 32px;z-index:3}
-.joueur .sur[hidden]{display:none}
-.joueur .sur p{margin:0 0 2px;font-size:16px;font-weight:700;line-height:1.2;text-wrap:balance}
-.joueur .sur button{min-height:44px;border-radius:16px 18px 15px 19px;font-weight:700;touch-action:manipulation}
-.joueur .garde{background:#bfe3e6}
-.joueur .oui{background:#c93a31;color:#fff}
-#tetes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(92vw,400px)}
-#tetes button{aspect-ratio:1;padding:4px;border-radius:26px 30px 24px 32px;border:2px solid transparent;touch-action:manipulation}
-#tetes button[aria-pressed=true]{border-color:var(--mine);background:#bfe3e6}
-#tetes img{display:block;width:100%;height:100%}
-#accueil.neuve{padding-bottom:calc(210px + var(--b))}
-#accueil.neuve #titre{width:min(42vw,190px)}
-@media (max-width:620px) and (orientation:portrait){#accueil.pret{padding-top:calc(26px + var(--h))}#accueil.pret:not(.neuve){padding-top:calc(84px + var(--h))}}
-#accueil:not(.neuve) #tetes,#accueil:not(.neuve) #retour,#accueil.neuve #joueurs{display:none}
-#retour{z-index:5}
-@media (orientation:landscape) and (max-height:560px){#titre{width:min(25vw,190px)}#joueurs{margin-top:4px}#accueil{gap:12px;padding-top:calc(14px + var(--h))}#accueil.neuve{padding-bottom:calc(180px + var(--b))}#accueil.neuve #titre{display:none}#tetes{grid-template-columns:repeat(8,1fr);width:min(92vw,640px)}}
+#accueil button{pointer-events:auto;touch-action:manipulation}
+#joueurs[inert]{visibility:hidden}
+#joueurs button{position:absolute;border-radius:22px}
+#joueurs .jette{z-index:1;border-radius:50%}
+#joueurs .elle{cursor:default}
+/* sur la toile blanche : qui joue ? */
+#tetes{position:absolute;left:var(--x);top:var(--y);width:var(--l);height:var(--t);padding:calc(var(--u)*8) calc(var(--u)*14) calc(var(--u)*12);display:grid;grid-template:auto 1fr 1fr/repeat(4,1fr);gap:0 calc(var(--u)*4)}
+#tetes p,#efface p{margin:0;text-align:center;font-size:calc(var(--u)*27);line-height:1.2}
+#tetes p{grid-column:1/-1;animation:apparait .4s}
+#tetes button{display:grid;place-items:center;min-height:0;border-radius:26px 30px 24px 32px;transition:transform .15s;animation:pousse .42s cubic-bezier(.3,1.7,.5,1) backwards;animation-delay:calc(var(--k)*45ms)}
+#tetes button:active{transform:scale(.9)}
+#tetes button:hover{background:#bfe3e680}
+#tetes button:disabled{opacity:.16;filter:grayscale(1);cursor:default;background:none}
+#tetes img{display:block;width:calc(var(--u)*92);height:calc(var(--u)*92);object-fit:contain}
+@keyframes pousse{from{transform:scale(0) rotate(-12deg)}}
+/* effacer une partie : une bande de papier sous le tableau */
+#efface{position:absolute;left:50%;translate:-50% 0;top:calc(var(--y) + var(--t) + var(--u)*50);width:min(94vw,430px);padding:18px 20px 22px;background:var(--p-feuille) center/100% 100%;animation:apparait .3s}
+#efface p{font-size:25px;margin-bottom:12px}
+#efface div{display:flex;gap:12px}
+#efface button{flex:1;min-height:58px;font-size:23px;border-radius:24px 28px 22px 30px;transition:transform .15s}
+#efface button:active{transform:scale(.96)}
+#garde{background:var(--p-garde) center/100% 100%}
+#oui{background:var(--p-oui) center/100% 100%;color:#fff}
+#retour{z-index:6;pointer-events:auto}
+@media (orientation:landscape) and (max-height:560px){#titre{width:min(34vw,56vh,300px)}#accueil.pret #titre{top:calc(14px + var(--h))}#efface{padding:10px 14px 12px;top:auto;bottom:calc(10px + var(--b));width:min(70vw,470px)}#efface p{font-size:22px;margin-bottom:8px}#efface button{min-height:48px}}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){#bulle *{animation:none!important}#sac button,#sac button.non{animation:none;transition:none}}
 </style>
 </head>
 <body>
 <canvas id="c" role="img" aria-label="Une île dessinée au crayon et peinte à l'aquarelle. Touchez le décor pour déplacer la petite fille."></canvas>
+<canvas id="fondu" aria-hidden="true" hidden></canvas>
 <div id="bulle" aria-hidden="true"></div>
 <div id="sac" role="group" aria-label="Objets ramassés"></div>
 <button class="coin" id="maison" aria-label="Accueil : changer de joueur, recommencer" hidden><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 6l16 14M9 16.500V34h22V16.500M17 34v-9h6v9"/></svg></button>
@@ -123,21 +136,23 @@ svg{display:block;width:100%;height:100%;pointer-events:none}
 <button class="coin" id="aide" aria-label="Montrer ce que l'on peut toucher"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 20q16-19 32 0q-16 19-32 0z"/><circle cx="20" cy="20" r="5.5" fill="currentColor"/></svg></button>
 <button id="carte" aria-label="Carte de l'île" aria-pressed="false"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l10-4 12 4 10-4v24l-10 4-12-4-10 4zM14 6v24M26 10v24"/></svg></button>
 <div id="repere" aria-hidden="true"><svg viewBox="0 0 34 42"><path d="M17 40Q4 24 4 15a13 13 0 0 1 26 0q0 9-13 25z" fill="#e2473d" stroke="#fbf6ec" stroke-width="3"/><circle cx="17" cy="15" r="4.5" fill="#fbf6ec"/></svg></div>
-<div id="choix" role="group" aria-label="Difficulté" hidden><button data-mode="petits" aria-pressed="false"><svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 78Q20 56 32 56T46 78z" fill="#e8453c"/><circle cx="32" cy="40" r="15" fill="#f8cda6"/><path d="M16 40Q16 20 32 22Q48 20 48 40Q42 32 32 32Q22 32 16 40z" fill="#4a2a3c"/><circle cx="32" cy="19" r="5" fill="#4a2a3c"/><path d="M27 41v3M37 41v3" stroke-width="3.5"/><path d="M27 49q5 4 10 0"/><rect x="54" y="6" width="42" height="38" rx="16" fill="#fff"/><circle cx="54" cy="47" r="3" fill="#fff"/><path d="M75 13Q85 26 81 32q-6 6-12 0Q65 26 75 13z" fill="#5cc3dc"/></svg><b>Petits</b><span>Une bulle montre l'objet cherché</span></button><button data-mode="grands" aria-pressed="false"><svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M41 61L26 67 18 55M59 61l15 6 8-12" stroke="#4a4250" stroke-width="11"/><path d="M41 61L26 67 18 55M59 61l15 6 8-12" stroke="#e8453c" stroke-width="7"/><circle cx="17" cy="52" r="3.6" fill="#f8cda6"/><circle cx="83" cy="52" r="3.6" fill="#f8cda6"/><path d="M35 78Q37 56 50 56T65 78z" fill="#e8453c"/><circle cx="50" cy="40" r="15" fill="#f8cda6"/><path d="M34 40Q34 20 50 22Q66 20 66 40Q60 32 50 32Q40 32 34 40z" fill="#4a2a3c"/><circle cx="50" cy="19" r="5" fill="#4a2a3c"/><path d="M45 41v3M55 41v3" stroke-width="3.5"/><path d="M47 50h6"/><path d="M75 13q.5-8 8-8q7.5 0 7.5 6.500q0 4.5-4.5 7q-3 1.5-3 5.500M83 32v.1" stroke="#1b86a8" stroke-width="5"/></svg><b>Grands</b><span>Élodie mime, à toi de deviner</span></button></div>
+<div id="choix" role="group" aria-label="Difficulté" hidden><button data-mode="petits" aria-pressed="false"><span class="dessin"></span><b>Petits</b><span>Une bulle montre l'objet cherché</span></button><button data-mode="grands" aria-pressed="false"><span class="dessin"></span><b>Grands</b><span>Élodie mime, à toi de deviner</span></button></div>
 <button id="encore" aria-label="Retour aux joueurs" hidden><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 20a12 12 0 1 1-4-9M29 3v9h-9"/></svg></button>
-<div id="accueil"><svg id="titre" viewBox="0 0 400 270" role="img" aria-label="Élodie et l'île endormie" fill="none" stroke-linecap="round" stroke-linejoin="round">
-<defs><filter id="lavis" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="270"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" result="d"/><feColorMatrix in="n" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .92  1.5 0 0 0 -.62" result="b"/><feComposite in="b" in2="d" operator="in" result="c"/><feMerge><feMergeNode in="d"/><feMergeNode in="c"/></feMerge></filter>
-<filter id="contour" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="270"><feMorphology in="SourceGraphic" operator="dilate" radius="1.3" result="g"/><feComposite in="g" in2="SourceGraphic" operator="out" result="o"/><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="o" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="2" result="m"/><feColorMatrix in="m" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 -3.2 0 0 2.6" result="t"/><feComposite in="d" in2="t" operator="in"/></filter>
+<div id="accueil"><svg id="titre" viewBox="-8 -8 416 286" role="img" aria-label="Élodie et l'île endormie" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<defs><filter id="decoupe" filterUnits="userSpaceOnUse" x="-8" y="-8" width="416" height="286"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="6" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/><feDropShadow in="d" dx="0" dy="1.6" stdDeviation="1.4" flood-color="#4a4250" flood-opacity=".32"/></filter><filter id="lavis" filterUnits="userSpaceOnUse" x="-8" y="-8" width="416" height="286"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" result="d"/><feColorMatrix in="n" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .92  1.5 0 0 0 -.62" result="b"/><feComposite in="b" in2="d" operator="in" result="c"/><feMerge><feMergeNode in="d"/><feMergeNode in="c"/></feMerge></filter>
+<filter id="contour" filterUnits="userSpaceOnUse" x="-8" y="-8" width="416" height="286"><feMorphology in="SourceGraphic" operator="dilate" radius="1.3" result="g"/><feComposite in="g" in2="SourceGraphic" operator="out" result="o"/><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="o" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="2" result="m"/><feColorMatrix in="m" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 -3.2 0 0 2.6" result="t"/><feComposite in="d" in2="t" operator="in"/></filter>
 <linearGradient id="teintes" x1="21" y1="0" x2="379" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e2473d"/><stop offset=".22" stop-color="#ff9a4d"/><stop offset=".42" stop-color="#ffc93a"/><stop offset=".64" stop-color="#5fb544"/><stop offset=".84" stop-color="#22a3b8"/><stop offset="1" stop-color="#5a7fd0"/></linearGradient>
 <linearGradient id="reveil" x1="12" y1="0" x2="388" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#22a3b8"/><stop offset=".20" stop-color="#7cc4c4"/><stop offset=".44" stop-color="#fffdf6"/></linearGradient>
 <path id="mot" d="M76.4 65.4Q47.6 60.6 26 67.8Q21.2 118.2 26 185.4Q52.4 192.6 81.2 183M26 125.4Q47.6 127.8 66.8 123M45.2 39Q58.4 31.8 69.2 19.8M114.8 60.6Q104 130.2 112.4 173.4Q117.2 191.4 132.8 185.4M176 118.2Q150.8 119.4 150.8 154.2Q153.2 189 176 187.8Q200 184.2 198.8 150.6Q196.4 118.2 173.6 118.2M267.2 132.6Q254 112.2 236 123Q220.4 135 222.8 161.4Q227.6 190.2 245.6 187.8Q262.4 183 268.4 159M272 58.2Q266 118.2 269.6 168.6Q272 186.6 282.8 184.2M302 123Q297.2 154.2 303.2 187.8M300.8 90.6l1 1M329.6 154.2Q371.6 159 375.2 137.4Q371.6 115.8 351.2 117Q328.4 121.8 329.6 154.2Q335.6 196.2 378.8 180.6"/><path id="mots" d="M11.5 246.1Q27.1 247.8 28.5 239.8Q27.1 231.8 19.6 232.3Q11.1 234.1 11.5 246.1Q13.8 261.6 29.8 255.9M45.1 216.7Q42 237.2 44.2 251.4Q46 259.9 53.1 257.2M38.5 232.3Q44.7 233.6 52.3 230.9M76.3 211.4Q72.3 237.2 75.4 253.2Q77.2 259.9 83 257.6M87.5 209.6Q88.4 214.9 85.3 219.8M100.9 236.3Q99.1 247 101.3 258.5M93.8 225.6Q97.8 222.9 100.5 217.1Q103.1 222.9 107.6 225.2M117.4 211.4Q113.4 237.2 116.5 253.2Q118.3 259.9 124 257.6M131.1 246.1Q146.7 247.8 148 239.8Q146.7 231.8 139.1 232.3Q130.7 234.1 131.1 246.1Q133.3 261.6 149.4 255.9M169.8 246.1Q185.4 247.8 186.7 239.8Q185.4 231.8 177.8 232.3Q169.4 234.1 169.8 246.1Q172.1 261.6 188.1 255.9M200 232.7Q202.2 245.2 200.4 258.5M200.8 244.7Q204.9 231.4 212 233.6Q217.3 237.2 215.5 258.5M244.3 238.1Q239.4 230.5 232.8 234.5Q227 238.9 227.9 248.7Q229.6 259.4 236.3 258.5Q242.5 256.8 244.8 247.8M246.1 210.5Q243.9 232.7 245.2 251.4Q246.1 258.1 250.1 257.2M269 232.7Q259.6 233.2 259.6 246.1Q260.5 259 269 258.5Q277.9 257.2 277.4 244.7Q276.5 232.7 268.1 232.7M289.3 232.7Q291.5 245.2 289.8 258.5M290.2 247Q293.3 232.7 302.7 234.5M311.3 232.7Q313.6 245.2 311.8 258.5M312.2 244.7Q316.2 231.4 323.4 233.6Q328.7 237.2 326.9 258.5M327.4 244.7Q331.8 231.4 338.9 233.6Q344.7 237.2 342.9 258.5M357.2 234.5Q355.4 246.1 357.6 258.5M356.7 222.5l0.4 0.4M370.2 246.1Q385.8 247.8 387.1 239.8Q385.8 231.8 378.2 232.3Q369.8 234.1 370.2 246.1Q372.4 261.6 388.5 255.9"/></defs>
+<g filter="url(#decoupe)" stroke="#fffdf6"><use href="#mot" stroke-width="33"/><use href="#mots" stroke-width="19"/></g>
 <g filter="url(#lavis)"><use href="#mot" stroke="url(#teintes)" stroke-width="21"/><use href="#mots" stroke="url(#reveil)" stroke-width="7.6"/></g>
 <g filter="url(#contour)" stroke="#4a4250"><use href="#mot" stroke-width="22"/><use href="#mots" stroke-width="8"/></g>
 </svg>
 <p id="etat">L'île se dessine…</p>
 <div id="joueurs" role="group" aria-label="Joueurs"></div>
-<div id="tetes" role="group" aria-label="Choisis ta tête"></div>
-<button class="coin" id="retour" aria-label="Retour aux joueurs"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M34 20H7M17 9L6 20l11 11"/></svg></button></div>
+<div id="tetes" role="group" aria-label="Qui joue ?" hidden><p>Qui joue ?</p></div>
+<div id="efface" role="alertdialog" aria-labelledby="sur" hidden><p id="sur">Effacer cette partie ?</p><div><button id="garde">Garder</button><button id="oui">Effacer</button></div></div>
+<button class="coin" id="retour" aria-label="Retour aux joueurs" hidden><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M34 20H7M17 9L6 20l11 11"/></svg></button></div>
 <script type="module" src="./jeu.js"></script>
 </body>
 </html>

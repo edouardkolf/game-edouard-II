@@ -1,7 +1,7 @@
 // Le décor des énigmes, suite : la grotte aux étoiles et l'air des conques, les champignons de la chouette, les fleurs à lucioles, les pierres étoilées,
 // le pommier sous son nuage, le hérisson, et au jardin la balance de rochers, l'île au prisme et les miroirs.
 import * as T from './lib/three.module.min.js';
-import {sol,LIEUX,mat,fond,boule,cyl,tube,ombre,lisse,U} from './monde.js';
+import {sol,LIEUX,mat,palit,fond,boule,cyl,tube,ombre,lisse,U} from './monde.js';
 import {alea,cone,mele,modele,menhirs,pierre,conque,champignon,petale,limbe,feuillage,ileVolante,palmier,stipe,ROCHE,MOUSSE,VERTS} from './formes.js';
 import {COULEURS,etabli} from './decors.js';
 import {objet} from './fille.js';
@@ -203,11 +203,11 @@ export function epreuves(scene,W,P){
    poly('#ffe27a',[244,214],[244,194],[268,194],[268,214]);tr(5);poly('#c23a3c',[236,194],[256,172],[276,194]);tr(5);
    poly('#8a4a32',[344,398],[434,398],[416,426],[360,426]);tr();poly('#fffaf0',[388,392],[388,330],[430,384]);tr(5);poly('#e8604c',[380,392],[380,342],[350,386]);tr(5);
    x.beginPath();x.ellipse(118,414,32,17,-.5,0,7);x.fillStyle='#ff8a5a';x.fill();tr(5);poly('#ff8a5a',[92,428],[66,424],[78,452]);tr(5);rond(132,402,4,TR);
-   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;const m=new T.MeshBasicMaterial({map:t}),terne=new T.Color('#8d8fa6'),clair=new T.Color('#ffffff');
+   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;const m=palit(new T.MeshBasicMaterial({map:t})),terne=new T.Color('#8d8fa6'),clair=new T.Color('#ffffff');
    const an=[0,1,2].map(i=>{const q=new T.RingGeometry(i?RA[i]+.03:0,RA[i+1]-.03,56,1),p=q.attributes.position,u=q.attributes.uv;for(let j=0;j<p.count;j++)u.setXY(j,.5+p.getX(j)/3.84,.5+p.getY(j)/3.84);const o=new T.Group();o.position.set(0,cy,.02+.05*(2-i));g.add(o);o.add(new T.Mesh(q,m));
      // un repère par anneau : les trois en colonne, en haut, quand l'image est droite
      piece([[tore(RA[i+1]-.03,.045,44),OR,[0,0,0]],[boule(.10,12,9),COULEURS[[0,1,2][i]],[0,RA[i+1]-.05,.06]],[boule(.035,8,6),'#fffdf4',[-.03,RA[i+1]-.02,.14]]],o,franc());return o});
-   const dos=new T.Mesh(new T.CircleGeometry(1.92,40).rotateY(PI),new T.MeshBasicMaterial({color:'#5a4a66'}));dos.position.set(0,cy,-.04);g.add(dos);
+   const dos=new T.Mesh(new T.CircleGeometry(1.92,40).rotateY(PI),palit(new T.MeshBasicMaterial({color:'#5a4a66'})));dos.position.set(0,cy,-.04);g.add(dos);
    piece([[tore(2.02,.13,48),OR,[0,cy,0]],...Array.from({length:8},(_,i)=>[boule(i?.075:.0,10,8),'#ffe9b0',[2.02*sin(i*PI/4),cy+2.02*cos(i*PI/4),.12]]),[etoile(.24),'#ffd34d',[0,cy+2.04,.16]],
      ...[-1,1].flatMap(s=>[[cyl(.13,.17,3.3,9),BOIS,[s*2.16,1.55,-.02],[0,0,s*.03]],[cyl(.19,.15,.14,9),BOIS,[s*2.11,3.22,-.02]],[bloc(.36,.13,.16),BOIS,[s*2.02,cy,-.02]],[tube([[s*2.12,.35,.05],[s*1.7,.62,.10],[s*1.15,.62,.05]],.07,8,6),BOIS]]),[bloc(4.6,.20,.34),BOIS,[0,.42,0]],[bloc(4.3,.09,.40),'#8a5a3c',[0,.55,0]],
      // les deux supports qui attendent : une griffe en haut pour le cristal, une fourche à gauche pour la lentille

@@ -49,7 +49,7 @@ export const VOIX={
   // la chouette, le soir
   *chouette(){const d=voie(3.3),t={att:.09,ret:.4,timbre:[.05,.02]};siffle(d,.02,.62,[[0,760],[.4,800],[1,770]],.4,t);yield;siffle(d,1.5,.18,[[0,760],[1,775]],.2,t);yield;siffle(d,1.95,1.1,[[0,770],[.3,808],[1,755]],.4,{...t,trille:[7.5,.012]});return d}};
 // pour que toutes les voix aient la même force à l'oreille (mesurées au niveau pondéré A, à travers un haut-parleur de téléphone)
-const FORCE={merle:.245,coucou:.41,tourterelle:.385,mesange:.37,rougegorge:.57,pinson:.43,moineau:.6,alouette:1.06,mouette:.74,alyte:.39,pic:1.27,chouette:.39};
+const FORCE={merle:.245,coucou:.41,tourterelle:.385,mesange:.37,rougegorge:.57,pinson:.43,moineau:.6,alouette:1.06,mouette:.54,alyte:.39,pic:1.27,chouette:.39};
 const FIXES=/coucou|tourterelle|pic$|chouette/; // ceux-là disent toujours la même chose : un seul exemplaire suffit
 // ce qui tourne en boucle sans couture : l'eau qui glougloute, les grillons, un souffle de bruit rose, l'écume
 export const BOUCLES={
@@ -94,16 +94,17 @@ export function ambiance(ac,sortie,{lieux,salee,douce,cascade,moulin}){
   const proche=(l,x,z)=>{let m=99,p=0,s=.001;for(const[a,b]of l){const d=Math.hypot(a-x,b-z);if(d<m)m=d;if(d<34){const w=1/(1+d*d*.02);p+=w*(a-x)/(d+4);s+=w}}return[m,borne(p/s)]};
   for(const n of['souffle','ecume'])boucle(n);
 
-  // ---- la mer : des vagues qui viennent une à une
-  const plage=gain(0,tout),clair=filtre('lowpass',6000,.2,plage);
-  const rampe=(p,l)=>{p.setValueAtTime(l[0][1],l[0][0]);for(const[t,v,e]of l.slice(1))e?p.exponentialRampToValueAtTime(v,t):p.linearRampToValueAtTime(v,t)};
-  // elle enfle, se brise, s'étale en pétillant, puis se retire ; un peu différente à gauche et à droite
-  function lame(t,v,pan){const D=entre(7.4,9.4),b=t+entre(1.6,2.3),haute=entre(2300,3300);
-    for(const q of[-.5,.5]){const c=cote(pan+q,clair),r=b+q*entre(0,.3),g=gain(0,c),f=filtre('lowpass',240,.5,g),h=filtre('highpass',70,.3,f),s=joue('souffle',h,entre(.92,1.08));
-      rampe(f.frequency,[[t,240],[r-.3,620,1],[r+.5,haute,1],[r+1.6,1500,1],[t+D,340,1]]);rampe(g.gain,[[t,0],[r-.4,.13*v],[r+.32,.50*v],[r+1.1,.27*v],[r+2.7,.10*v],[r+4.2,.035*v],[t+D,0]]);
-      const m=gain(0,c),e=joue('ecume',m,entre(.85,1.1)),w=gain(0,c),k=filtre('highpass',2300,.3,w),z=joue('souffle',k);
-      rampe(m.gain,[[t,0],[r,0],[r+.8,.34*v],[r+2.2,.19*v],[r+3.3,.08*v],[r+4.4,.025*v],[t+D-.1,0]]);rampe(w.gain,[[t,0],[r-.1,0],[r+.6,.085*v],[r+2.0,.042*v],[r+3.4,.018*v],[r+4.6,.006*v],[t+D-.1,0]]);
-      for(const o of[s,e,z])o.stop(t+D+.05);s.onended=()=>c.disconnect()}}
+  // ---- la mer : une vague toutes les douze secondes environ, le temps d'une longue respiration
+  const plage=gain(0,tout),clair=filtre('lowpass',5000,.2,plage);
+  const courbe=(p,t,d,f)=>{const c=new Float32Array(64);for(let i=0;i<64;i++)c[i]=f(i/63);p.setValueCurveAtTime(c,t,d)};
+  // elle enfle sans jamais claquer, s'étale, puis se retire dans un murmure ; d'un côté un peu avant l'autre, comme si elle longeait la plage
+  function lame(t,v,pan){const D=entre(14,17),haute=entre(1000,1450),sens=R()<.5?-1:1;
+    for(const q of[-.5,.5]){const c=cote(pan+q,clair),h=.29+.05*q*sens,dos=u=>(u<h?lisse(0,h,u)**1.3:lisse(1,h,u)**1.5),bruit=q=>joue('souffle',q,entre(.86,1.02));
+      const g=gain(0,c),f=filtre('lowpass',280,.3,g),s=bruit(filtre('highpass',90,.3,f));courbe(g.gain,t,D,u=>.165*v*dos(u));courbe(f.frequency,t,D,u=>280+(haute-280)*dos(u)**.8);
+      // l'écume, à peine : un voile de soie qui vient après la crête et s'éteint avec elle
+      const a=u=>lisse(h-.06,h+.10,u)*lisse(.92,h+.08,u)**1.6,w=gain(0,c),z=bruit(filtre('bandpass',2100,.35,w)),m=gain(0,c),e=joue('ecume',filtre('lowpass',4200,.2,m),entre(.7,.85));
+      courbe(w.gain,t,D,u=>.038*v*a(u));courbe(m.gain,t,D,u=>.034*v*a(u));
+      for(const o of[s,z,e])o.stop(t+D+.05);s.onended=()=>c.disconnect()}}
 
   // ---- les lits : ils ne tournent que tant qu'on les entend
   const lits={},lit=(n,avec,monte)=>lits[n]={avec,monte,src:null,fin:0};
@@ -150,9 +151,9 @@ export function ambiance(ac,sortie,{lieux,salee,douce,cascade,moulin}){
 
     // la mer
     const[d,cotem]=proche(bord,x,z),pres=(1-lisse(2,27,d))**1.5*(1-large)+.34*large,falaise=lisse(2.5,7,y)*(1-large);
-    vers(plage.gain,1.4*pres*(1-.45*falaise));vers(clair.frequency,6500*(1200/6500)**max(lisse(4,26,d)*(1-large),.75*falaise,.4*large));
-    regle('large',.05+.09*pres+.03*falaise,t,1.5);
-    if(t>prochaine){if(pres>.015){grosse=(grosse+1)%5;lame(t+.05,(grosse?entre(.55,.85):1)*(1-.25*soir),.7*cotem+entre(-.25,.25))}prochaine=t+entre(4.6,7.4)}
+    vers(plage.gain,1.4*pres*(1-.45*falaise));vers(clair.frequency,5000*(700/5000)**max(lisse(4,26,d)*(1-large),.75*falaise,.4*large));
+    regle('large',.04+.03*pres+.02*falaise,t,1.5);
+    if(t>prochaine){if(pres>.015){grosse=(grosse+1)%5;lame(t+.05,(grosse?entre(.62,.85):1)*(1-.25*soir),.7*cotem+entre(-.2,.2))}prochaine=t+entre(10.5,14)}
     // ce qui bouge quand la vie est là
     if(t>tourne){cible=entre(.12,1);tourne=t+entre(2.5,6.5)}bourrasque+=(cible-bourrasque)*(1-Math.exp(-pas/1.3));
     const part=l=>noms.reduce((s,n)=>s+(l[n]||0)*w[n],0),eau=vivant*(1-lisse(1.5,14,proche(ruis,x,z)[0]))*(1-.55*(w.lac||0))*(1-large);
