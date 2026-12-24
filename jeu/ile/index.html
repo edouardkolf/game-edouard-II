@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>L'île au crayon</title>
+<meta name="claude:search" content="Jeu d'aventure point and click sans texte, jouable au doigt sur téléphone. Une petite fille au chapeau de paille explore une île dessinée au crayon, ramasse des objets, les combine, et l'eau fait revenir les couleurs à l'aquarelle. Premier tableau d'essai, en 3D peinte sur papier.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--papier:#fbf6ec;--mine:#4a4250;--eau:#1b86a8;--corail:#e2473d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--papier);overflow:hidden;font:16px/1.4 "Comic Neue",system-ui,sans-serif;color:var(--mine);-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--eau);outline-offset:2px;border-radius:16px}
+svg{display:block;width:100%;height:100%;pointer-events:none}
+#sac{position:fixed;left:0;right:0;bottom:14px;height:72px;display:flex;justify-content:center;gap:10px;pointer-events:none}
+#sac button{pointer-events:auto;width:72px;height:72px;padding:7px;border-radius:20px 24px 18px 26px;transition:transform .18s,background .18s;animation:entre .45s cubic-bezier(.3,1.7,.5,1)}
+#sac button.pris{background:#bfe3e6;transform:translateY(-8px) rotate(-3deg)}
+#sac button.non{animation:non .4s}
+#sac button.tire{opacity:.3}
+@keyframes entre{from{transform:translateY(-60px) scale(.2)}}
+@keyframes non{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+#fantome{position:fixed;width:76px;height:76px;margin:-62px 0 0 -38px;pointer-events:none;z-index:3}
+.coin{position:fixed;bottom:22px;width:52px;height:52px;padding:8px}
+#aide{right:12px}#son{left:12px}
+#son[aria-pressed=false] .onde{display:none}
+#bulle{position:fixed;left:0;top:0;pointer-events:none;height:66px;padding:9px 13px;display:flex;gap:5px;align-items:center;background:var(--papier);border:2px solid var(--mine);border-radius:30px 26px 32px 24px;opacity:0;transition:opacity .2s}
+#bulle::after{content:"";position:absolute;left:50%;bottom:-15px;width:10px;height:10px;border:2px solid var(--mine);border-radius:50%;background:var(--papier)}
+#bulle svg{width:44px;height:44px}
+.rond{position:fixed;width:58px;height:58px;margin:-29px;border-radius:50%;border:3px solid var(--eau);pointer-events:none;animation:rond 1.7s ease-out forwards}
+@keyframes rond{from{transform:scale(.25);opacity:0}30%{opacity:.95}to{transform:scale(1.15);opacity:0}}
+#encore{position:fixed;left:50%;bottom:16px;width:68px;height:68px;margin-left:-34px;padding:12px;border-radius:50%;background:var(--corail);color:#fff}
+#attente{position:fixed;inset:0;display:grid;place-items:center;background:var(--papier);transition:opacity 1s;pointer-events:none;text-align:center;padding:24px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){#sac button,#sac button.non{animation:none;transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Une île dessinée au crayon et peinte à l'aquarelle. Touchez le décor pour déplacer la petite fille."></canvas>
+<div id="bulle" aria-hidden="true"></div>
+<div id="sac" role="group" aria-label="Objets ramassés"></div>
+<button class="coin" id="son" aria-label="Son" aria-pressed="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16v9h6l8 7V8l-8 8z"/><path class="onde" d="M27 15q4 5 0 11M31 10q8 10 0 21"/></svg></button>
+<button class="coin" id="aide" aria-label="Montrer ce que l'on peut toucher"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 20q16-19 32 0q-16 19-32 0z"/><circle cx="20" cy="20" r="5.5" fill="currentColor"/></svg></button>
+<button id="encore" aria-label="Recommencer" hidden><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 20a12 12 0 1 1-4-9M29 3v9h-9"/></svg></button>
+<div id="attente"><p id="etat">L'île se dessine…</p></div>
+<script type="module" src="./jeu.js"></script>
+</body>
+</html>

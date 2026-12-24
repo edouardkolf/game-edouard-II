@@ -5,6 +5,9 @@ Jeu d'aventure « point and click » avec Marion, dans un style d'album illustr�
 ## Où trouver quoi
 
 - `jeu/` : ce qui tourne dans le navigateur. Pour l'instant, une page d'essai de la marche.
+- `jeu/ile/` : essai du nouveau jeu, « L'île au crayon ». Point and click sans texte ; l'île est un croquis que l'eau met en couleur à l'aquarelle.
+  - `monde.js` : relief, mer, plantes, phare. `fille.js` : l'héroïne et les objets. `peinture.js` : la pâte (papier, crayon, aquarelle). `jeu.js` : déplacements, sac, énigmes.
+  - `lib/` : Three.js 0.187.0, minifié.
 - `jeu/marion/` : les images calculées de Marion (planches WebP) et leur index `marion.json`.
 - `art/marion/` : la fabrique de Marion.
   - `marion.c` : le modèle 3D (volumes mathématiques), les poses, la lumière et le trait d'encre.
