@@ -52,6 +52,8 @@ let ac=null,sortie=null,muet=false,mer=null;
 function reveilSon(){if(ac||muet)return;try{ac=new AudioContext();sortie=ac.createGain();sortie.gain.value=.5;sortie.connect(ac.destination);
   const b=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=b.getChannelData(0);let y=0;for(let i=0;i<d.length;i++){y+=.03*((Math.random()*2-1)-y);d[i]=y*5*Math.min(1,i/9e3,(d.length-i)/9e3)}
   const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),o=ac.createOscillator(),q=ac.createGain();s.buffer=b;s.loop=true;f.type='lowpass';f.frequency.value=700;g.gain.value=.10;o.frequency.value=.13;q.gain.value=.06;o.connect(q).connect(g.gain);s.connect(f).connect(g).connect(sortie);s.start();o.start();mer=f.frequency}catch{ac=null}}
+// l'iPhone n'accorde le son qu'une fois le doigt levé, et le coupe après un appel : chaque appui le relance s'il dort
+for(const e of['pointerup','touchend','click'])addEventListener(e,()=>{if(ac&&!muet&&ac.state!=='running')ac.resume().catch(()=>{})},true);
 function note(f,t=0,v=.16,l=1.3){if(!ac||muet)return;const a=ac.currentTime+t;for(const[k,q]of[[1,1],[2.01,.35],[3.98,.12]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*k;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(v*q,a+.012);g.gain.exponentialRampToValueAtTime(.0004,a+l/k**.5);o.connect(g).connect(sortie);o.start(a);o.stop(a+l+.1)}}
 const G=[261.6,293.7,329.6,392,440,523.3,587.3,659.3,784,880];
 const SON={pas:()=>note(110+30*Math.random(),0,.035,.09),pris:()=>[3,5,7].forEach((i,k)=>note(G[i],k*.07)),uni:()=>[2,4,5,8].forEach((i,k)=>note(G[i],k*.09)),non:()=>{note(174,0,.10,.25);note(155,.13,.10,.3)},eau:()=>[8,6,7,5,6,4].forEach((i,k)=>note(G[i]*1.5,k*.06,.06,.4)),

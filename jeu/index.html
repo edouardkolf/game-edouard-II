@@ -4,18 +4,19 @@
 <meta charset="utf-8">
 <title>Peins-moi une île</title>
 <meta name="claude:search" content="Jeu d'aventure point and click à l'aquarelle, jouable au doigt sur téléphone, presque sans texte. Une petite peintre ouvre les yeux sur une île dessinée au crayon, ramasse des objets, les combine et fait revenir les couleurs. Onze lieux à réveiller, deux difficultés, et jusqu'à six joueurs sur le même appareil.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:,">
 <style>
-:root{color-scheme:light;--papier:#fbf6ec;--mine:#4a4250;--eau:#1b86a8;--corail:#e2473d}
+/* --h --d --b --g : bords des téléphones à encoche (haut, droite, bas, gauche), 0 partout ailleurs */
+:root{color-scheme:light;--h:env(safe-area-inset-top,0px);--d:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--g:env(safe-area-inset-left,0px);--papier:#fbf6ec;--mine:#4a4250;--eau:#1b86a8;--corail:#e2473d}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--papier);overflow:hidden;font:16px/1.4 "Comic Neue",system-ui,sans-serif;color:var(--mine);-webkit-user-select:none;user-select:none}
+body{margin:0;background:var(--papier);overflow:hidden;font:16px/1.4 "Comic Neue",system-ui,sans-serif;color:var(--mine);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:3px solid var(--eau);outline-offset:2px;border-radius:16px}
 svg{display:block;width:100%;height:100%;pointer-events:none}
-#sac{position:fixed;left:0;right:0;bottom:14px;height:72px;display:flex;justify-content:center;gap:min(10px,1.5vw);padding:0 14px;pointer-events:none}
+#sac{position:fixed;left:var(--g);right:var(--d);bottom:max(14px,var(--b));height:72px;display:flex;justify-content:center;gap:min(10px,1.5vw);padding:0 14px;pointer-events:none}
 #sac button{pointer-events:auto;flex:0 1 72px;height:72px;padding:7px;border-radius:20px 24px 18px 26px;transition:transform .18s,background .18s;animation:entre .45s cubic-bezier(.3,1.7,.5,1)}
 #sac button.pris{background:#bfe3e6;transform:translateY(-8px) rotate(-3deg)}
 #sac button.non{animation:non .4s}
@@ -24,16 +25,16 @@ svg{display:block;width:100%;height:100%;pointer-events:none}
 @keyframes non{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
 #sac img,#bulle img,.piste img,#fantome img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 #bulle img{width:44px;height:44px}
-#sac.plein{height:92px;bottom:2px;flex-wrap:wrap;align-content:flex-end;gap:2px 4px}
+#sac.plein{height:92px;bottom:max(2px,var(--b));flex-wrap:wrap;align-content:flex-end;gap:2px 4px}
 #sac.plein button{flex:0 0 46px;height:45px;padding:2px;border-radius:14px}
 .pips{position:fixed;left:0;top:0;display:flex;gap:3px;padding:4px 6px;border-radius:12px;background:var(--papier);border:1.5px solid var(--mine);pointer-events:none}
 .pips i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--mine)}
 .pips i.ok{background:var(--corail)}
 #fantome{position:fixed;width:76px;height:76px;margin:-62px 0 0 -38px;pointer-events:none;z-index:3}
-.coin{position:fixed;top:22px;left:22px;width:52px;height:52px;padding:9px;border-radius:20px 18px 23px 17px;background:var(--papier);border:2px solid var(--mine)}
-#son{left:84px}
-#aide{left:auto;right:84px}
-#carte{position:fixed;top:22px;right:22px;width:52px;height:52px;padding:9px;border-radius:18px 22px 17px 24px;background:var(--papier);border:2px solid var(--mine)}
+.coin{position:fixed;top:calc(22px + var(--h));left:calc(22px + var(--g));width:52px;height:52px;padding:9px;border-radius:20px 18px 23px 17px;background:var(--papier);border:2px solid var(--mine)}
+#son{left:calc(84px + var(--g))}
+#aide{left:auto;right:calc(84px + var(--d))}
+#carte{position:fixed;top:calc(22px + var(--h));right:calc(22px + var(--d));width:52px;height:52px;padding:9px;border-radius:18px 22px 17px 24px;background:var(--papier);border:2px solid var(--mine)}
 #carte[aria-pressed=true]{background:#bfe3e6}
 #repere{position:fixed;left:0;top:0;width:34px;height:42px;opacity:0;transition:opacity .3s;pointer-events:none}
 #son[aria-pressed=false] .onde{display:none}
@@ -62,8 +63,8 @@ svg{display:block;width:100%;height:100%;pointer-events:none}
 .piste i{position:absolute;inset:0}
 .piste i::after{content:"";position:absolute;right:-9px;top:50%;width:20px;height:20px;margin-top:-10px;rotate:45deg;background:var(--papier);border:2px solid var(--mine)}
 @keyframes piste{from{opacity:0;scale:.4}12%,82%{opacity:1;scale:1}to{opacity:0}}
-#encore{position:fixed;left:50%;bottom:16px;width:68px;height:68px;margin-left:-34px;padding:12px;border-radius:50%;background:var(--corail);color:#fff}
-#choix{position:fixed;left:14px;right:14px;bottom:18px;display:flex;justify-content:center;gap:12px;pointer-events:none}
+#encore{position:fixed;left:50%;bottom:max(16px,var(--b));width:68px;height:68px;margin-left:-34px;padding:12px;border-radius:50%;background:var(--corail);color:#fff}
+#choix{position:fixed;left:calc(14px + var(--g));right:calc(14px + var(--d));bottom:max(18px,var(--b));display:flex;justify-content:center;gap:12px;pointer-events:none}
 #choix button{pointer-events:auto;flex:0 1 190px;padding:12px 10px 14px;background:var(--papier);border:2px solid var(--mine);border-radius:26px 30px 24px 32px;text-align:center}
 #choix button[aria-pressed=true]{background:#bfe3e6}
 #choix svg{height:88px}
@@ -71,7 +72,7 @@ svg{display:block;width:100%;height:100%;pointer-events:none}
 #choix span{display:block;font-size:14px;line-height:1.3}
 #choix{z-index:5}
 /* l'accueil : la feuille, le titre, les joueurs */
-#accueil{position:fixed;inset:0;z-index:4;overflow:auto;background:var(--papier);transition:opacity .8s;display:flex;flex-direction:column;align-items:center;gap:20px;padding:max(26px,5vh) 14px 28px;text-align:center}
+#accueil{position:fixed;inset:0;z-index:4;overflow:auto;background:var(--papier);transition:opacity .8s;display:flex;flex-direction:column;align-items:center;gap:20px;padding:calc(max(26px,5vh) + var(--h)) calc(14px + var(--d)) calc(28px + var(--b)) calc(14px + var(--g));text-align:center}
 #accueil.parti{opacity:0;pointer-events:none}
 #titre{width:min(72vw,360px);height:auto;flex:none}
 #etat{margin:0}
@@ -101,11 +102,11 @@ svg{display:block;width:100%;height:100%;pointer-events:none}
 #tetes button{aspect-ratio:1;padding:4px;border-radius:26px 30px 24px 32px;border:2px solid transparent;touch-action:manipulation}
 #tetes button[aria-pressed=true]{border-color:var(--mine);background:#bfe3e6}
 #tetes img{display:block;width:100%;height:100%}
-#accueil.neuve{padding-bottom:210px}
+#accueil.neuve{padding-bottom:calc(210px + var(--b))}
 #accueil.neuve #titre{width:min(48vw,230px)}
 #accueil:not(.neuve) #tetes,#accueil:not(.neuve) #retour,#accueil.neuve #joueurs{display:none}
 #retour{z-index:5}
-@media (orientation:landscape) and (max-height:560px){#titre{width:min(34vw,230px)}#accueil{gap:12px;padding-top:14px}#accueil.neuve{padding-bottom:180px}#accueil.neuve #titre{display:none}#tetes{grid-template-columns:repeat(8,1fr);width:min(92vw,640px)}}
+@media (orientation:landscape) and (max-height:560px){#titre{width:min(34vw,230px)}#accueil{gap:12px;padding-top:calc(14px + var(--h))}#accueil.neuve{padding-bottom:calc(180px + var(--b))}#accueil.neuve #titre{display:none}#tetes{grid-template-columns:repeat(8,1fr);width:min(92vw,640px)}}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){#bulle *{animation:none!important}#sac button,#sac button.non{animation:none;transition:none}}
 </style>
