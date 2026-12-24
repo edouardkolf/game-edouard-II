@@ -41,7 +41,8 @@ const O={};for(const id of['baton','corde','seau']){O[id]=objet(id);scene.add(O[
 O.baton.position.copy(v3(...LIEUX.baton,.09));O.baton.rotation.y=.5;
 {const[x,z]=LIEUX.corde,p=new T.Mesh(fond([[cyl(.11,.13,1.05,10),'#a8714a',[0,.45,0]],[cyl(.13,.13,.07,10),'#fff4e2',[0,.95,0]]]),mat('#fff',{vc:1,vie:1}));p.position.copy(v3(x,z));ombre(p);scene.add(p);W.obstacles.push([x,z,.2]);O.corde.position.copy(v3(x,z,.42))}
 const main={};for(const id of['canne','seau','seauplein']){const m=main[id]=objet(id);m.visible=false;if(id!=='canne')m.position.y=-.36;F.main.add(m)}
-function change(t){if(!HEROINES[t]||t===qui)return;qui=t;scene.remove(F.g);F=fille(t);scene.add(F.g);for(const k in main)F.main.add(main[k])}
+const teintes=()=>[fait.tige&&'#5fb544',fait.fin&&'#ff9a4d'].filter(Boolean);
+function change(t){if(!HEROINES[t]||t===qui)return;qui=t;scene.remove(F.g);F=fille(t);F.peins(teintes());scene.add(F.g);for(const k in main)F.main.add(main[k])}
 
 // essai : passer d'une héroïne à l'autre pendant la partie
 $('qui').onclick=()=>{const l=Object.keys(HEROINES);change(l[(l.indexOf(qui)+1)%l.length]);$('qui').setAttribute('aria-label',"Changer d'héroïne. Actuelle : "+HEROINES[qui]);sauve()};
@@ -135,12 +136,12 @@ const LX=[
    enMain('seau');await geste(()=>{enMain('seauplein');SON.eau();perd('seau');gagne('seauplein')},1.2);enMain(null);note(G[7],.1)}},
  {id:'pousse',p:()=>P0.clone().add(new T.Vector3(.1,.25,0)),ou:[1.6,2.45],si:()=>!fait.tige,async agir(o){
    if(o!=='seauplein'){if(o)refuse('goutte');else pense('goutte');return}
-   enMain('seauplein');await geste(()=>{perd('seauplein');SON.eau()},1.4);enMain(null);f.capV=.5;SON.vie();fait.tige=1;
+   enMain('seauplein');await geste(()=>{perd('seauplein');SON.eau()},1.4);enMain(null);f.capV=.5;SON.vie();fait.tige=1;F.peins(teintes());
    tween(1.6,k=>f.joie=k<1?Math.min(1,k*6):0);
    await Promise.all([tween(6.5,k=>U.vie.value=22*k**1.7),tween(3.4,k=>tigeA(lisse(0,1,k)))]);}},
  {id:'phare',p:()=>v3(LIEUX.phare[0],LIEUX.phare[1]+1,.9),ou:[1.2,-4.0],si:()=>!fait.fin,async agir(o){
    if(!haut())return pense('pousse');
-   await geste(()=>SON.pris(),.9);fait.fin=1;f.capV=.2;SON.fin();$('aide').hidden=true;
+   await geste(()=>SON.pris(),.9);fait.fin=1;F.peins(teintes());f.capV=.2;SON.fin();$('aide').hidden=true;
    tween(4,k=>f.joie=k<1&&k>.2?1:0);
    await tween(6,k=>{const s=lisse(0,.8,k);W.soir(s);W.teinteNuages(s);W.feu(lisse(.25,.6,k));W.loin(lisse(.5,1,k)*.8);cam.fin=lisse(.1,1,k)});$('encore').hidden=false}}];
 async function agir(h){
@@ -198,8 +199,8 @@ const image=()=>art.peindre(scene);
 
 // ---- état gardé quand la page est mise à jour ------------------------------------------------------
 let etat=null;function sauve(){etat={sac:[...sac],pris:{...pris},fait:{...fait},x:f.x,z:f.z,qui};self.claude?.hot?.snapshot?.(()=>etat)}
-function charge(e){change(e.qui);jeton++;anims.clear();f.arrive=null;f.route=[];Object.assign(f,{x:e.x??-.6,z:e.z??6.5,capV:.35,monte:0,geste:0,joie:0});f.y=sol(f.x,f.z);occupe=false;echecs=0;repos=0;
-  sac=e.sac.filter(i=>NOM[i]);pris={...e.pris};fait={...e.fait};choisi=null;enMain(null);for(const k in O)O[k].visible=!pris[k];U.vie.value=fait.tige?30:0;tigeA(fait.tige?1:0);const s=fait.fin?1:0;W.soir(s);W.teinteNuages(s);W.feu(s);W.loin(s*.8);cam.fin=s;$('encore').hidden=!s;$('aide').hidden=!!s;montreSac();cadre(0,true)}
+function charge(e){change(e.qui||'peintre');jeton++;anims.clear();f.arrive=null;f.route=[];Object.assign(f,{x:e.x??-.6,z:e.z??6.5,capV:.35,monte:0,geste:0,joie:0});f.y=sol(f.x,f.z);occupe=false;echecs=0;repos=0;
+  sac=e.sac.filter(i=>NOM[i]);pris={...e.pris};fait={...e.fait};F.peins(teintes());choisi=null;enMain(null);for(const k in O)O[k].visible=!pris[k];U.vie.value=fait.tige?30:0;tigeA(fait.tige?1:0);const s=fait.fin?1:0;W.soir(s);W.teinteNuages(s);W.feu(s);W.loin(s*.8);cam.fin=s;$('encore').hidden=!s;$('aide').hidden=!!s;montreSac();cadre(0,true)}
 
 function demarre(d){
   try{taille();charge(d?.sac?d:{sac:[],pris:{},fait:{}});addEventListener('resize',()=>{taille();cadre(0,true)});avance(.001);image();$('attente').style.opacity=0;setTimeout(()=>$('attente').hidden=true,1000);
