@@ -1,6 +1,6 @@
 # Game Edouard II
 
-« L'île au crayon » : un point and click à l'aquarelle, prévu pour le téléphone, au doigt, sans texte à lire. Une petite peintre échoue sur une île dessinée au crayon ; chaque lieu dont elle résout les énigmes prend sa couleur et s'anime.
+« Peins-moi une île » : un point and click à l'aquarelle, prévu pour le téléphone, au doigt, sans texte à lire. Une petite peintre échoue sur une île dessinée au crayon ; chaque lieu dont elle résout les énigmes prend sa couleur et s'anime.
 
 ## Essayer
 
@@ -20,6 +20,7 @@ Puis ouvrir http://localhost:8000. Rien à compiler.
   - `peinture.js` : la pâte (papier, crayon, aquarelle).
   - `lieux.js`, `decors.js`, `objets.js` : le décor des énigmes, les habitants et les objets du sac.
   - `lib/` : Three.js 0.187.0, minifié.
+- `android/` : l'application Android. Le jeu entier est dedans, servi à un WebView ; elle ne demande aucune autorisation. `fabrique.sh` la fabrique et la signe. La clé de signature est dans les fichiers du projet Claude (`android/`), jamais dans le dépôt.
 - `outils/enigmes.mjs` : le plan des 46 énigmes. `node outils/enigmes.mjs` vérifie qu'il n'y a pas d'impasse et estime la durée.
 
 ## Repères

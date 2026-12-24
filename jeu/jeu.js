@@ -98,7 +98,7 @@ const anims=new Set();
 const tween=(d,fn)=>new Promise(ok=>{const a={t:0,d,fn,ok};fn(0);anims.add(a)});
 const pause=d=>tween(d,()=>{});
 const versCap=(x,z)=>{f.capV=Math.atan2(x-f.x,z-f.z)};
-addEventListener('visibilitychange',()=>{if(document.hidden&&!occupe)sauve()});
+addEventListener('visibilitychange',()=>{if(document.hidden){if(!occupe)sauve();ac?.suspend()}else if(!muet)ac?.resume()}); // en arrière-plan, la mer se tait
 const PIED=()=>new T.Vector2(P0.x-.15,P0.z+.65);
 function marche(x,z){f.arrive?.(false);const l=f.route=chemin(f.x,f.z,x,z,f.vite>1.6?f.cap:null);f.reste=l.reduce((s,p,i)=>s+Math.hypot(p.x-(i?l[i-1].x:f.x),p.y-(i?l[i-1].y:f.z)),0);
   if(l[0]&&Math.cos(Math.atan2(l[0].x-f.x,l[0].y-f.z)-f.cap)<-.35)f.vite*=.3; // demi-tour : elle freine avant de repartir
@@ -137,18 +137,21 @@ function brancher(b,id){
   b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toucheObjet(id)}}}
 
 // ---- bulle de pensée ------------------------------------------------------------------
-// petits : la bulle montre l'objet cherché ; grands : elle le mime seulement
+// petits : la bulle montre l'objet cherché ; grands : elle hausse les épaules, un « ? » au-dessus de la tête, et ne mime ce qu'il faut que si l'on insiste
 let mode='petits';
-const MIME={salee:'eau',ligne:'attrape',corde:'attrape',manivelle:'tourne',toile:'vent',aiguille:'tape',pelote:'berce',ble:'faim',pate:'faim',seaudoux:'eau',seauplein:'eau',miel:'faim',cire:'noir',chapeau:'haut',cle:'tourne',clef:'tourne',huile:'tourne',marteau:'tape',scie:'tape',pot:'berce',bocal:'berce',resine:'faim',roseau:'haut',bois:'noir',poisson:'faim',rame:'tourne',roue:'tourne',planche:'tape',boussole:'cherche',lanterne:'noir',vent:'vent',heure:'cherche',musique:'danse',cloche:'tourne',goutte:'eau',farine:'faim',pain:'faim',etoile:'noir',lampe:'noir',plume:'chatouille',drap:'vent',perle:'lune',oeuf:'berce',graine:'seme',carte:'cherche',seau:'cherche',baton:'attrape',canne:'attrape',pousse:'haut'};
+const MIME={salee:'beurk',ligne:'attrape',corde:'attrape',manivelle:'tourne',toile:'vent',aiguille:'tape',pelote:'berce',ble:'faim',pate:'faim',seaudoux:'eau',seauplein:'eau',miel:'faim',cire:'noir',chapeau:'haut',cle:'tourne',clef:'tourne',huile:'tourne',marteau:'tape',scie:'tape',pot:'berce',bocal:'berce',resine:'faim',roseau:'haut',bois:'noir',poisson:'faim',rame:'tourne',roue:'tourne',planche:'tape',boussole:'cherche',lanterne:'noir',vent:'vent',heure:'cherche',musique:'danse',cloche:'tourne',goutte:'eau',farine:'faim',pain:'faim',etoile:'noir',lampe:'noir',plume:'chatouille',drap:'vent',perle:'lune',oeuf:'berce',graine:'seme',carte:'cherche',seau:'cherche',baton:'attrape',canne:'attrape',pousse:'haut'};
 let bulleT=0;function bulle(genre,html,d){$('bulle').className=genre;$('bulle').innerHTML=html;$('bulle').style.opacity=1;bulleT=d}
-function pense(...i){f.capV=.12;F.mime(MIME[i[0]]);montre(...i)}
-// toucher une cible dessine l'énigme, à tous les niveaux : la chose, et ce qui doit lui arriver
+let doutes={}; // grands : ce qu'on lui a déjà demandé
+function pense(...i){aide(i,0)}
+function aide(i,retard){f.capV=.12;const c=cible||i[0],su=mode!=='grands'||tuto()||i[0]==='salee'||doutes[c];doutes[c]=1;
+  F.mime(su?MIME[i[0]]:'doute',retard);if(mode!=='grands'||tuto())montre(...i);else if(!su)bulle('quoi seul',ICONE.question,2.8+retard)}
+// toucher une cible dessine l'énigme (petits, et tout le monde pendant la première leçon) : la chose, et ce qui doit lui arriver
 let cible=null;const CIBLE=id=>{const k=id&&id.replace(/\d+$/,'');return DESSIN[id]||DESSIN[{cordon:'horloge',vent:'moulin',pad:'nenuphars',vase:'vase'}[k]||k]},DESSIN={};
 const GOUTTES='<svg class="pluie" viewBox="0 0 60 60" fill="#5cc3dc" stroke="#4a4250" stroke-width="1.6">'+[[12,0],[26,.35],[40,.15],[52,.5],[19,.6],[33,.8],[46,.75]].map(([x,t])=>`<path style="animation-delay:-${t}s" d="M${x} 4q5 8 2.5 11q-2.5 2.5-5 0q-2.5-3 2.5-11z"/>`).join('')+'</svg>';
-function montre(...i){const d=CIBLE(cible);if(!d&&mode!=='petits'&&!tuto())return;
+function montre(...i){const d=CIBLE(cible);
   $('bulle').className=d?'scene':'';$('bulle').innerHTML=d?`<div class="cible">${d}</div>`+(i.includes('goutte')?GOUTTES:'')+`<div class="apports">${i.filter(k=>k!=='goutte'&&k!=='plus').map((k,n)=>`<span style="animation-delay:${-n*.25}s">${ICONE[k]}</span>`).join('')}</div>`:i.map(k=>ICONE[k]).join('');$('bulle').style.opacity=1;bulleT=cible?4.2:2.8}
 const TUTO=['baton','seau','vagues','etoileMer'];const tuto=()=>!fait.etoileMer; // la première leçon : indices pour petits et grands
-function refuse(...i){F.non();SON.non();echecs++;if(i.length){f.capV=.12;F.mime(MIME[i[0]],.8);montre(...i)}}
+function refuse(...i){F.non();SON.non();echecs++;if(i.length)aide(i,.8)}
 
 // ---- ce que l'on peut toucher -----------------------------------------------------------
 async function geste(milieu,d=.75){f.geste=0;let ok=false;await tween(d,k=>{f.geste=Math.sin(k*Math.PI);if(k>.5&&!ok){ok=true;milieu?.()}});f.geste=0}
@@ -434,7 +437,7 @@ function avance(dt){
   if(!pris.seau&&!occupe){const[x,z]=LIEUX.seau;O.seau.position.set(x+.12*Math.sin(temps*.5),-.13+.05*Math.sin(temps*1.6),z);O.seau.rotation.set(.16*Math.sin(temps*1.2),temps*.15,.14*Math.sin(temps*1.5+1))}
   if(!fait.lanterne&&!occupe){const[x,z]=LIEUX.lanterne;O.lanterne.position.set(x+.1*Math.sin(temps*.4),-.12+.04*Math.sin(temps*1.4),z);O.lanterne.rotation.set(.2*Math.sin(temps),temps*.1,.22)}
   if(!occupe&&!carte&&!debut&&!fait.fin&&!f.route.length){ // petits : elle dit d'elle-même ce qu'elle cherche ; grands : une aide seulement pendant la plage
-    if(mode==='grands'&&repos>7){const h=LX.filter(h=>h.voeu&&h.si()&&loin(h)<7&&!h.direct).sort((a,b)=>loin(a)-loin(b))[0];if(h){repos=0;pense(...h.voeu())}}
+    if(mode==='grands'&&!tuto()&&repos>12){const h=LX.filter(h=>h.voeu&&h.si()&&loin(h)<7&&!h.direct).sort((a,b)=>loin(a)-loin(b))[0];if(h){repos=0;cible=h.id;pense(...h.voeu());cible=null}}
     if(tuto()?repos>3.4:mode==='petits'&&repos>6){const h=dispo()[0];repos=0;indique();if(h){const v=h.veut&&h.veut()&&!h.icone?[signeDe(h.veut())]:[signe(h)];cible=h.eau?'seau':h.id;montre(...v);cible=null}}}
   suisDoigt(dt);suisCarte(dt);anime(dt);W.habite(temps,n=>vifs[n]||0,f.x,f.z,camera.position);W.tourneFeux(-.12+.5*Math.sin(temps*.45));W.nuages.forEach((n,i)=>{n.position.x+=dt*(.25+.1*i);if(n.position.x>130)n.position.x=-130});
   cadre(dt);
@@ -501,7 +504,7 @@ function retrouve(d){const seul=(g,m)=>({joueurs:[{...g,id:1,tete:'chat'}],moi:m
   joueurs=c.joueurs.filter(j=>TETES[j.tete]&&j.fait&&j.sac);dejaVu=!!c.vu;return d&&joueurs.find(j=>j.id===c.moi)}
 // l'île d'un joueur, vue de haut, avec ce qu'il a déjà repeint
 function vignette(j){taille(680,590,1,1);charge(j);cam.large=1;cadre(0,true);image();const c=document.createElement('canvas');c.width=344;c.height=258;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(cv,96,96,496,372,0,0,344,258);j.vue=c.toDataURL('image/jpeg',.86);debut=true}
-function charge(e){quitteArrivee();jeton++;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();anims.clear();f.arrive=null;f.route=[];Object.assign(f,{x:e.x??LIEUX.depart[0],z:e.z??LIEUX.depart[1],capV:.35,vite:0,monte:0,geste:0,joie:0});f.y=marcheY(f.x,f.z);occupe=false;echecs=0;repos=0;
+function charge(e){quitteArrivee();jeton++;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();anims.clear();f.arrive=null;f.route=[];Object.assign(f,{x:e.x??LIEUX.depart[0],z:e.z??LIEUX.depart[1],capV:.35,vite:0,monte:0,geste:0,joie:0});f.y=marcheY(f.x,f.z);occupe=false;echecs=0;repos=0;doutes={};
   if(e.mode)choisit(e.mode);sac=e.sac.filter(i=>NOM[i]);pris={...e.pris};fait={...e.fait};F.peins(teintes());choisi=null;enMain(null);for(const k in O)O[k].visible=!pris[k];fait.tirage??=1+Math.floor(Math.random()*9973);jeuSuite=null;saut=-1;cam.large=0;for(const n of NOMS){const v=eveille(n)?1:0;vifs[n]=v;eveil(n,v?99:0)}if(fait.etoileMer&&!vifs.plage){vifs.plage=.4;eveil('plage',16)}
   dresse();const s=fait.fin?1:0;W.soir(s);W.teinteNuages(s);W.feu(s);W.loin(s*.8);cam.fin=s;carte=false;carteK=0;$('encore').hidden=!s;debut=false;oeil();$('carte').hidden=false;$('carte').setAttribute('aria-pressed',false);$('choix').hidden=true;$('qui').hidden=true;$('qui').innerHTML=moi?TETE[moi.tete]:'';$('accueil').className='parti';$('sac').hidden=!!s;montreSac();cadre(0,true)}
 

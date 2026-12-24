@@ -51,17 +51,18 @@ function visage(R,yeux,joue,levre,o={}){
     for(const s of[-1,1]){
       x.fillStyle=joue;x.beginPath();x.ellipse(128+s*74,166,17,11,0,0,7);x.fill();
       const X=128+s*44,Y=134;x.strokeStyle=x.fillStyle=yeux;
-      if(h==='joie'||h==='ferme'){x.lineWidth=9;x.beginPath();h==='joie'?x.arc(X,Y+12,19,Math.PI*1.1,Math.PI*1.9):x.arc(X,Y-6,19,Math.PI*.12,Math.PI*.88);x.stroke()}
+      if(h==='beurk'){x.lineWidth=9;x.lineJoin='round';x.beginPath();x.moveTo(X+s*15,Y-13);x.lineTo(X-s*12,Y);x.lineTo(X+s*15,Y+13);x.stroke()}
+      else if(h==='joie'||h==='ferme'){x.lineWidth=9;x.beginPath();h==='joie'?x.arc(X,Y+12,19,Math.PI*1.1,Math.PI*1.9):x.arc(X,Y-6,19,Math.PI*.12,Math.PI*.88);x.stroke()}
       else{const a=h==='surprise'?1.12:h==='effort'?.62:1;x.beginPath();x.ellipse(X+gx*7,Y+gy*4,17,27*a,0,0,7);x.fill();
         x.fillStyle='#fff';x.beginPath();x.arc(X+gx*7+6,Y+gy*4-11*a,6.5,0,7);x.fill();x.beginPath();x.arc(X+gx*7-6,Y+gy*4+11*a,3.2,0,7);x.fill();
         if(!o.sansCils){x.lineWidth=7;x.beginPath();x.moveTo(X+s*14,Y-20*a);x.lineTo(X+s*27,Y-27*a);x.stroke()}}
-      x.lineWidth=o.sourcil||7;x.beginPath();const b=h==='non'?-6:h==='effort'?9:0,m=h==='surprise'||h==='joie'?-9:0;x.moveTo(X-s*17,Y-42+b+m);x.quadraticCurveTo(X,Y-50+m,X+s*18,Y-42-b*.5+m);x.stroke()}
+      x.lineWidth=o.sourcil||7;x.beginPath();const b=h==='non'?-6:h==='effort'?9:h==='doute'?s*5:0,m=h==='surprise'||h==='joie'?-9:h==='doute'?(s<0?-13:3):0;x.moveTo(X-s*17,Y-42+b+m);x.quadraticCurveTo(X,Y-50+m,X+s*18,Y-42-b*.5+m);x.stroke()}
     if(o.taches){x.fillStyle=o.taches;for(const[a,b]of[[-88,152],[-74,146],[-62,155],[88,152],[74,146],[62,155]]){x.beginPath();x.arc(128+a,b,3.4,0,7);x.fill()}}
     if(o.trace){x.strokeStyle=o.trace;x.lineWidth=10;x.beginPath();x.moveTo(186,150);x.lineTo(212,158);x.moveTo(184,168);x.lineTo(204,175);x.stroke()}
     x.strokeStyle=levre;x.lineWidth=7;x.beginPath();
     if(h==='joie'){x.fillStyle='#b8373a';x.moveTo(108,176);x.quadraticCurveTo(128,182,148,176);x.quadraticCurveTo(144,206,128,206);x.quadraticCurveTo(112,206,108,176);x.fill();x.lineWidth=4;x.stroke()}
     else if(h==='surprise'){x.ellipse(128,188,7,9,0,0,7);x.stroke()}else if(h==='non'){x.moveTo(114,190);x.quadraticCurveTo(128,180,142,190);x.stroke()}
-    else if(h==='effort'){x.moveTo(116,186);x.lineTo(140,186);x.stroke()}else{x.moveTo(112,182);x.quadraticCurveTo(128,196,144,182);x.stroke()}
+    else if(h==='effort'){x.moveTo(116,186);x.lineTo(140,186);x.stroke()}else if(h==='beurk'){x.moveTo(108,183);x.quadraticCurveTo(119,174,130,181);x.quadraticCurveTo(140,187,149,178);x.stroke();x.fillStyle='#f08a97';x.lineWidth=4;x.beginPath();x.moveTo(121,181);x.quadraticCurveTo(119,207,131,207);x.quadraticCurveTo(143,207,140,184);x.fill();x.stroke()}else if(h==='doute'){x.moveTo(112,191);x.quadraticCurveTo(121,181,130,187);x.quadraticCurveTo(138,192,146,182);x.stroke()}else{x.moveTo(112,182);x.quadraticCurveTo(128,196,144,182);x.stroke()}
     t.needsUpdate=true};
   dessine('calme',0,0);return{m:new T.Mesh(g,mat('#fff',{map:t})),dessine}}
 
@@ -129,11 +130,13 @@ export function fille(type='voyage'){
     pointe=new T.Mesh(boudin([[0,.58,0],[0,.69,0],[.005,.80,0],[.03,.90,0]],[.062,.088,.062,.004],1,14,14),mat('#fff1dc'));gp.add(pointe);
     groupe([[boudin([[-.15,.60,-.1],[-.13,.62,.06],[-.02,.46,.20],[.13,.28,.27],[.27,.13,.08],[.20,.12,-.22]],[.02,.02],1,28,7),'#7a4a33']],[0,.43,0]);
   }
-  // bras
-  const bras=s=>{const at=type==='atelier',vo=type==='voyage';return groupe([[boule(.082,12,8),D.manche,[0,-.01,0]],[boudin([[0,0,0],[s*.075,-.12,.01],[s*.12,at?-.21:-.25,.04]],at?[.085,.108,.112]:vo?[.08,.082,.10]:[.075,.088,.098]),D.manche],
-    [cyl(at?.118:vo?.108:.092,at?.106:vo?.104:.082,at?.07:.05,14),D.poignet,[s*.127,at?-.225:-.265,.045],[-.1,0,s*.25]],[boudin([[s*.11,-.21,.035],[s*.135,-.31,.055],[s*.14,-.36,.07]],[.045,.043,.045]),D.peau],[boule(.062,12,8),D.peau,[s*.143,-.385,.075],[0,0,0],type==='peintre'?1:[.85,1.12,1]],
-    ...(type==='peintre'?[]:[[boudin([[s*.12,-.36,.10],[s*.095,-.385,.135],[s*.10,-.42,.14]],[.028,.026,.016]),D.peau]]),...(at&&s>0?[[boule(.022,8,6),'#2f9fb0',[s*.165,-.30,.085],[0,0,0],[1,1.4,.6]]]:[])],[s*.155,1.0,0])};
-  const bg=bras(-1),bd=bras(1);
+  // bras articulés : épaule, coude, main. `rotation` dit où pend le bras, `but` où va la main ; chaque tronçon s'étire au besoin.
+  const bras=s=>{const at=type==='atelier',vo=type==='voyage',[e,c]=at?[.085,.100]:vo?[.080,.084]:[.075,.086];
+    const haut=groupe([[boudin([[0,0,0],[0,-BRAS/2,0],[0,-BRAS,0]],[e,(e+c)/2,c]),D.manche]],[0,0,0]),epaule=groupe([[boule(e+.002,12,8),D.manche,[0,-.01,0]]],[0,0,0]),coude=groupe([[boule(c+.001,12,8),D.manche,[0,0,0]]],[0,0,0]),
+      avant=groupe([[boudin([[0,0,0],[0,-.06,0],[0,-.125,0]],[c-.002,at?.098:c+.001,at?.112:.097]),D.manche],[cyl(at?.118:vo?.105:.092,at?.106:vo?.101:.082,at?.07:.05,14),D.poignet,[0,-.135,0]],[boudin([[0,-.10,0],[0,-.17,0],[0,-AVANT,0]],[.045,.043,.045]),D.peau]],[0,0,0]),
+      paume=groupe([[boule(.062,12,8),D.peau,[0,0,0],[0,0,0],type==='peintre'?1:[.85,1.12,1]],...(type==='peintre'?[]:[[boudin([[-s*.023,.025,.025],[-s*.048,0,.06],[-s*.043,-.035,.065]],[.028,.026,.016]),D.peau]])],[0,0,0]);
+    return{s,epaule,haut,coude,avant,paume,rotation:new T.Euler(),but:new T.Vector3()}};
+  const BRAS=.18,AVANT=.245,bg=bras(-1),bd=bras(1);
 
   // tête
   tete.position.set(0,1.06,0);corps.add(tete);
@@ -172,7 +175,7 @@ export function fille(type='voyage'){
         meche([[-.04,.18,0],[-.12,.29,-.01],[-.21,.28,0]],.04),meche([[.05,.18,-.02],[.09,.30,-.04],[.18,.34,-.03]],.04)],[-.13,.295,-.06],crane,.6).rotation.z=.36;
     }
   }
-  const main=new T.Group();main.position.set(.143,-.40,.09);bd.add(main);
+  const main=new T.Group();corps.add(main);
   ombre(g);tete.traverse(o=>o.receiveShadow=false); // les cheveux n'assombrissent pas le visage
   g.scale.setScalar(1.22);
   // Cachée par le décor, elle reste devinée : une ombre transparente (hachurée tant que rien n'est peint).
@@ -182,28 +185,40 @@ export function fille(type='voyage'){
   const corpsEntier=[];g.traverse(o=>{if(o.isMesh)corpsEntier.push(o)});
   for(const o of corpsEntier){o.renderOrder=2;if(o===face.m)continue;const q=new T.Mesh(o.geometry,om);q.renderOrder=1;o.add(q)}
 
-  // Mimiques : ce qu'elle cherche, joué avec les bras et le visage. [bras gauche x z, bras droit x z, tête x, buste z, saut, humeur]
+  // Mimiques : ce qu'elle cherche, joué avec tout le corps. g, d : où vont ses mains (au visage si gv, dv) ; c : vers où pointent les coudes ;
+  // tx ty tz : la tête ; bx bz : le buste ; saut ; ep : les épaules montent ; h : l'humeur. Elle est à l'échelle : épaules à 1, milieu du visage à 1.36.
   const MIMES={
-    eau:t=>[-.5,-.75,-2.75,.15+.45*S(t*2.5),-.42,-.16+.10*S(t*2.5),0,S(t*2.5)>0?'ferme':'surprise'],                     // verse de l'eau au-dessus d'elle
-    faim:t=>[-.95+.22*S(t*6),.62,-2.0-.4*S(t*9),-.75,.05,.14*S(t*3),0,S(t*2)>.2?'joie':'non'],        // se frotte le ventre
-    noir:t=>[-2.2,.62,-2.2,-.62,.30,.06*S(t*34),0,'ferme'],                                         // se cache les yeux et tremble
-    chatouille:t=>[-1.0+.5*S(t*17),.35,-1.0-.5*S(t*17),-.35,-.1,.16*S(t*13),.4,'joie'],                 // se tortille de rire
-    vent:t=>[0,-1.57+1.3*S(t*5),0,1.57+1.3*S(t*5),-.1,.24*S(t*5),0,'surprise'],                               // tourne les bras comme des ailes
-    lune:t=>[-.25,-1.55-1.35*C(t*2.6),-.25,1.55+1.35*C(t*2.6),-.38,0,0,'surprise'],                                // dessine un grand rond en l'air
-    berce:t=>[-1.2,.55,-1.0,-.60,.34,.26*S(t*2.6),0,'ferme'],                                         // berce quelque chose de petit
-    seme:t=>[-1.0,.6,-.8,-.5+1.7*Math.max(0,S(t*4.2)),.30,.12*S(t*4.2),0,'calme'],                     // sème à la volée
-    cherche:t=>[-.2,-.7,-2.25,-.45,-.05,.16*S(t*2.2),0,'surprise'],                                  // main en visière, regarde partout
-    attrape:t=>[-1.75,-.05,-1.95-.25*S(t*8),.05,-.15,0,.15,'effort'],                                 // tend les bras, trop court
-    haut:t=>[-2.9,-.2,-2.9+.25*S(t*8),.2,-.55,0,.9,'surprise'],                                       // saute vers le haut
-    tourne:t=>[-.3,-.3,-1.3+.75*C(t*6),.15+.5*S(t*6),.05,.08*S(t*6),0,'effort'],                       // tourne une manivelle
-    tape:t=>[-1.1,.35,-1.6-1.0*Math.abs(S(t*5)),-.1,.22,-.06,0,'effort'],                             // donne des coups de marteau
-    danse:t=>[-1.6,-.9-.4*S(t*8),-1.6,.9-.4*S(t*8),-.05,.24*S(t*8),.5,'joie'],                       // danse en écoutant
-    doute:t=>[-.5,-1.15-.15*S(t*6),-.5,1.15+.15*S(t*6),.05,.16*S(t*3),0,'non']};                                                   // hausse les épaules
+    eau(t){const k=lisse(-.55,.15,S(t*3-1));return{dv:1,g:[-.36,.80,.10],d:[.11-.06*k,-.42+.25*k,.36+.05*k],c:[1,-.1,-.1],tx:.08-.42*k+.03*k*S(t*15),tz:-.05*k,h:k>.6?'ferme':'joie'}},     // boit à longs traits, soupire d'aise
+    beurk(t){const b=lisse(.05,.3,t)*(1-lisse(.8,1,t)),n=lisse(.8,1.05,t);return{dv:1,g:[-.36+.12*n,.80+.18*n,.10+.34*n],d:[.11-.06*b+.10*n,-.42+.25*b+.06*n,.36+.05*b+.10*n],c:[1,-.2,-.1],tx:-.30*b+.05*n,ty:.30*n*S(t*11),bz:.05*n*S(t*11),h:t>.85?'beurk':'ferme'}}, // goûte, grimace : de l'eau salée
+    faim(t){return{g:[-.36,.80,.10],d:[.02+.09*C(t*5.5),.77+.07*S(t*5.5),.36],tx:.10,bz:.08*S(t*2.7),h:S(t*1.9)>.1?'joie':'non'}},                                                   // se frotte le ventre
+    noir(t){const o=lisse(.55,.9,S(t*1.9-.6));return{gv:1,dv:1,g:[-.125-.13*o,.01,.375],d:[.125+.13*o,.01,.375],c:[1,-.7,0],tx:.20,bz:.03*S(t*34),h:o>.5?'surprise':'ferme'}},       // se cache les yeux, ose regarder
+    chatouille(t){return{g:[-.31+.04*S(t*17),.84+.03*C(t*15),.17],d:[.31+.04*S(t*17),.84-.03*C(t*15),.17],tx:-.08,bz:.16*S(t*13),saut:.4,h:'joie'}},                                    // se tortille de rire
+    vent(t){const a=1.0*S(t*3.4);return{g:[-.16-.48*C(a),1.02+.48*S(a),.12],d:[.16+.48*C(a),1.02-.48*S(a),.12],bz:-.16*S(t*3.4),tx:-.06,h:'surprise'}},                                // ses bras battent comme des ailes de moulin
+    lune(t){const a=.62+(1-C(t*2.2))*1.24,x=.02+.50*S(a),y=1.17+.50*C(a),z=.20+.14*lisse(.6,1.8,a);return{g:[-x,y,z],d:[x,y,z],tx:-.12,h:'surprise'}},                                      // dessine un grand rond autour d'elle
+    berce(t){const b=S(t*2.4);return{g:[.09+.07*b,.93,.33],d:[-.05+.07*b,.84,.37],tx:.26,tz:.10*b,bz:.10*b,h:'ferme'}},                                                              // berce quelque chose de petit
+    seme(t){const w=Math.max(0,S(t*4.2))**.7;return{g:[-.09,.84,.34],d:[.06+.46*w,.88+.16*w,.36-.10*w],tx:.12-.06*w,ty:.30*w,bz:-.08*w,h:'calme'}},                                  // sème à la volée
+    cherche(t){const a=S(t*2.2);return{dv:1,g:[-.36,.80,.06],d:[.25,.17,.27],tx:-.04,ty:.65*a,bz:.05*a,h:'surprise'}},                                                                // main en visière, regarde partout
+    attrape(t){const a=S(t*7);return{g:[-.19,1.10+.05*a,.56+.07*a],d:[.19,1.10-.05*a,.56-.07*a],c:[1,-.8,0],tx:-.28,bx:.20,saut:.15,h:'effort'}},                                         // tend les bras, trop court
+    haut(t){return{g:[-.47,1.50,.12],d:[.47,1.54+.05*S(t*8),.12],tx:-.34,saut:.9,h:'surprise'}},                                                                                     // saute vers le haut
+    tourne(t){const a=t*6;return{g:[-.12,.84,.34],d:[.20+.13*C(a),1.0+.15*S(a),.42],bx:.08,bz:.05*S(a),tx:.06,h:'effort'}},                                                              // tourne une manivelle
+    tape(t){const p=t*1.6%1,q=p<.62?lisse(0,.55,p):1-lisse(.62,.75,p);return{g:[-.06,.80,.37],d:[.08+.36*q,.84+.62*q,.46-.36*q],c:[1,-.2,-.5],tx:.16-.12*q,bz:-.07*q,bx:.11*(1-q),h:'effort'}}, // donne des coups de marteau
+    danse(t){const a=S(t*7);return{g:[-.43,1.12+.24*a,.16],d:[.43,1.12-.24*a,.16],tz:-.10*a,bz:.15*a,saut:.5,h:'joie'}},                                                              // danse en écoutant
+    doute(t){const q=lisse(.05,.30,t)*(1-lisse(1.5,1.8,t))+.8*lisse(2.0,2.2,t)*(1-lisse(2.9,3.2,t));return{g:[-.30-.14*q,.82+.22*q,.17+.08*q],d:[.30+.14*q,.82+.22*q,.17+.08*q],c:[.25,-1,-.3],ep:.075*q,tx:-.02,tz:.15*q,h:'doute'}}}; // hausse les épaules : elle ne sait pas
+  // La main va à son but, le coude se place tout seul, et rien ne traverse la tête : ce qui y entrerait glisse à sa surface.
+  const COUDE=[1,-.35,-.25],BAS=new T.Vector3(0,-1,0),[nez,vB,vE,vS,vV,vU,vW,vN]=Array.from({length:8},()=>new T.Vector3());
+  const contourne=(p,r)=>{const l=vN.copy(p).sub(nez).length();if(l<r)p.addScaledVector(vN,(r-l)/Math.max(l,.01))};
+  const troncon=(o,a,b,L)=>{const l=vN.copy(b).sub(a).length(),k=l/L,e=1/Math.sqrt(Math.max(.8,k));o.position.copy(a);o.quaternion.setFromUnitVectors(BAS,vN.multiplyScalar(1/l));o.scale.set(e,k,e)};
+  function pose(b,ep,c,pres){const H=b.but;vS.set(b.s*.155,1+ep,0);contourne(H,.425-.05*pres);
+    let d=vV.copy(H).sub(vS).length();const l=BRAS+AVANT,e=Math.max(1,Math.min(1.6,d/l/.97)),max=l*e*.985;if(d>max){vV.multiplyScalar(max/d);H.copy(vS).add(vV);d=max}
+    const a=((BRAS*BRAS-AVANT*AVANT)*e*e+d*d)/(2*d),h=Math.sqrt(Math.max(0,BRAS*BRAS*e*e-a*a));vU.copy(vV).multiplyScalar(1/d);vW.set(b.s*c[0],c[1],c[2]);vW.addScaledVector(vU,-vW.dot(vU)).normalize();
+    vE.copy(vS).addScaledVector(vU,a).addScaledVector(vW,h);contourne(vE,.44);
+    const m=vN.copy(vE).add(H).multiplyScalar(.5).sub(nez).length();if(m<.42)vE.addScaledVector(vN,2*(.42-m)/m); // le milieu de l'avant-bras aussi
+    b.epaule.position.copy(vS);b.coude.position.copy(vE);troncon(b.haut,vS,vE,BRAS);troncon(b.avant,vE,H,AVANT);b.paume.position.copy(H);b.paume.quaternion.copy(b.avant.quaternion)}
   let mi=null,miT=0,miK=0;
   let ph=0,cl=2,non=0,t=0,vx=0,px=0,vy=0,py=0,capA=null,ty=0;const rx0=souple.map(([o])=>o.rotation.x);
   // couleurs trouvées en chemin : elles tachent l'étoffe et chargent le pinceau
   const peins=l=>{peint?.refaire(l);pointe?.material.color.set(l[l.length-1]||'#fff1dc')};
-  return{g,main,face,peins,bottes,
+  return{g,main,face,peins,bottes,MIMES,essai:{bras:[bg,bd],crane},
     non(){non=1},
     mime(n,retard=0){mi=MIMES[n]||MIMES.doute;miT=-retard},
     get joue(){return miK}, // 0-1 : elle est en train de mimer
@@ -221,7 +236,7 @@ export function fille(type='voyage'){
       for(const[J,d]of[[jg,0],[jd,.5]]){let[z,y,p]=foulee(ph+d,co);z*=am;y*=am;p*=am;if(mo){const k=S(TAU*(ph+d));z=.13;y=.10+.10*k;p=.35}else if(sa){y+=sa*.05;p+=sa*.5}if(as){z+=(d?.36:.33)*pf;y+=.02*pf;p-=(d?1.05:.85)*pf}
         const Y=(y+CHEVILLE-bY),cl=C(lean),sl=S(lean),zz=z*cl-Y*sl,yy=(z*sl+Y*cl)/eY-HANCHE,D=Math.min(CUISSE+TIBIA-.0005,Math.hypot(zz,yy)),al=Math.atan2(zz,-yy)+Math.acos(Math.max(-1,Math.min(1,(CUISSE*CUISSE+D*D-TIBIA*TIBIA)/(2*CUISSE*D)))),
           kz=CUISSE*S(al),ky=-CUISSE*C(al),be=Math.atan2(zz-kz,ky-yy);J.cu.rotation.x=-al;J.ti.rotation.x=al-be;J.pi.rotation.x=p-lean+be;J.cu.rotation.z=(d?-1:1)*-.05*am}
-      bg.rotation.set(.92*bal-mo*(2.3+S(TAU*ph)*.5)-jo*2.6,0,-.10-.20*am-jo*.45-r*.02);bd.rotation.set(-.92*bal-mo*(2.3-S(TAU*ph)*.5)-ge*1.45-jo*2.6,0,.10+.20*am+jo*.45+r*.02);
+      bg.rotation.set(.92*bal,0,-.10-.20*am-r*.02);bd.rotation.set(-.92*bal-ge*1.45,0,.10+.20*am+r*.02);
       if(as){bg.rotation.x+=.34*pf-2.6*as*(1-as);bg.rotation.z-=.38*bas;bd.rotation.x+=.34*pf-2.6*as*(1-as);bd.rotation.z+=.38*bas}
       non=Math.max(0,non-dt*.8);const reg=m>.05||mo||ge||mi?0:(e.regard||0);ty+=(reg-ty)*(1-Math.exp(-dt*5));
       tete.rotation.set(-.16-lean*.45-mo*.3-jo*.12+ge*.04-.035*C(2*TAU*(ph-co*.5-.10))*am,ty-.11*bal+S(non*20)*.45*Math.min(1,non*3),r*.025-.03*S(w)*am);
@@ -229,11 +244,19 @@ export function fille(type='voyage'){
       const cap=g.rotation.y,tour=capA===null?0:S(cap-capA)/Math.max(dt,.001);capA=cap;const but=.42*reb*am+sa*.6-.22*am;vx+=((but-px)*150-vx*15)*dt;px+=vx*dt;vy+=((Math.max(-6,Math.min(6,tour))-py)*90-vy*13)*dt;py+=vy*dt;
       souple.forEach(([o,k],i)=>{const e=k===1?am*(.62+.10*S(t*8.5)+.05*S(t*13.1)):0;o.rotation.x=rx0[i]+px*.5*k+e;o.rotation.z=(-py*.035-.10*bal+(k===1?.06*S(t*7.3)*am:0))*k});
       if(peint){peint.m.rotation.set(-lean*.35+px*.05,-.13*bal,-py*.012);const q=1+.018*C(2*TAU*(ph-.05))*am;peint.m.scale.set((1+.13*bas)/q,1-.05*bas,q*(1+.13*bas))}
-      let humeur='';miK=mi&&miT>-.3?1:0;if(mi){miT+=dt;if(miT>3.4||m>.25||ge||jo||mo)mi=null;else if(miT>0){const q=mi(miT),k=Math.min(1,miT*5,(3.4-miT)*4),v=(o,x,z)=>{o.rotation.x+=(x-o.rotation.x)*k;o.rotation.z+=(z-o.rotation.z)*k};
-        v(bg,q[0],q[1]);v(bd,q[2],q[3]);tete.rotation.x+=q[4]*k;tete.rotation.z+=q[5]*.8*k;corps.rotation.z+=q[5]*k;corps.position.y+=q[6]*.3*k*Math.abs(S(miT*7));if(mi===MIMES.cherche)tete.rotation.y+=.7*S(miT*2.2)*k;const al=1+.32*k;bg.scale.set(1+.1*k,al,1+.1*k);bd.scale.copy(bg.scale);if(k>.5)humeur=q[7]}}else{bg.scale.set(1,1,1);bd.scale.set(1,1,1)}
-      if(fr){bd.rotation.x+=(-2.05+.04*S(t*14)-bd.rotation.x)*fr;bd.rotation.z+=(-.46+.10*S(t*14)-bd.rotation.z)*fr;bd.scale.set(1,1+.26*fr,1);tete.rotation.x+=.16*fr;tete.rotation.z-=.10*fr}
+      let humeur='',q=null,k=0,ep=0;miK=mi&&miT>-.3?1:0;
+      if(mi){miT+=dt;if(miT>3.4||m>.25||ge||jo||mo)mi=null;else if(miT>0){q=mi(miT);k=Math.min(1,miT*5,(3.4-miT)*4);ep=(q.ep||0)*k;if(k>.5)humeur=q.h;
+        tete.rotation.x+=(q.tx||0)*k;tete.rotation.y+=(q.ty||0)*k;tete.rotation.z+=((q.tz||0)+.5*(q.bz||0))*k;corps.rotation.x+=(q.bx||0)*k;corps.rotation.z+=(q.bz||0)*k;corps.position.y+=(q.saut||0)*.3*k*Math.abs(S(miT*7))}}
+      if(fr){tete.rotation.x+=.16*fr;tete.rotation.z-=.10*fr}
+      tete.position.y=1.06-.45*ep;nez.set(0,.30,0).applyEuler(tete.rotation).add(tete.position);
+      for(const b of[bg,bd]){const d=b.s>0,H=b.but.set(b.s*.143,-.385,.075).applyEuler(b.rotation);H.x+=b.s*.155;H.y+=1+ep;let pres=0;
+        if(mo)H.set(b.s*.12,1.26+(d?-.17:.17)*S(TAU*ph),.40);if(jo)H.lerp(vB.set(b.s*.47,1.50,.12),jo);
+        if(q){vB.set(...(d?q.d:q.g));if(d?q.dv:q.gv){vB.applyEuler(tete.rotation).add(nez);pres=k}H.lerp(vB,k)}
+        if(fr&&d){H.lerp(vB.set(.13+.02*S(t*14),.02+.02*C(t*14),.36).applyEuler(tete.rotation).add(nez),fr);pres=fr}
+        pose(b,ep,q&&q.c||COUDE,pres);b.paume.scale.setScalar(1+.16*k)}
+      main.quaternion.setFromEuler(bd.rotation);main.position.set(0,-.015,.015).applyEuler(bd.rotation).add(bd.but);
       cl-=dt;if(cl<0)cl=1.8+Math.random()*3;
-      face.dessine(humeur||e.humeur||(jo>.2?'joie':non>.05?'non':ge>.35||mo?'effort':cl<.13?'ferme':'calme'),Math.max(-1,Math.min(1,(reg-ty)*2+ty*.8)),0);
+      face.dessine(humeur||e.humeur||(jo>.2?'joie':non>.05?'non':ge>.35||mo?'effort':cl<.13?'ferme':'calme'),humeur==='doute'?-1:Math.max(-1,Math.min(1,(reg-ty)*2+ty*.8)),humeur==='doute'?-1.5:0);
     }};
 }
 // Les objets, en petit modèle 3D (dans le décor et dans la main)
