@@ -64,7 +64,7 @@ export function epreuves(scene,W,P){
    P.constelle=(joie=0)=>{const l=P.etoiles.map(q=>q.e.getWorldPosition(new T.Vector3())),r=nb===3?1.18:1;P.etoiles.forEach(q=>{q.e.rotation.y=joie*PI*4;q.e.scale.setScalar(r*(1+.35*sin(joie*PI)))});fils.forEach((o,i)=>{o.visible=i<nb-1;o.tend(A.copy(l[i]),B.copy(l[i+1]));o.scale.x=o.scale.z=1+2.2*sin(joie*PI)})}}
 
   // --- forêt : les champignons de la chouette. Un rond large, un gros champignon ; un petit rond, un petit. Cinq tailles ; chez les petits, trois : petit, moyen, gros
-  const SEMIS={5:[[2,.86],[0,.44],[4,1.36],[1,.64],[3,1.10]],3:[0,[0,.50],[4,1.36],[2,.90],0]}; // pour chacun, le rond qui le chante et sa taille
+  const SEMIS={5:[[2,.86],[0,.44],[4,1.36],[1,.64],[3,1.10]],3:[0,[0,.52],[4,1.36],0,[2,.92]]}; // pour chacun, le rond qui le chante et sa taille
   {const[x,z]=LIEUX.champis,G=champignon(0,['#e2871f','#ffd05a','#fffaf0']);P.champis=[[-3.2,-.5],[-1.75,.7],[.1,1.25],[1.95,.55],[3.3,-.7]].map(([a,b],i)=>{const g=groupe('champis',x+a,z+b,-.04),h=new T.Group();g.add(h);const o=ombre(new T.Mesh(G,mat('#fff',{vc:1,double:1})));o.rotation.y=i*1.3;h.add(o);
      return{g,o,r:0,haut:0,p:new T.Vector3(),x:x+a,z:z+b,joue(q){const s=sin(q*PI*3)*(1-q)*(q>0?1:0);h.scale.set(1+.16*s,1-.30*s,1+.16*s)}}});P.modeles.champis=P.champis[2].g;
    // le chant : des ronds emboîtés autour de la chouette, un par champignon ; celui qui chante s'épaissit

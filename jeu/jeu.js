@@ -283,7 +283,8 @@ const pres=(n,d)=>Math.hypot(f.x-LIEUX[n][0],f.z-LIEUX[n][1])<d;
 
 // L'air des crabes, appris sur la plage, se rejoue de mémoire sur les conques. Petits : une fausse note s'entend tout de suite ; grands : seulement au bout
 let air=[];
-const conques=P.conques.map((q,i)=>({id:'conques'+i,direct:()=>pres('conques',4.5),ou:devant('conques',1.7),p:()=>q.p,si:()=>!fait.conques,veut:()=>fait.terriers&&suiteDe('terriers')[air.length]===i?undefined:null,voeu:()=>[fait.terriers?'musique':'@terriers'],icone:'musique',async agir(){
+// elle s'arrête un peu de côté, pour n'en cacher aucune
+const conques=P.conques.map((q,i)=>({id:'conques'+i,direct:()=>pres('conques',4.5),ou:devant('conques',1.95,.8),p:()=>q.p,si:()=>!fait.conques,veut:()=>fait.terriers&&suiteDe('terriers')[air.length]===i?undefined:null,voeu:()=>[fait.terriers?'musique':'@terriers'],icone:'musique',async agir(){
   const s=suiteDe('terriers');occupe=true;versCap(q.p.x,q.p.z);cible='conques';await joueUn('conques',i,.45);
   if(!fait.terriers)pense('@terriers');
   else{air.push(i);const faux=air.some((v,k)=>v!==s[k]);
@@ -490,7 +491,7 @@ const LX=[
  {id:'cap',direct:1,p:()=>{const k=routeB(enMer.k,baie()).fin;return P.baie.V(k%6,k/6|0)},si:()=>!!enMer,veut:()=>undefined,icone:'rame',agir:()=>vogue(routeB(enMer.k,baie()).d)},
  ...etoiles,
  apporte('cadran',.8,devant('cadran',1.7),async()=>{await tween(1.6,k=>P.cadran(true,heure()*lisse(0,1,k)));await fini('cadran')}),
- ecoute('echo',[LIEUX.echo[0],LIEUX.echo[1]+1.3],1.2,()=>!!fait.horloge,()=>['cloche'],async()=>{P.girouette(true);await fini('echo')}),...notes('echo',P.echos),
+ ecoute('echo',devant('echo',2.2,.8),1.2,()=>!!fait.horloge,()=>['cloche'],async()=>{P.girouette(true);await fini('echo')}),...notes('echo',P.echos),
  apporte('cercle',.5,devant('cercle',1.75),async()=>{tween(3,P.autel);await fini('cercle');await recoit('etoile')}),
  apporte('creux',1.7,devant('creux',1.9,.2),async()=>{await tween(1.1,k=>P.creux(k));await recoit('oeuf');await fini('creux')}),
  ecoute('champis',[auPied().x,auPied().z],.6,()=>!!fait.creux,()=>['@creux'],async()=>{await descend();occupe=true;await ailleurs(LIEUX.lucioles[0],LIEUX.lucioles[1]+1,()=>{SON.pas();barre(...LIEUX.lucioles,3.4,false);return tween(2,k=>P.ronces(k))});await fini('champis')}),
