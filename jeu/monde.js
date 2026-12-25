@@ -104,16 +104,19 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i)
 float br(vec2 p){return sin(p.x*1.7+1.)*sin(p.y*1.9)+.5*sin(p.x*4.1+p.y*3.2)+.25*sin(p.x*9.-p.y*7.);}
 `;
 // o : vie (croquis au crayon tant que l'eau n'est pas passée ; la « vie » voyage dans l'alpha), vent, pousse (0 : ne change pas, sinon taille à sec),
-//     sol (peint le relief), flotte (monte et descend)
+//     sol (peint le relief), flotte (monte et descend), dort (un sommeil : resté au crayon dans un lieu éveillé, jusqu'à ce qu'on le peigne du doigt),
+//     horizon (0-1 : posé à l'horizon, hors de la brume)
 // ce qui ne prend pas la lumière (le vitrail du phare) pâlit quand même avec la distance, comme tout le reste
 export const palit=m=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uLoin:U.loin,uBrume:U.brume});
   s.vertexShader='varying float vBr;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvBr=-mvPosition.z;');
   s.fragmentShader='varying float vBr;uniform vec2 uLoin;uniform vec3 uBrume;\n'+s.fragmentShader.replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor.rgb=mix(gl_FragColor.rgb,uBrume,.8*smoothstep(uLoin.x,uLoin.y,vBr));')};return m};
+// un sommeil : t dit ce qui est déjà peint, sur un plan face à nous (o : son coin, x et y : ses côtés) ; tout : 1, plus rien ne dort
+export const sommeil=()=>({t:{value:null},o:{value:new T.Vector3()},x:{value:new T.Vector3()},y:{value:new T.Vector3()},tout:{value:1}});
 export function mat(couleur,o={}){
   const m=new T.MeshToonMaterial({color:couleur,gradientMap:rampe,vertexColors:!!o.vc,side:o.double?T.DoubleSide:T.FrontSide,emissive:o.lueur||0});
   if(o.map){m.map=o.map;m.alphaTest=.5}
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uT:U.temps,uZ:U.zones,uV:U.vies,uSoir:U.soir,uLoin:U.loin,uBrume:U.brume,uCarte:U.carte,uLv:U.lavis,uTa:U.tache,uP:o.marque||{value:0}});
+    Object.assign(s.uniforms,{uT:U.temps,uZ:U.zones,uV:U.vies,uSoir:U.soir,uLoin:U.loin,uBrume:U.brume,uCarte:U.carte,uLv:U.lavis,uTa:U.tache,uP:o.marque||{value:0}});if(o.dort)Object.assign(s.uniforms,{uDt:o.dort.t,uDo:o.dort.o,uDx:o.dort.x,uDy:o.dort.y,uDk:o.dort.tout});if(o.horizon)s.uniforms.uHz=o.horizon;
     s.vertexShader=GLSL+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       mat4 mm=modelMatrix;
       #ifdef USE_INSTANCING
@@ -124,18 +127,18 @@ export function mat(couleur,o={}){
       ${o.vent?`{float hh=max(0.,position.y);float a=sin(uT*1.7+pied.x*.9+pied.y*.6)+.4*sin(uT*3.9+pied.x*2.);transformed.x+=vL*a*hh*hh*${o.vent.toFixed(3)};}`:''}
       ${o.flotte?`transformed.y+=vL*(${o.flotte===2?'.45+':''}.28*sin(uT*.6+pied.x));`:''}
       vM=(mm*vec4(transformed,1.)).xyz;`);
-    s.fragmentShader='uniform float uP;'+GLSL+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-      float lv=${o.pied?'vL':'vivant(vM.xz+vec2(.35,-.5)*max(0.,vM.y-.8)*sin(vM.y*2.1+vM.x*1.3+1.))'};${o.marque?'lv=max(lv,uP);':''}
+    s.fragmentShader='uniform float uP;'+(o.dort?'uniform sampler2D uDt;uniform vec3 uDo,uDx,uDy;uniform float uDk;':'')+(o.horizon?'uniform float uHz;':'')+GLSL+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float lv=${o.dort?'max(uDk,texture2D(uDt,vec2(dot(vM-uDo,uDx),dot(vM-uDo,uDy))).r)':o.pied?'vL':'vivant(vM.xz+vec2(.35,-.5)*max(0.,vM.y-.8)*sin(vM.y*2.1+vM.x*1.3+1.))'};${o.marque?'lv=max(lv,uP);':''}
       ${o.sol?SOL:''}
 `)
       .replace('#include <normal_fragment_begin>',o.brin?'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;':'#include <normal_fragment_begin>')
       .replace('#include <opaque_fragment>',`#include <opaque_fragment>
       float bru=smoothstep(uLoin.x,uLoin.y,vViewPosition.z);
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,uBrume,min(.86,bru*.80+(1.-lv)*smoothstep(uLoin.x*.8,uLoin.x*1.15,vViewPosition.z)*.62)); // au loin : un lavis pâle tant que rien n'est peint
+      ${o.horizon?'gl_FragColor.rgb=mix(uBrume,gl_FragColor.rgb,uHz);':'gl_FragColor.rgb=mix(gl_FragColor.rgb,uBrume,min(.86,bru*.80+(1.-lv)*smoothstep(uLoin.x*.8,uLoin.x*1.15,vViewPosition.z)*.62));'} // au loin : un lavis pâle tant que rien n'est peint
       ${o.vie||o.sol?'lavis(vM.xz,gl_FragColor.rgb,lv);':''}
       gl_FragColor.a=${o.vie||o.sol?'lv':'1.'};`);
   };
-  m.customProgramCacheKey=()=>JSON.stringify([o.vie,o.vent,o.pousse,o.pied,o.sol,!!o.map,o.flotte,o.brin,!!o.marque]);
+  m.customProgramCacheKey=()=>JSON.stringify([o.vie,o.vent,o.pousse,o.pied,o.sol,!!o.map,o.flotte,o.brin,!!o.marque,!!o.dort,!!o.horizon]);
   return m;
 }
 const SOL=`
@@ -402,9 +405,22 @@ export function monde(scene){
    const a0=new T.Color('#6f97a8'),a1=new T.Color('#fff2b8');W.feu=k=>{fm.uniforms.k.value=k;vm.color.lerpColors(a0,a1,k);feux.visible=halo.visible=k>0};W.feu(0);W.verre=v=>{a0.set(v?'#c4eef8':'#6f97a8');W.feu(fm.uniforms.k.value)};W.lampe=new T.Vector3(x,y+5.25*1.6,z);W.tourneFeux=a=>feux.rotation.y=a;scene.add(ph);W.phare=ph}
 
 
-  // l'île suivante, au loin, qui sort de la brume à la fin
-  {const g=new T.Group(),m=new T.MeshBasicMaterial({color:'#8fc7d3',transparent:true,opacity:0});g.add(new T.Mesh(fond([[boule(1),'#fff',[0,0,0],[0,0,0],[9,4.2,4]],[boule(1),'#fff',[-5,1,0],[0,0,0],[4,6.5,3]],[boule(1),'#fff',[7,0,0],[0,0,0],[5,2.4,3]],[cyl(.5,.8,5),'#fff',[-5,9,0]],[boule(1),'#fff',[-5,12,0]]]),m));g.position.set(-14,-1,-190);g.scale.setScalar(1.9);scene.add(g);
-   const c0=new T.Color('#a8d8dc'),c1=new T.Color('#6a4a8c');W.loin=k=>{g.visible=k>0;m.opacity=k;m.color.lerpColors(c0,c1,U.soir.value)}}
+  // l'île d'en face, à l'horizon, qui sort de la brume à la fin. Elle dort, sans couleurs, jusqu'à ce que le gardien y arrive
+  {const g=new T.Group(),so=sommeil(),hz={value:0},HERBE=['#2f7a4a','#5fae52','#b5d95e'],r=alea(31),arb=[[-7.2,3.2],[-3.0,5.6],[-1.2,3.9],[.8,4.2],[2.6,3.9],[5.2,2.6],[7.6,2.5],[9.6,1.7]].map(([x,y],i)=>[boule(1,10,8),[['#2f7a4a','#7cc04f'],['#c95f86','#ffc2d0'],['#2a6a56','#58a878']][i%3],[x,y+.2,1.9+.5*r()],[0,0,0],[.9+.3*r(),1.1+.4*r(),.9]]);
+   const corps=new T.Mesh(fond([[boule(1,30,12),['#d9b070','#f6dfa6'],[.8,-.5,1],[0,0,0],[13,1.7,5]],[boule(1,30,16),HERBE,[0,0,0],[0,0,0],[9,4.2,4]],[boule(1,26,16),HERBE,[-5,1,0],[0,0,0],[4,6.5,3]],[boule(1,24,12),HERBE,[7,0,0],[0,0,0],[5,2.4,3]],...arb,
+     [cyl(.78,.92,1.7,14),'#fff8ea',[-5,8.0,0]],[cyl(.66,.78,1.5,14),'#e2473d',[-5,9.6,0]],[cyl(.56,.66,1.4,14),'#fff8ea',[-5,11.05,0]],[cyl(.95,.60,.35,14),'#8a4a52',[-5,11.9,0]],[cyl(.52,.52,1.1,12),'#ffe9a0',[-5,12.6,0]],[new T.ConeGeometry(.95,1.2,12),'#e2473d',[-5,13.7,0]]]),mat('#fff',{vc:1,vie:1,dort:so,horizon:hz}));corps.frustumCulled=false;g.add(corps);
+   {const t=new T.DataTexture(new Uint8Array([0]),1,1,T.RedFormat);t.needsUpdate=true;so.t.value=t;so.tout.value=0}
+   // sa lampe : une étincelle et deux faisceaux, quand elle se rallume
+   const u={k:{value:0}},lampe=new T.Group();lampe.position.set(-5,12.6,0);g.add(lampe);
+   const halo=new T.Mesh(new T.PlaneGeometry(13,13),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:u,vertexShader:`varying vec2 u;void main(){u=uv-.5;vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.);c.xy+=position.xy*length(modelMatrix[0].xyz);c.z+=6.;gl_Position=projectionMatrix*c;}`,fragmentShader:`varying vec2 u;uniform float k;void main(){float d=max(0.,1.-length(u)*2.);gl_FragColor=vec4(1.,.80,.46,k*(1.1*d*d*d+.8*smoothstep(.80,1.,d)));}`}));halo.renderOrder=5;lampe.add(halo);
+   const jets=new T.Group();lampe.add(jets);const jm=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:u,vertexShader:`varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec2 u;uniform float k;void main(){gl_FragColor=vec4(1.,.80,.46,k*.36*pow(u.y,1.5));}`});for(const s of[1,-1]){const c=new T.Mesh(new T.ConeGeometry(2.2,17,18,1,true).translate(0,-8.5,0).rotateZ(s*Math.PI/2),jm);c.renderOrder=5;jets.add(c)}
+   // la barque du gardien, toute petite, qui arrive (0 : au large ; 1 : à la plage)
+   const nef=new T.Mesh(fond([[boule(1,14,8),'#c93a35',[0,.10,0],[0,0,0],[1.15,.42,.45]],[cyl(.05,.05,2.5,6),'#8a4a3a',[.1,1.4,0]],[new T.BoxGeometry(1.35,1.5,.06),'#fff6e4',[-.05,1.72,.06]]]),mat('#fff',{vc:1,horizon:hz}));nef.frustumCulled=false;nef.visible=false;g.add(nef);
+   scene.add(g);let pl=[-.145,.078,.105];const D=new T.Vector3();
+   // place : posée sur la mer, en tangentes de l'angle où on la voit : à droite de ce que l'on regarde, sous l'horizon, et sa demi-longueur
+   W.autre={g,place(...l){pl=l},vue:k=>{g.visible=k>0;hz.value=k},eveille:k=>{so.tout.value=k},tourne:a=>jets.rotation.y=a,voile(k){nef.visible=k!=null;if(k!=null)nef.position.set(-15+10.5*k,.05+.10*Math.sin(k*30),7.5-2*k)},feu(k,a){u.k.value=k;lampe.visible=k>0;if(a!==undefined)jets.rotation.y=a},
+     suit(c){if(!g.visible)return;c.getWorldDirection(D);const l=Math.hypot(D.x,D.z)||1,X=D.x/l,Z=D.z/l,d=Math.min(330,c.position.y/pl[1]),k=pl[2]*d/13;g.position.set(c.position.x+d*(X-Z*pl[0]),-.25*k,c.position.z+d*(Z+X*pl[0]));g.rotation.y=Math.atan2(c.position.x-g.position.x,c.position.z-g.position.z);g.scale.setScalar(k)}};
+   W.loin=W.autre.vue;W.loin(0);W.autre.feu(0)}
 
   // nuages en volutes
   {const m=new T.MeshBasicMaterial({color:'#ffffff',fog:false}),g=fond([[boule(1),'#fff',[0,0,0],[0,0,0],[2.2,1,1]],[boule(1),'#fff',[1.6,-.2,0],[0,0,0],[1.5,.7,1]],[boule(1),'#fff',[-1.7,-.25,0],[0,0,0],[1.4,.62,1]],[boule(1),'#fff',[-.4,.7,0],[0,0,0],[1.1,.9,1]],[boule(1),'#fff',[.8,.55,0],[0,0,0],[.9,.75,1]]]);

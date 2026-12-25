@@ -12,6 +12,7 @@ import {ambiance} from './ambiance.js';
 import {musique} from './musique.js';
 import {accueilDecor,PLACES} from './accueil.js';
 import {etiquette} from './papier.js';
+import {fin} from './fin.js';
 
 const $=i=>document.getElementById(i),cv=$('c');
 const v3=(x,z,y=0)=>new T.Vector3(x,sol(x,z)+y,z);
@@ -421,7 +422,7 @@ async function accorde(){
   tween(2.4,k=>f.joie=k<1?Math.min(1,k*6):0);await pause(1.6);cam.vers=null;f.capV=.2;await tween(2.4,k=>cam.large=1-lisse(0,1,k));$('carte').hidden=false;
   // le soir tombe, le phare éclaire l'île suivante
   tween(4,k=>f.joie=k<1&&k>.2?1:0);SON.fin();
-  await tween(6,k=>{const s=lisse(0,.8,k);W.soir(s);W.teinteNuages(s);W.feu(1);W.loin(lisse(.5,1,k)*.8);cam.fin=lisse(.1,1,k)});$('encore').hidden=false}
+  await tween(6,k=>{const s=lisse(0,.8,k);W.soir(s);W.teinteNuages(s);W.feu(1);W.loin(lisse(.5,1,k)*.8);cam.fin=lisse(.1,1,k)});occupe=false;E.joue(0)} // tout en haut du phare, quelqu'un dort encore
 
 // La barque réparée retourne à la mer, et la marée la porte jusqu'à la baie
 async function aLEau(){const[x,z]=LIEUX.barque;SON.pas();await tween(1.9,k=>{bat.z=z+7.5*k*k;bat.x=x-.8*k*k});barre(x,z,1.27,false);SON.eau();const q=P.baie.V(QUAI,0);
@@ -590,19 +591,21 @@ function terre(x,y){ray.setFromCamera(new T.Vector2(x/L*2-1,1-y/H*2),camera);con
 function rond(x,y,c,dessin){const X=Math.max(44,Math.min(L-44,x)),Y=Math.max(130,Math.min(H-150,y)),e=document.createElement('div');
   if(dessin&&(x<20||x>L-20||y<30||y>H-110)){e.className='piste';e.innerHTML=`<i style="rotate:${Math.atan2(y-Y,x-X)}rad"></i><span>${ICONE[dessin]}</span>`;e.style.left=X+'px';e.style.top=Y+'px';document.body.append(e);setTimeout(()=>e.remove(),3400);return}
   e.className='rond';e.style.left=x+'px';e.style.top=y+'px';if(c)e.style.borderColor=c;document.body.append(e);setTimeout(()=>e.remove(),1700)}
-cv.onpointerdown=e=>{reveilSon();if(arr){passe();return}if(debut)return;if(carte){ouvreCarte(false);return}if(occupe||fait.fin||accord)return;
+cv.onpointerdown=e=>{reveilSon();if(E.actif){E.pose(e.clientX,e.clientY);return}if(arr){passe();return}if(debut)return;if(carte){fait.adieu?revoit(false):ouvreCarte(false);return}if(occupe||fait.fin||accord)return;
   if(enMer){const p=terre(e.clientX,e.clientY);if(!p)return;const x=p[0]-f.x,z=p[1]-f.z;rond(e.clientX,e.clientY,'#4a4250');repos=0;if(Math.hypot(x,z)>.9)vogue(Math.abs(x)>Math.abs(z)?[Math.sign(x),0]:[0,Math.sign(z)]);return} // en barque, on montre où aller
   const h=vise(e.clientX,e.clientY);if(h){const[a,b]=ecran(h.p());rond(a,b);agir(h);return}
   const p=terre(e.clientX,e.clientY);if(!p)return;const w=choisi==='canne'&&dansLeau(...p)&&!salee(...p)?LX.find(h=>/^(lanterne|poisson)$/.test(h.id)&&h.si()):eauA(p);if(w){rond(e.clientX,e.clientY);agir(w);return}
   repos=0;choisi=null;montreSac();rond(e.clientX,e.clientY,'#4a4250');va(...p);tenu={x:e.clientX,y:e.clientY,t:0}};
 // garder le doigt posé : elle continue vers lui
-let tenu=null;cv.onpointermove=e=>{if(tenu){tenu.x=e.clientX;tenu.y=e.clientY}};cv.onpointerup=cv.onpointercancel=()=>tenu=null;
+let tenu=null;cv.onpointermove=e=>{if(E.actif){E.traine(e.clientX,e.clientY);return}if(tenu){tenu.x=e.clientX;tenu.y=e.clientY}};cv.onpointerup=cv.onpointercancel=()=>{tenu=null;E.leve()};
 function suisDoigt(dt){if(!tenu||occupe)return;tenu.t+=dt;repos=0;if(tenu.t>.35){tenu.t=.22;const p=terre(tenu.x,tenu.y);if(p)va(...p)}}
 // la carte : la caméra recule jusqu'à voir toute l'île, un repère montre l'héroïne
 let carte=false,carteK=0;function ouvreCarte(o){if(occupe&&o)return;carte=o;repos=0;if(bulleT>0)bulleT=.001;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();va0();propose(o);$('carte').setAttribute('aria-pressed',o)}
 const pips=Object.entries(DU).map(([n,l])=>{const e=document.createElement('div');e.className='pips';e.hidden=true;e.innerHTML='<i></i>'.repeat(l.length);document.body.append(e);return[n,l,e]});
 const va0=()=>{jeton++;f.route=[];f.arrive=null;tenu=null};
-$('carte').onclick=()=>{reveilSon();ouvreCarte(!carte)};
+$('carte').onclick=()=>{reveilSon();if(fait.adieu)revoit(!carte);else ouvreCarte(!carte)};
+// l'histoire finie, la carte montre toujours l'île entière ; en la refermant, on remonte au phare
+async function revoit(o){if(occupe)return;occupe=true;await page(()=>{occupe=false;$('encore').hidden=o;if(o){E.quitte();carteK=cam.large=1}ouvreCarte(o);if(!o){carteK=cam.large=0;$('repere').style.opacity=0;for(const[,,e]of pips)e.hidden=true;E.repose()}occupe=true});occupe=false}
 function suisCarte(dt){if(carteK!==+carte||carteK>0){carteK=Math.max(0,Math.min(1,carteK+(carte?dt:-dt)/1.5));if(!occupe)cam.large=lisse(0,1,carteK)}
   const s=$('repere').style;s.opacity=carteK>0&&cam.large>.6?1:0;if(cam.large>.6){const[x,y]=ecran(V.set(f.x,f.y,f.z).clone());s.transform=`translate(${x-17}px,${y-42}px)`}
   for(const[n,l,e]of pips){const o=cam.large>.85&&carte;e.hidden=!o;if(o){const[a,b]=TABLEAUX[n],[x,y]=ecran(new T.Vector3(a,sol(a,b)+3,b));e.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;const k=l.filter(i=>fait[i]).length;[...e.children].forEach((q,i)=>q.className=i<k?'ok':'')}}}
@@ -622,7 +625,7 @@ $('son').onclick=()=>{reveilSon();reglages($('reglages').hidden)};
 let debut=false;const oeil=()=>$('aide').hidden=debut||mode!=='petits'||!!fait.fin;
 function choisit(m){mode=m;oeil();for(const b of $('choix').children)b.setAttribute('aria-pressed',b.dataset.mode===m)}
 function propose(o){$('choix').hidden=!o;$('sac').hidden=o||!!fait.fin}
-for(const b of $('choix').children)b.onclick=()=>{reveilSon();note(G[5],0,.1,.6);if(debut){commence(b.dataset.mode);return}choisit(b.dataset.mode);bulleT=.01;ouvreCarte(false);repos=mode==='petits'?4.5:0;sauve()};
+for(const b of $('choix').children)b.onclick=()=>{reveilSon();note(G[5],0,.1,.6);if(debut){commence(b.dataset.mode);return}choisit(b.dataset.mode);bulleT=.01;fait.adieu?revoit(false):ouvreCarte(false);repos=mode==='petits'?4.5:0;sauve()};
 
 // ---- l'accueil : un chevalet par joueur, face à l'île (le décor est dans accueil.js) -------------
 // Sur le même appareil, chacun a sa bête, sa partie et sa difficulté. On entre dans son tableau, on en ressort ;
@@ -637,12 +640,12 @@ function installe(){const libre=j=>{let p=0;while(joueurs.some(k=>k!==j&&k.place
 const AXE=()=>[-70,70].map(x=>ecran(v3(x,0)));let surToile=null;
 function vignette(j){taille(680,590,1.5,1);art.taille(680,590,1.5,-60,1);peuple(j);cam.large=1;cadre(0,true);image();
   const c=document.createElement('canvas'),x=c.getContext('2d'),[a,b,l,h]=[78,108,530,397.5],q=cv.width/680;c.width=640;c.height=480;x.imageSmoothingQuality='high';x.drawImage(cv,a*q,b*q,l*q,h*q,0,0,640,480);surToile??=AXE().map(([u,v])=>A.surToile((u-a)/l,(v-b)/h));return c}
-function accueil(){if(!occupe)sauve();jeton++;anims.clear();occupe=false;const q=moi;debut=true;moi=grande=null;ou='';carte=false;carteK=0;bulleT=0;$('bulle').style.opacity=$('repere').style.opacity=0;
+function accueil(){if(!occupe)sauve();E.quitte();jeton++;anims.clear();occupe=false;const q=moi;debut=true;moi=grande=null;ou='';carte=false;carteK=0;bulleT=0;$('bulle').style.opacity=$('repere').style.opacity=0;
   installe();const dernier=[...joueurs].sort((a,b)=>(b.quand||0)-(a.quand||0))[0];
   for(const j of joueurs)if(!j.vue||j===q)j.vue=vignette(j);if(!dernier||ile!==dernier)peuple(dernier||VIDE); // au fond, l'île telle que l'a laissée le dernier qui a joué
   const n=joueurs.some(j=>j.place>=PLACES)?PLACES+1:PLACES;A.G.visible=true;A.garnis(Array.from({length:n},(_,i)=>joueurs.find(j=>j.place===i)||null));taille();cadreAccueil();
   propose(false);for(const i of['aide','carte','maison','encore','sac'])$(i).hidden=true;for(const[,,e]of pips)e.hidden=true;$('son').hidden=false;$('son').classList.add('accueil');document.body.classList.remove('cine');montreAccueil();salut=.6}
-function vueAccueil(){A.cadre(camera,L,H);P.optique.g.visible=!!fait.optique;F.devinee(false);art.portee(260);art.glisse(0,0);U.loin.value.set(150,420);W.suit(9,88,.72);W.tri(1,40,1.6,1,104,6);W.ciel.position.copy(camera.position).setY(0)}
+function vueAccueil(){A.cadre(camera,L,H);P.optique.g.visible=!!fait.optique;W.loin(0);F.devinee(false);art.portee(260);art.glisse(0,0);U.loin.value.set(150,420);W.suit(9,88,.72);W.tri(1,40,1.6,1,104,6);W.ciel.position.copy(camera.position).setY(0)}
 function cadreAccueil(){vueAccueil();const b=getComputedStyle($('accueil')),px=n=>parseFloat(b['padding'+n])||0;A.range(A.toiles.filter((t,i)=>i<PLACES||t.joueur).length,{g:px('Left'),d:px('Right'),b:px('Bottom')});
   const e=A.elle;F.g.visible=!!e;if(e){F.g.position.copy(e.p);F.g.scale.setScalar(e.s);F.g.rotation.y=e.cap}
   if(grande){grande=dePres(grande.quoi);A.pose(place,A.places[place],grande,1);montreAccueil()}
@@ -669,9 +672,9 @@ const plonge=g=>{const[a,b]=surToile,l=(g[1][0]-g[0][0])/(b[0]-a[0]);return A.te
 async function entre(i){const j=A.toiles[i].joueur;note(G[5],0,.1,.6);note(G[7],.12,.08,.8);A.toiles[i].saut=1;ou='part';place=i;montreAccueil();
   if(!Object.keys(j.pris).length){grande=dePres('toile');await tween(doux?.01:.7,k=>glisseToile(elan(k)));await dors();charge(j);arrive();return} // rien de ramassé encore : l'histoire reprend du début
   if(!doux){Object.assign(f,{x:j.x??LIEUX.depart[0],z:j.z??LIEUX.depart[1]});f.y=marcheY(f.x,f.z);cam.large=1;cam.fin=+!!j.fait.fin;cadre(0,true);const g=AXE();vueAccueil();grande=plonge(g);await tween(.85,k=>glisseToile(k*elan(k)))}
-  fondu(()=>{charge(j);if(!doux){cam.large=carteK=1;cadre(0,true)}})}
+  fondu(()=>{charge(j);if(!doux&&!E.actif){cam.large=carteK=1;cadre(0,true)}})}
 // de la partie à l'accueil : on prend de la hauteur, et l'île redevient un tableau
-async function rentre(){if(debut||!moi)return;reveilSon();const i=moi.place,saute=doux||(arr&&arr.t<VUE);if(!occupe)sauve();jeton++;anims.clear();occupe=true;va0();carte=false;carteK=0;propose(false);$('sac').hidden=true;$('bulle').style.opacity=0;bulleT=0;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();document.body.classList.add('cine');
+async function rentre(){if(debut||!moi)return;reveilSon();const i=moi.place,saute=doux||(arr&&arr.t<VUE)||E.actif;if(!occupe)sauve();jeton++;anims.clear();occupe=true;va0();carte=false;carteK=0;propose(false);$('sac').hidden=true;$('bulle').style.opacity=0;bulleT=0;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();document.body.classList.add('cine');
   if(!saute){art.regard(null);const g=cam.large;await tween(.7-.6*g,k=>cam.large=g+(1-g)*elan(k))}
   const g=AXE();fondu(()=>{accueil();if(!saute){ou='part';place=i;grande=plonge(g);montreAccueil();glisseToile(1)}});if(!saute)await recule()}
 // une nouvelle partie : sa bête, puis sa difficulté ; elle ferme les yeux, et les rouvre sur l'île
@@ -689,13 +692,14 @@ $('oui').onclick=async()=>{if(ou!=='efface')return;reveilSon();SON.eau();const t
 $('retour').onclick=async()=>{reveilSon();if(ou==='efface')$('garde').click();else if(ou==='age'){ou='part';montreAccueil();const t=A.toiles[place];await tween(.25,k=>{t.haut=1-k});A.coiffe(place,null);choisitTete()}else if(ou==='tete'){A.toiles[place].appel=!joueurs.length;A.blanche(place);await recule()}};
 $('maison').onclick=$('encore').onclick=()=>rentre();
 // le bouton retour du téléphone : ce qui est ouvert se referme, puis l'accueil, puis on sort du jeu (faux : rien à fermer)
-self.arriere=()=>{if(!$('reglages').hidden)reglages(false);else if(debut){if(!ou)return false;$('retour').click()}else if(carte)ouvreCarte(false);else rentre();return true};
+self.arriere=()=>{if(!$('reglages').hidden)reglages(false);else if(debut){if(!ou)return false;$('retour').click()}else if(carte)$('carte').click();else rentre();return true};
 // l'accueil vit : le vent dans l'herbe, les bêtes qui regardent autour d'elles, la petite peintre qui s'occupe
 const SALUTS=['salue','danse','admire','etoile','soleil','cherche','jongle'];let salut=0;
 function veille(dt){if(!ou&&(salut-=dt)<0){F.mime(SALUTS[Math.random()*3|0]);salut=11+9*Math.random()}f.regard=.55*Math.sin(temps*.5)*lisse(.1,.6,Math.sin(temps*.23));F.anime(dt,f);A.anime(temps,dt);anime(dt);W.habite(temps,n=>vifs[n]||0,1,60,camera.position)}
 
 // ---- caméra -------------------------------------------------------------------------------
 let L=0,H=0,K=1,dpr=Math.min(2,devicePixelRatio||1);const cam={vx:0,vz:0,x:0,y:0,z:0,p:.4,v:0,fin:0,large:0,pres:0,vers:null,loupe:0,recul:0}; // recul : pour voir toute la baie ; vers : un autre endroit que l'héroïne ; loupe : de plus près
+const derniere={x:0,y:0,z:0,d:1,p:0}; // le dernier cadrage du jeu : la fin reprend de là
 let dprA=dpr; // l'accueil montre toute l'île : il a sa propre finesse
 function taille(l=innerWidth,h=innerHeight,q=debut?dprA:dpr,k=Math.max(1,Math.min(1.7,Math.min(l,h)/420))){L=l;H=h;K=k;rendu.setPixelRatio(q);rendu.setSize(L,H,false);camera.aspect=L/H;art.taille(L,H,q,debut?12:92,K)}
 const aVitrail=()=>!fait.optique&&!manque('optique').length&&pres('optique',3.6);
@@ -703,6 +707,7 @@ const aMiroirs=()=>!fait.miroirs&&poseMiroir()&&pres('miroirs',6);
 const papier={x:0,y:0,a:0,b:0,c:0},plan=(n,dz=0)=>{const p=v3(LIEUX[n][0],LIEUX[n][1]+dz);return{x:p.x,y:p.y,z:p.z}},PLAN={champis:plan('champis',.6),lucioles:plan('lucioles',1.4),miroirs:plan('miroirs',1.5),rochers:plan('rochers',1.6),baie:{x:-50.9,y:0,z:70.6},optique:{x:LIEUX.optique[0],y:sol(...LIEUX.optique)+1.4,z:LIEUX.optique[1]+1.6}}; // un jeu étalé reste tout entier à l'écran, où qu'elle soit
 function cadre(dt,sec){
   if(arr&&arr.t<VUE){sesYeux(arr.t);return}
+  if(E.actif){E.cadre();return}
   // elle suit l'héroïne, monte un peu dans la forêt, et recule pour montrer toute l'île quand la couleur revient
 const o=cam.vers||(enMer?PLAN.baie:jeuSuite?.id==='champis'?PLAN.champis:ronde?PLAN.lucioles:aMiroirs()?PLAN.miroirs:aVitrail()?PLAN.optique:!fait.rochers&&pres('rochers',4.9)?PLAN.rochers:f),k=sec?1:1-Math.exp(-dt*3.2),kv=sec?1:1-Math.exp(-dt*4),g=cam.large,fo=Math.exp(-((o.x+55)**2+(o.z-10)**2)/440);
   const co=f.route.length?f.vite*.46:0,c0=f.route[0],cd=c0?Math.hypot(c0.x-f.x,c0.y-f.z)||1:1;
@@ -711,11 +716,11 @@ const o=cam.vers||(enMer?PLAN.baie:jeuSuite?.id==='champis'?PLAN.champis:ronde?P
   const vf=camera.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*L/(H-70)),d0=Math.max(5.35/Math.tan(hf/2)+2,14/2/Math.tan(vf/2)+1.5),dl=Math.max(89/Math.tan(hf/2),100/Math.tan(vf/2)),dn=(d0+(dl-d0)*g)*(1+cam.recul*(1-g)),d=dn*(1-.52*cam.pres);
   cam.recul+=((enMer&&!cam.vers?Math.max(0,(15/2/Math.tan(hf/2)+2)/d0-1):0)-cam.recul)*(sec?1:1-Math.exp(-dt*2.6));cam.pres+=((enMer?0:F.joue?mode==='grands'?1:.35:ronde?.42:aVitrail()?.78:cam.loupe)-cam.pres)*(sec?1:1-Math.exp(-dt*3));if(arr)cam.pres=cle(arr.t,REVEIL.pres); // elle mime : on s'approche pour bien la voir
   const p=cam.p-.12*cam.pres-.13*cam.fin+(.72-cam.p)*g,x=cam.x*(1-g),y=cam.y-.35*cam.pres+(cam.fin*2+cam.v*3.4*(1-.9*cam.pres)-cam.y*g*.6),z=cam.z+(-4-cam.z)*g;
-  camera.position.set(x-1.1*(1-g),y+d*Math.sin(p),z+d*Math.cos(p));camera.lookAt(x,y,z);
+  camera.position.set(x-1.1*(1-g),y+d*Math.sin(p),z+d*Math.cos(p));camera.lookAt(x,y,z);Object.assign(derniere,{x,y,z,d,p});
   camera.setViewOffset(L,H-70,0,0,L,H);camera.updateMatrixWorld();
   // la matière de la peinture suit le sol : on reporte à l'écran le déplacement de la caméra
   if(!sec){const F=(H-70)/2/Math.tan(vf/2)/d/K;papier.x-=(x-papier.a)*F;papier.y-=((y-papier.b)*Math.cos(p)-(z-papier.c)*Math.sin(p))*F}papier.a=x;papier.b=y;papier.c=z;art.glisse(papier.x,papier.y);
-  art.portee(dn*1.55);U.loin.value.set(dn*1.55,dn*3.5);W.suit(o.x*(1-g)+0*g,(o.z-4)*(1-g)-2*g,1+4.3*g);W.tri(cam.x*(1-g),z,1+4*g,camera.position.x,camera.position.z);W.ciel.position.copy(camera.position).setY(0);}
+  art.portee(dn*1.55);U.loin.value.set(dn*1.55+(95-dn*1.55)*cam.fin*(1-g),dn*3.5+(340-dn*3.5)*cam.fin*(1-g));W.suit(o.x*(1-g)+0*g,(o.z-4)*(1-g)-2*g,1+4.3*g);W.tri(cam.x*(1-g),z,1+4*g,camera.position.x,camera.position.z);W.ciel.position.copy(camera.position).setY(0);}
 
 
 // au repos, elle regarde l'objet utile le plus proche, puis se tourne vers nous
@@ -729,6 +734,8 @@ let calme=0;function regarde(dt){
 function avance(dt){
   temps+=dt;U.temps.value=temps;repos+=dt;
   for(const a of[...anims]){a.t+=dt;const k=Math.min(1,a.t/a.d);a.fn(k);if(k>=1){anims.delete(a);a.ok(true)}}
+  if(E.actif){const o=E.ou;E.avance(dt);cam.vers=o;anime(dt);W.habite(temps,n=>vifs[n]||0,o.x,o.z,camera.position);W.tourneFeux(-.12+.5*Math.sin(temps*.45));derive(dt);cadre(dt);E.veille(temps,!fait.gardien);sonne(dt);return}
+  E.veille(temps,!fait.gardien&&!debut);
   if(debut){veille(dt);W.tourneFeux(-.12+.5*Math.sin(temps*.45));derive(dt);sonne(dt);return}
   if(f.route.length){
     // elle prend son élan, puis ralentit en arrivant ; le reste d'un pas continue sur le segment suivant
@@ -750,7 +757,7 @@ function avance(dt){
   if(bulleT>-.3){const[x,y]=ecran(V.set(f.x,f.y+2.6,f.z).clone()),w=$('bulle').offsetWidth;$('bulle').style.transform=`translate(${Math.max(8,Math.min(L-w-8,x-w/2))}px,${Math.max(82,y-$('bulle').offsetHeight-12)}px)`}
 }
 const derive=dt=>W.nuages.forEach((n,i)=>{n.position.x+=dt*(.25+.1*i);if(n.position.x>130)n.position.x=-130});
-const image=()=>art.peindre(scene);
+const image=()=>{W.autre.suit(camera);art.peindre(scene)};
 // les dessins du sac et des bulles : chaque objet, peint à l'aquarelle par la même pâte que le décor, puis détouré
 const POSE={};
 function icones(){const n=288,s=new T.Scene(),l=new T.DirectionalLight('#fff1d2',2.6),B=new T.Box3(),S=new T.Sphere(),blanc=new T.MeshBasicMaterial({color:'#fff',side:T.DoubleSide}),R=new T.WebGLRenderTarget(n,n),px=new Uint8Array(n*n*4);l.position.set(-2,4,4);s.add(l,new T.HemisphereLight('#dfe8ff','#d8b0b8',2));
@@ -784,6 +791,16 @@ function icones(){const n=288,s=new T.Scene(),l=new T.DirectionalLight('#fff1d2'
 // ---- l'arrivée ------------------------------------------------------------------------------
 // Ses yeux s'ouvrent, flous, sur la barque échouée ; elle tourne la tête : l'île n'a plus de couleurs. Puis on la voit,
 // assise dans le sable. Elle se frotte l'œil, regarde autour d'elle, se relève et se demande où elles sont passées.
+// ---- la fin : le gardien du phare (fin.js) -----------------------------------------------------
+const E=fin({scene,camera,art,W,F,f,P,doux,tween,pause,page,note,G,SON,ecran,rond,sauve,sol:marcheY,L:()=>L,H:()=>H,bulle,ICONE,
+  // l'île d'en face, encore au crayon, pour une bulle
+  dessinIle:()=>S('<path d="M5 45Q7 31 15 27Q20 14 27 25Q31 33 38 33Q48 32 55 45Q30 50 5 45z" fill="#fff"/><path d="M16 27V12h6v13M15 12l4-6 4 6M36 34q-3-7 3-8q6 1 3 8M46 37q-3-6 2-7q5 1 3 9M10 41q8-3 14-1M30 43q9-3 18 0" stroke-width="1.8"/>'),
+  placeBulle(p,dt){if(bulleT<=0)return;bulleT-=dt;if(bulleT<=0){$('bulle').style.opacity=0;return}const[x,y]=ecran(p),w=$('bulle').offsetWidth;$('bulle').style.transform=`translate(${Math.max(8,Math.min(L-w-8,x-w/2))}px,${Math.max(82,y-$('bulle').offsetHeight-12)}px)`},
+  tais(){bulleT=0;$('bulle').style.opacity=0},barque:(x,z,c)=>Object.assign(bat,{x,z,cap:c}),auPort:()=>P.bateau(bat.x,bat.z,bat.cap),encore:()=>{$('encore').hidden=false},
+  // photographie une vue de l'île sur une toile carrée
+  cliche(c,cadre){art.regard(null);taille(640,640,1,1);cadre();image();c.getContext('2d').drawImage(cv,0,0,c.width,c.height);taille()},fait:()=>fait,zik:()=>zik?.reviens(),
+  vue:()=>{const v=derniere,vf=23*Math.PI/180,hf=Math.atan(Math.tan(vf)*L/(H-70));return{x:v.x,y:v.y,z:v.z,p:v.p,a:Math.atan2(-1.1,v.d*Math.cos(v.p)),l:v.d*Math.tan(hf),h:v.d*Math.tan(vf),bas:92,leve:70}}});
+
 let arr=null,dejaVu=false; // arr : {t} tant que l'arrivée se joue
 const cle=(t,K)=>{let i=0;while(i<K.length-1&&t>=K[i+1][0])i++;const[a,u]=K[i],[b,v]=K[i+1]||K[i];return b>a?u+(v-u)*lisse(a,b,t):u};
 const VUE=7.6,DEBOUT=11.2; // on quitte ses yeux ; elle est debout
@@ -824,16 +841,16 @@ function rends(){if(fait.fin&&!fait.couleurs)delete fait.fin; // une partie fini
   if(!fait.couleurs)delete fait['couleurs:prisme']; // quittées en chemin, les couleurs se reprennent du début
   for(const[o,id]of[['pelote','chat'],['cerfvolant','vent'],['rame','nenuphars'],['lentille','ilot'],['cristal','etoiles'],['prisme','prisme']])if(fait[id]&&!sac.includes(o)&&sert(o))sac.push(o);if(!sert('lampe'))sac=sac.filter(i=>i!=='lampe')}
 // peuple : l'île et l'héroïne dans l'état de la partie ; charge : et on se met à jouer
-function peuple(e){ile=e;A.G.visible=false;P.optique.g.visible=true;F.mime(null);F.devinee(true);F.g.scale.setScalar(F.TAILLE);quitteArrivee();jeton++;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();anims.clear();f.arrive=null;f.route=[];Object.assign(f,{x:e.x??LIEUX.depart[0],z:e.z??LIEUX.depart[1],capV:.35,vite:0,monte:0,geste:0,joie:0});f.y=marcheY(f.x,f.z);occupe=false;echecs=0;repos=0;doutes={};
+function peuple(e){E.quitte();ile=e;A.G.visible=false;P.optique.g.visible=true;F.mime(null);F.devinee(true);F.g.scale.setScalar(F.TAILLE);quitteArrivee();jeton++;for(const e of document.querySelectorAll('.piste,.rond'))e.remove();anims.clear();f.arrive=null;f.route=[];Object.assign(f,{x:e.x??LIEUX.depart[0],z:e.z??LIEUX.depart[1],capV:.35,vite:0,monte:0,geste:0,joie:0});f.y=marcheY(f.x,f.z);occupe=false;echecs=0;repos=0;doutes={};
   sac=e.sac.filter(i=>NOM[i]);pris={...e.pris};fait={...e.fait};rends();F.peins(teintes());choisi=null;enMain(null);for(const k in O)O[k].visible=!pris[k];fait.tirage??=1+Math.floor(Math.random()*9973);jeuSuite=ronde=accord=null;U.lavis.value.w=0;P.faisceau(null,null,0);air=[];saut=-1;perche=false;cam.large=cam.loupe=0;cam.vers=null;for(const n of NOMS){const v=eveille(n)?1:0;vifs[n]=v;eveil(n,v?99:0)}if(fait.etoileMer&&!vifs.plage){vifs.plage=.4;eveil('plage',16)}
-  dresse();const s=fait.fin?1:0;W.soir(s);W.teinteNuages(s);W.feu(s||(fait.phare?.55:0));W.loin(s*.8);cam.fin=s;carte=false;carteK=0}
-function charge(e){moi=joueurs.includes(e)?e:moi;if(debut){debut=false;ou='';grande=null;taille()}peuple(e);if(e.mode)choisit(e.mode);const s=!!fait.fin;$('encore').hidden=!s;oeil();$('carte').hidden=false;$('carte').setAttribute('aria-pressed',false);$('choix').hidden=true;$('choix').classList.remove('toile');$('maison').hidden=$('son').hidden=false;$('son').classList.remove('accueil');$('accueil').className=$('accueil').classList.contains('pret')?'pret pres parti':'parti';$('sac').hidden=s;$('sac').replaceChildren();montreSac();cadre(0,true)}
+  dresse();const s=fait.fin?1:0;W.soir(s);W.teinteNuages(s);W.feu(s||(fait.phare?.55:0));W.loin(s*.8);W.autre.eveille(+!!fait.adieu);W.autre.feu(+!!fait.adieu);cam.fin=s;carte=false;carteK=0}
+function charge(e){moi=joueurs.includes(e)?e:moi;if(debut){debut=false;ou='';grande=null;taille()}peuple(e);if(e.mode)choisit(e.mode);const s=!!fait.fin;$('encore').hidden=!fait.adieu;oeil();$('carte').hidden=false;$('carte').setAttribute('aria-pressed',false);$('choix').hidden=true;$('choix').classList.remove('toile');$('maison').hidden=$('son').hidden=false;$('son').classList.remove('accueil');$('accueil').className=$('accueil').classList.contains('pret')?'pret pres parti':'parti';$('sac').hidden=s;$('sac').replaceChildren();montreSac();cadre(0,true);if(fait.adieu)E.repose();else if(s)E.joue(+!!fait.gardien)} // une partie finie avant le gardien du phare voit la suite d'elle-même
 
 function demarre(d){
   try{taille();fait={tirage:1};dresse();mesure();icones();
-    arr={t:5.6};cadre(0,true);image();quitteArrivee(); // toute l'île passe une fois par la carte graphique : pas d'accroc quand elle tourne la tête
+    arr={t:5.6};W.loin(1);cadre(0,true);image();W.loin(0);quitteArrivee(); // toute l'île passe une fois par la carte graphique : pas d'accroc quand elle tourne la tête
     moi=retrouve(d);if(moi)charge(moi);else accueil();addEventListener('resize',()=>{taille();debut?cadreAccueil():cadre(0,true)});avance(.001);image();
-    self.essai={A,fondu,entre,rentre,creer,jette,commence,ou:()=>ou,taille,MIME,ICONE,DESSIN,avance,image,art,arrive,passe,arr:()=>arr,REVEIL,vise,scene,camera,W,va,f,agir,LX,combine,choisir:i=>{choisi=i;montreSac()},ecran,U,cam,TABLEAUX,chemin,rendu,terre,sol,eveil,vifs,NOMS,dispo,charge,F,choisit,pense,RECETTES,P,signe,voie,suite:()=>jeuSuite,manque,DU,etat:()=>({sac,pris,fait,occupe,mode,moi,joueurs}),accueil,nouveau,LIEUX,bat,vogue,baie,mer:()=>enMer,accord:()=>accord,verre,amb:()=>amb,zik:()=>zik,ac:()=>ac,sonne};
+    self.essai={A,fondu,entre,rentre,creer,jette,commence,ou:()=>ou,taille,MIME,ICONE,DESSIN,avance,image,art,arrive,passe,arr:()=>arr,REVEIL,vise,scene,camera,W,va,f,agir,LX,combine,choisir:i=>{choisi=i;montreSac()},ecran,U,cam,TABLEAUX,chemin,rendu,terre,sol,eveil,vifs,NOMS,dispo,charge,F,choisit,pense,RECETTES,P,signe,voie,suite:()=>jeuSuite,manque,DU,etat:()=>({sac,pris,fait,occupe,mode,moi,joueurs}),accueil,nouveau,LIEUX,bat,vogue,baie,mer:()=>enMer,accord:()=>accord,verre,amb:()=>amb,zik:()=>zik,ac:()=>ac,sonne,E};
     let a=performance.now(),lent=0,n=0,la=debut;const b=T0=>{if(self.essaiFige)return;requestAnimationFrame(b);const dt=T0-a,calme=debut&&!anims.size;if(calme&&dt<29)return; // à l'accueil, trente images par seconde suffisent tant que rien ne se déplace
       a=T0;if(la!==debut){la=debut;n=lent=0}
       // l'appareil ne suit pas : on peint un peu moins fin

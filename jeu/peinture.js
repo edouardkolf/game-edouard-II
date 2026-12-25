@@ -90,6 +90,7 @@ export function peintre(rendu,camera){
     taille(w,h,dpr,bas,k){A.setSize(w*dpr,h*dpr);const a=Math.max(2,w/3/k|0),b=Math.max(2,h/3/k|0);B.setSize(a,b);C.setSize(a,b);pate.uniforms.R.value.set(w,h);pate.uniforms.bas.value=bas/k;pate.uniforms.k.value=k},
     portee(z){pate.uniforms.zl.value=z},
     glisse(x,y){pate.uniforms.glisse.value.set(x,y)},
+    bas(b){pate.uniforms.bas.value=b/pate.uniforms.k.value}, // la marge de papier du bas, où se range le sac
     // le regard de l'héroïne : ouverture des yeux, flou du réveil (à partir de net mètres), couleurs perdues côté île (null : la vue normale)
     regard(e){const U=pate.uniforms;U.ouvre.value=e?e.ouvre:1;U.voile.value=e?e.voile:0;U.sans.value=e?e.sans:0;U.net.value=e?.net||0;U.marge.value=e?e.marge??200:0;
       if(e?.sans){const m=camera.matrixWorld.elements,h=Math.tan(camera.fov*Math.PI/360),l=h*camera.aspect;U.oeil.value.set(m[0]*l,m[4]*h,-m[8],m[1]*l,m[5]*h,-m[9],m[2]*l,m[6]*h,-m[10])}},

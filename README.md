@@ -1,6 +1,6 @@
 # Game Edouard II
 
-« Élodie et l'île endormie » : un point and click à l'aquarelle, prévu pour le téléphone, au doigt, sans texte à lire. Élodie, une petite peintre, échoue sur une île dessinée au crayon ; chaque lieu dont elle résout les énigmes prend sa couleur, s'anime et se met à chanter.
+« Élodie et l'île endormie » : un point and click à l'aquarelle, prévu pour le téléphone, au doigt, sans texte à lire. Élodie, une petite peintre, échoue sur une île dessinée au crayon ; chaque lieu dont elle résout les énigmes prend sa couleur, s'anime et se met à chanter. Tout en haut du phare, quelqu'un dort encore.
 
 ## Jouer
 
@@ -26,6 +26,7 @@ Puis ouvrir http://localhost:8000. Rien à compiler.
   - `ambiance.js` : la bande son (vagues, vent, oiseaux, ruisseaux), entièrement calculée.
   - `musique.js` : la musique de fond, un seul morceau (`musique-1.mp3`, « Sun Through the Window », créé avec l'IA générative de Google), très bas, avec une minute de silence entre deux passages.
   - `lieux.js`, `decors.js`, `epreuves.js`, `objets.js` : le décor des énigmes, les habitants et les objets du sac.
+  - `fin.js` : la fin, une fois l'île entière réveillée : le vieux gardien du phare à qui Élodie rend ses couleurs, la barque qu'ils construisent, son départ, et Élodie qui reste veiller.
   - `lib/` : Three.js 0.187.0, minifié, et la police Pangolin (sa licence est à côté).
 - `android/` : l'application Android. Le jeu entier est dedans, servi à un WebView ; elle ne demande aucune autorisation. `fabrique.sh` la fabrique et la signe. La clé de signature est dans les fichiers du projet Claude (`android/`), jamais dans le dépôt.
 - `web/` : la version à installer depuis une adresse web, sur iPhone, Android ou ordinateur. `node web/fabrique.mjs dossier/` ajoute au jeu une icône, le plein écran et une copie gardée sur l'appareil : il s'ouvre ensuite sans réseau. `.github/workflows/page.yml` la refait et la met en ligne à chaque changement de `main` ; un jeu déjà installé prend la nouvelle version à l'ouverture suivante.
@@ -40,5 +41,6 @@ Puis ouvrir http://localhost:8000. Rien à compiler.
 - Dans un lieu endormi, on n'entend que le vent et les vagues. Les bêtes, les feuilles et l'eau douce attendent que toutes ses énigmes soient résolues (tables `CHANTS`, `LITS` et `NU` d'`ambiance.js`). Les vagues restent lentes et discrètes : une toutes les douze secondes environ, sans claquer (`lame`). La musique, elle, y joue étouffée, comme derrière une fenêtre, et s'ouvre quand la couleur revient ; elle s'efface dès que le jeu joue des notes.
 - Cinq joueurs au plus, chacun avec sa tête d'animal, sa partie et sa difficulté. Tout est gardé dans le navigateur (clé `ile-au-crayon-joueurs`) : une partie ne suit pas d'un appareil à l'autre.
 - L'arrivée est réglée par une table de moments, `REVEIL` dans `jeu.js`. Elle se joue pour chaque nouveau joueur ; `self.essai.arrive()` la relance.
+- La fin se joue d'elle-même après la dernière énigme, et à l'ouverture d'une partie finie avant qu'elle n'existe. Elle ne bloque jamais : là où le doigt peint ou choisit, Élodie continue seule si on ne touche à rien. Deux étapes sont gardées dans la partie : `gardien` (il est réveillé, on reprend à la barque) et `adieu` (tout est vu, on retrouve la dernière image). `self.essai.E.joue(n)` la relance, à partir de la barque (1), du départ (2) ou de la dernière image (3). Ses cadrages sont donnés en taille à montrer, `large` pour un écran couché.
 - Pour un essai automatique, mettre `self.essaiFige = true` avant le chargement : la boucle s'arrête et `self.essai` pilote le jeu.
 - Changer de musique : donner un nouveau nom au fichier (`musique-2.mp3`), car un appareil garde l'ancien tant que le nom ne change pas.
