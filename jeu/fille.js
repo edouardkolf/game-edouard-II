@@ -223,6 +223,8 @@ export function fille(type='voyage',plus={}){
   // passer d'une pose à une autre
   const melange=(A,B,o)=>{if(o<=0)return A;if(o>=1)return B;const q={deux:[A,B,o],h:(o<.5?A:B).h,pv:A.pv??B.pv};for(const n of['tx','ty','tz','bx','by','bz','acc','y','pas','ec','px','rz','ep'])q[n]=(A[n]||0)*(1-o)+(B[n]||0)*o;q.c=[0,1,2].map(i=>(A.c||COUDE)[i]*(1-o)+(B.c||COUDE)[i]*o);return q};
   const COUDE=[1,-.35,-.25],cible=[0,1,1.2]; // cible : où va la pointe quand elle peint, dans son propre repère
+  // pique des étoiles dans le ciel, l'une après l'autre
+  const pique=(t,d,l)=>{const n=min(l.length-1,Math.floor(t/d)),p=t/d%1,a=S(p*PI),[x,y]=l[n],m=[x,y,.16+.22*a],r=s=>[s*.32,.64,.06];return{g:x<0?m:r(-1),d:x<0?r(1):m,ty:x*.9,tx:y>1.3?-.30:0,y:.06*a,bz:-.10*x,h:p<.5?'surprise':'joie'}};
   const MIMES={
     doute(t){const q=lisse(.05,.30,t)*(1-lisse(1.5,1.8,t))+.8*lisse(2.0,2.2,t)*(1-lisse(2.9,3.2,t));return{g:[-.30-.14*q,.82+.22*q,.17+.08*q],d:[.30+.14*q,.82+.22*q,.17+.08*q],c:[.25,-1,-.3],ep:.075*q,tx:-.02,tz:.15*q,h:'doute'}}, // hausse les épaules : elle ne sait pas
     // --- boire et manger
@@ -264,7 +266,8 @@ export function fille(type='voyage',plus={}){
     salue(t){const b=t<.9?.05*abs(S(t*10)):0;return melange({dv:1,d:[.31,.29+b,.16],g:[-.30,.64,.06],c:[1,-.1,-.1],tz:.06,h:'calme'},{d:[.62,.98,.16],g:[-.16,.86,.36],bx:.62,tx:.02,acc:.2,h:'joie'},lisse(.9,1.4,t)*(1-lisse(2.3,2.8,t)))}, // ôte son chapeau et salue
     jongle(t){const p=t/1.4%1,s=p<.5?1:-1,q=p*2%1,x=(2*q-1)*s,j=v=>max(0,1-abs(q-v)*8);return{g:[-.36,.94+.30*j(s>0?.05:.95),.32],d:[.36,.94+.30*j(s>0?.95:.05),.32],ty:.60*x,tx:-.10-.28*S(q*PI),bz:-.10*x,acc:.3*j(.95),h:'joie'}},       // jongle avec une pelote
     etoile(t){const s=max(0,S(t*6.2)),a=max(0,-S(t*6.2));return{g:[-.30-.28*s,.68+.72*s,.08],d:[.30+.28*s,.68+.72*s,.08],ec:.9*s,y:.32*s,acc:.7*a,h:'joie'}},                                              // saute en étoile
-    etoiles(t){const n=min(4,Math.floor(t/.6)),p=t/.6%1,a=S(p*PI),[x,y]=[[-.58,1.14],[-.46,1.56],[-.24,1.04],[.46,1.58],[.58,1.12]][n],l=[x,y,.16+.22*a],r=s=>[s*.32,.64,.06];return{g:n<3?l:r(-1),d:n<3?r(1):l,ty:x*.9,tx:y>1.3?-.30:0,y:.06*a,bz:-.10*x,h:p<.5?'surprise':'joie'}}, // pose cinq étoiles dans le ciel
+    etoiles:t=>pique(t,.6,[[-.58,1.14],[-.46,1.56],[-.24,1.04],[.46,1.58],[.58,1.12]]),                                                                                                             // pose cinq étoiles dans le ciel
+    etoiles3:t=>pique(t,1,[[-.58,1.06],[-.46,1.58],[.58,1.32]]),                                                                                                                                   // trois, chez les petits : une en bas, une en haut, une au milieu
     admire(t){return{d:[.38+.05*S(t*2.2),1.50+.05*C(t*2.9),.34],g:[.00,1.04,.44],ty:.45,tx:-.16,tz:-.14+.05*S(t*2.2),by:-.20,h:t>1.2?'joie':'surprise'}},                                                 // admire une merveille minuscule, à la lumière
     coquette(t){return{gv:1,dv:1,g:[-.26,-.05,.56],d:[.40,.18+.05*S(t*12),.10],c:[1,-.3,0],ty:-.30+.24*S(t*2.4),tz:.18*S(t*2.4),h:S(t*2.4)>.2?'joie':'calme'}},                                           // se coiffe devant un miroir
     carte(t){const a=lisse(.2,.75,t);return{g:[-.06-.52*a,1.02,.46-.16*a],d:[.06+.52*a,1.02,.46-.16*a],tx:.22,ty:.55*S(max(0,t-.9)*3.2),h:t<.9?'calme':'surprise'}},                                       // déplie une grande carte
